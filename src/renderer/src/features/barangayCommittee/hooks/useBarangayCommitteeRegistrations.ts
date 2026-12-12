@@ -20,7 +20,6 @@ export function useBarangayCommitteeRegistrations() {
   const committees = useBarangayCommitteeStore((s) => s.committees)
 
   const [search, setSearch] = useState('')
-  const [showCommitteePicker, setShowCommitteePicker] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<BarangayCommitteeRegistration | null>(null)
 
   const committeeById = useMemo(() => new Map(committees.map((c) => [c.id, c])), [committees])
@@ -37,13 +36,11 @@ export function useBarangayCommitteeRegistrations() {
     })
   }, [registrations, search, committeeById])
 
-  function openCommitteePicker() {
-    setShowCommitteePicker(true)
-  }
-
-  function startRegistrationForCommittee(barangayCommitteeId: string) {
-    setShowCommitteePicker(false)
-    navigate(`/barangay-committee-registration/new?barangayCommitteeId=${barangayCommitteeId}`)
+  // No picker step anymore — there's no standalone Committees list to pick an existing
+  // Barangay Committee from. The form itself is where a committee name gets typed/matched or
+  // created (see useBarangayCommitteeRegistrationForm.ts), same as District Committee's.
+  function startNewRegistration() {
+    navigate('/barangay-committee-registration/new')
   }
 
   function handleConfirmDelete() {
@@ -60,10 +57,7 @@ export function useBarangayCommitteeRegistrations() {
     setSearch,
     filteredRegistrations,
     committeeById,
-    showCommitteePicker,
-    setShowCommitteePicker,
-    openCommitteePicker,
-    startRegistrationForCommittee,
+    startNewRegistration,
     deleteTarget,
     setDeleteTarget,
     handleConfirmDelete

@@ -7,6 +7,7 @@ import type {
 } from '../../../../shared/ipc-types'
 import type {
   HikvisionAttendanceEvent,
+  HikvisionCatchUpResult,
   HikvisionDeviceConfigInput,
   HikvisionDeviceConfigSummary,
   HikvisionEnrollFacePayload,
@@ -36,6 +37,7 @@ declare global {
       }
       file: {
         download: (payload: FileDownloadRequest) => Promise<FileDownloadResult>
+        open: (payload: FileDownloadRequest) => Promise<void>
       }
       setZoomFactor: (factor: number) => Promise<void>
       log: {
@@ -60,6 +62,8 @@ declare global {
         disconnect: () => Promise<void>
         getStatus: () => Promise<HikvisionStatus>
         searchEvents: (range: HikvisionEventSearchRange) => Promise<HikvisionAttendanceEvent[]>
+        catchUp: () => Promise<HikvisionCatchUpResult>
+        commitSync: (syncedThrough: string) => Promise<void>
         enrollFace: (payload: HikvisionEnrollFacePayload) => Promise<HikvisionResult>
         onStatus: (cb: (status: HikvisionStatus) => void) => () => void
         onAttendanceEvent: (cb: (event: HikvisionAttendanceEvent) => void) => () => void

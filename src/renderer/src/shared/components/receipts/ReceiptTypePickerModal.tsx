@@ -43,27 +43,6 @@ export function ReceiptTypePickerModal({
         <button
           type="button"
           style={optionStyle}
-          onClick={() => onSelect('service_invoice')}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'var(--accent-primary-subtle)'
-            e.currentTarget.style.borderColor = 'var(--accent-primary)'
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent'
-            e.currentTarget.style.borderColor = 'var(--border-default)'
-          }}
-        >
-          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>
-            {t('receipts.tabServiceInvoice')}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-            {t('receipts.typePicker.serviceInvoiceHint')}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          style={optionStyle}
           onClick={() => onSelect('acknowledgment_receipt')}
           onMouseEnter={(e) => {
             e.currentTarget.style.backgroundColor = 'var(--accent-primary-subtle)'
@@ -79,6 +58,27 @@ export function ReceiptTypePickerModal({
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
             {t('receipts.typePicker.acknowledgmentReceiptHint')}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          style={optionStyle}
+          onClick={() => onSelect('service_invoice')}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = 'var(--accent-primary-subtle)'
+            e.currentTarget.style.borderColor = 'var(--accent-primary)'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = 'transparent'
+            e.currentTarget.style.borderColor = 'var(--border-default)'
+          }}
+        >
+          <div style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-primary)' }}>
+            {t('receipts.tabServiceInvoice')}
+          </div>
+          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+            {t('receipts.typePicker.serviceInvoiceHint')}
           </div>
         </button>
       </div>

@@ -16,7 +16,7 @@ import { TableToolbar } from '@/shared/components/ui/TableToolbar'
 import { RefreshButton } from '@/shared/components/ui/RefreshButton'
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import { usePermissions } from '@/app/hooks/usePermissions'
-import { formatCurrency } from '@/shared/lib/utils'
+import { Amount } from '@/shared/components/ui/Amount'
 import { actionsColumn } from '@/shared/lib/columnHelpers'
 import { useToast } from '@/app/hooks/useToast'
 import type { Vendor } from '../types/accounting.types'
@@ -106,7 +106,7 @@ export function Vendors() {
       key: 'balance',
       header: t('vendors.columns.balance'),
       align: 'right',
-      render: (r) => formatCurrency(r.balance)
+      render: (r) => <Amount value={r.balance} />
     },
     {
       key: 'status',

@@ -2,6 +2,8 @@ import { formatAmount, formatCurrency, formatDate } from '@/shared/lib/utils'
 import { amountToWords } from '@/shared/lib/numberToWords'
 import { getReportLogoDataUrl } from '@/shared/lib/reportLogo'
 import { MEMBERSHIP_FEE_CATEGORIES } from '@/shared/lib/receiptCategories'
+import { printPreprintedReceipt } from '@/shared/lib/preprintedForms'
+import { withCgsName } from '@/shared/lib/cgsName'
 import type { ReceiptRecord } from '@/shared/types/receipt.types'
 import type { SilentPrintResult } from '../../../../shared/printing-types'
 
@@ -12,7 +14,8 @@ export type ReceiptPrintInput = ReceiptRecord
 // relying on a pre-printed booklet page loaded in the printer. Shared by every module that
 // collects a payment and needs to print one of the Council's receipt-shaped documents
 // (Invoices' Record Payment, Troops & Membership's Record Bulk Payment, and — via its own
-// `.title`/table reuse — features/pos/lib/receipt.ts's Sales Invoice).
+// `.title`/table reuse — features/pos/lib/receipt.ts's Sales Invoice). When the real booklet
+// page IS what's loaded (Settings' pre-printed switch), preprintedForms.ts prints instead.
 // The Council's Acknowledgment Receipt and Sales Invoice booklets are both printed on a
 // portrait half-sheet; the Service Invoice booklet is the exception — its actual BIR-issued
 // pre-printed pad is a landscape half-sheet (wider than tall), confirmed against a physical
@@ -291,9 +294,16 @@ export async function printReceipt(
   deviceName?: string | null
 ): Promise<SilentPrintResult> {
   if (!window.api?.printer) return { ok: false, error: 'Printer bridge unavailable' }
+  const config = await window.api.printer.getConfig()
+  // A saved receipt keeps the labels it was printed with, so a reprint needs the current name.
+  const current = {
+    ...receipt,
+    lines: receipt.lines.map((line) => ({ ...line, label: withCgsName(line.label) }))
+  }
+  if (config.preprintedReceipts) return printPreprintedReceipt(current, config, deviceName)
   const html =
-    receipt.receiptType === 'acknowledgment_receipt'
-      ? await renderAcknowledgmentReceiptHtml(receipt)
-      : await renderServiceInvoiceHtml(receipt)
+    current.receiptType === 'acknowledgment_receipt'
+      ? await renderAcknowledgmentReceiptHtml(current)
+      : await renderServiceInvoiceHtml(current)
   return window.api.printer.silentPrint({ html, deviceName })
 }

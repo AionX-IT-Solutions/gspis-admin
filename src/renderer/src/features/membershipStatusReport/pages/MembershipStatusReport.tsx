@@ -71,20 +71,7 @@ const groupTh: CSSProperties = {
 }
 const divider: CSSProperties = { borderLeft: '1.5px solid var(--text-muted)' }
 
-const SUB_HEADERS_UNITS = [
-  'TW',
-  'ST',
-  'JR',
-  'SR',
-  'CDT',
-  'BC',
-  'DC',
-  'AM',
-  'HM',
-  'TG',
-  'CW',
-  'ICCG'
-]
+const SUB_HEADERS_UNITS = ['TW', 'ST', 'JR', 'SR', 'CDT', 'BC', 'DC', 'AM', 'HM', 'TG', 'CW', 'CGS']
 const SUB_HEADERS_PEOPLE = [
   'TW',
   'ST',
@@ -92,7 +79,7 @@ const SUB_HEADERS_PEOPLE = [
   'SR',
   'CDT',
   'TG',
-  'ICCG',
+  'CGS',
   'BC',
   'TL',
   'DC',
@@ -154,10 +141,15 @@ const CATEGORY_LINKS: Partial<Record<(typeof PEOPLE_KEYS)[number], CategoryLinkT
   cdt: { path: '/troops', extraParams: { tab: 'registrations', ageLevel: 'Cadet' } },
   bc: { path: '/barangay-committee', extraParams: { tab: 'registrations' } },
   dc: { path: '/district-committee', extraParams: { tab: 'registrations' } },
-  am: { path: '/associate-members', extraParams: { tab: 'members' } },
-  hm: { path: '/honorary-members', extraParams: { tab: 'members' } },
+  // Associate Member has no tabs any more either — same single Registrations list as Honorary.
+  am: { path: '/associate-members', extraParams: {} },
+  // Honorary Member has no tabs any more either — same single Registrations list as OAVF below.
+  hm: { path: '/honorary-members', extraParams: {} },
   tg: { path: '/trefoil-guild', extraParams: { tab: 'registrations' } },
-  cw: { path: '/oavf', extraParams: { tab: 'members' } },
+  // OAVF/Career Woman has no tabs at all any more (see OavfRegistrations.tsx) — just one
+  // Registrations list, whose own ?district= filtering reads an applicant's district off their
+  // linked OavfMember record.
+  cw: { path: '/oavf', extraParams: {} },
   // Counts here are computed from filed registrations (see useMembershipStatusReport.ts),
   // not the persistent Members roster — deep-link straight to that tab (its district
   // filtering is what the ?district= param below actually narrows) rather than the

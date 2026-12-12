@@ -61,14 +61,18 @@ export function AuditLog() {
       key: 'entityType',
       header: t('auditLog.table.entity'),
       render: (r) => (
-        <span style={{ textTransform: 'capitalize' }}>{r.entityType.replace('_', ' ')}</span>
+        <span style={{ textTransform: 'capitalize' }}>
+          {r.entityType.replace('iccg', 'CGS').replace('_', ' ')}
+        </span>
       )
     },
     {
       key: 'action',
       header: t('auditLog.table.action'),
       render: (r) => (
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>{r.action}</span>
+        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>
+          {r.action.replace('iccg', 'cgs')}
+        </span>
       )
     },
     { key: 'summary', header: t('auditLog.table.summary') }

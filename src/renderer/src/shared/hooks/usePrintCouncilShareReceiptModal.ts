@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '@/app/hooks/useToast'
 import { useReceiptFields } from './useReceiptFields'
 import { usePrinterDeviceName } from './usePrinterDeviceName'
+import { printFailureKey, usePrintJob } from './usePrintJob'
 import { printReceipt } from '@/shared/lib/receiptPrint'
 import type { ReceiptBreakdownLine, ReceiptKind, ReceiptRecord } from '@/shared/types/receipt.types'
 
@@ -16,7 +17,11 @@ export interface CouncilShareReceiptTarget {
   key: string
   /** Shown in the modal's title — e.g. a Troop number or an applicant's full name. */
   label: string
-  councilShareAmount: number
+  /** What the receipt lists, fee by fee: a printed "Council Share" would say nothing about what
+   *  the money was for. */
+  lines: ReceiptBreakdownLine[]
+  /** Some of those fees also have a Service Invoice of their own, which shouldn't be printed too. */
+  addsSeparateFees?: boolean
   /** Defaults the "Received From" field — whoever physically paid the original fee. */
   payorName: string
   /** The council-share receipt already printed for this target, if any — reseeds the form for
@@ -43,6 +48,7 @@ export function usePrintCouncilShareReceiptModal(
   const { t } = useTranslation()
   const toast = useToast()
   const printerDeviceName = usePrinterDeviceName()
+  const { printingId, runPrint } = usePrintJob()
   const receiptFields = useReceiptFields({}, target?.key ?? null, initialReceiptType)
 
   const [date, setDate] = useState(todayInputDate())
@@ -58,21 +64,11 @@ export function usePrintCouncilShareReceiptModal(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [target?.key])
 
-  const officialReceiptLines: ReceiptBreakdownLine[] = target
-    ? [
-        {
-          label: t('receipts.councilShareReceipt.lineLabel'),
-          amount: target.councilShareAmount
-        }
-      ]
-    : []
+  const officialReceiptLines: ReceiptBreakdownLine[] = target?.lines ?? []
+  const receiptTotal = officialReceiptLines.reduce((sum, line) => sum + line.amount, 0)
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!target) return
-    if (!receiptFields.receiptNumber.trim()) {
-      toast.error(t('receipts.toast.receiptNumberRequired'))
-      return
-    }
     if (!payorName.trim()) {
       toast.error(t('receipts.councilShareReceipt.toast.payorRequired'))
       return
@@ -88,16 +84,16 @@ export function usePrintCouncilShareReceiptModal(
       return
     }
     const collected = breakdownLines.reduce((s, l) => s + l.amount, 0)
-    if (Math.abs(collected - target.councilShareAmount) > 0.01) {
+    if (Math.abs(collected - receiptTotal) > 0.01) {
       toast.error(t('receipts.toast.breakdownMismatch'))
       return
     }
 
     const receipt: ReceiptRecord = {
       receiptType: receiptFields.receiptType,
-      receiptNumber: receiptFields.receiptNumber.trim(),
+      receiptNumber: target.existingReceipt?.receiptNumber ?? receiptFields.receiptNumber,
       date: new Date(date).toISOString(),
-      referenceNote: t('receipts.councilShareReceipt.lineLabel'),
+      referenceNote: officialReceiptLines.map((line) => line.label).join(', '),
       payorName: payorName.trim(),
       tin: receiptFields.tin.trim() || undefined,
       address: receiptFields.address.trim() || undefined,
@@ -107,11 +103,10 @@ export function usePrintCouncilShareReceiptModal(
       cashierName: cashierName.trim() || 'Cashier'
     }
 
-    printReceipt(receipt, printerDeviceName).then((result) => {
-      if (!result.ok) toast.error(t('receipts.toast.printFailed'))
-    })
-
+    // Recorded before printing, so nothing that happens at the printer can lose the receipt.
     onPrinted(receipt)
+    const result = await runPrint(target.key, () => printReceipt(receipt, printerDeviceName))
+    if (!result.ok) toast.error(t(printFailureKey(result, 'receipts.toast.printFailed')))
     onClose()
   }
 
@@ -124,6 +119,8 @@ export function usePrintCouncilShareReceiptModal(
     cashierName,
     setCashierName,
     officialReceiptLines,
+    receiptTotal,
+    printing: printingId !== null,
     handleSubmit,
     ...receiptFields
   }

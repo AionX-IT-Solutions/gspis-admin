@@ -87,7 +87,7 @@ function acknowledgmentText(voucher: Voucher): string {
 }
 
 const THIN_BORDER: Partial<ExcelJS.Border> = { style: 'thin' }
-const PESO_FMT = '"₱"#,##0.00'
+const PESO_FMT = '"₱"#,##0.00;[Red]-"₱"#,##0.00'
 
 function downloadWorkbook(wb: ExcelJS.Workbook, filename: string) {
   wb.xlsx.writeBuffer().then((buffer) => {
@@ -197,11 +197,11 @@ function writeCashAdvanceRecap(
   const spent = voucher.totalAmountSpent ?? 0
   setCell(sheet, `A${r}`, 'TOTAL AMOUNT SPENT', { size: 10 })
   setCell(sheet, `F${r}`, spent, { bold: true, size: 11 }, true)
-  sheet.getCell(`F${r}`).numFmt = '#,##0.00'
+  sheet.getCell(`F${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
   r++
   setCell(sheet, `A${r}`, 'AMOUNT OF CASH ADVANCE', { size: 10 })
   setCell(sheet, `F${r}`, voucher.cashAdvanceAmount ?? 0, { size: 10 }, true)
-  sheet.getCell(`F${r}`).numFmt = '#,##0.00'
+  sheet.getCell(`F${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
   if (voucher.cashAdvanceDate) {
     setCell(sheet, `G${r}`, 'DATED', { size: 10 }, true)
     setCell(sheet, `H${r}`, formatDate(voucher.cashAdvanceDate), { size: 10 }, true)
@@ -214,7 +214,7 @@ function writeCashAdvanceRecap(
     { bold: true, size: 10 }
   )
   setCell(sheet, `F${r}`, voucher.amountRefunded ?? 0, { size: 10 }, true)
-  sheet.getCell(`F${r}`).numFmt = '#,##0.00'
+  sheet.getCell(`F${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
   if (voucher.refundDate) {
     setCell(sheet, `G${r}`, 'DATED', { size: 10 }, true)
     setCell(sheet, `H${r}`, formatDate(voucher.refundDate), { size: 10 }, true)
@@ -224,7 +224,7 @@ function writeCashAdvanceRecap(
   const reimbursement = cashAdvanceReimbursement(voucher, spent)
   if (reimbursement > 0) {
     setCell(sheet, `F${r}`, reimbursement, { size: 10 }, true)
-    sheet.getCell(`F${r}`).numFmt = '#,##0.00'
+    sheet.getCell(`F${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
   }
   return r + 2
 }
@@ -325,18 +325,18 @@ export async function exportDisbursementVoucher(voucher: Voucher) {
     sheet.getCell(`A${r}`).value = accountLabel(line)
     if (line.debit) {
       sheet.getCell(`F${r}`).value = line.debit
-      sheet.getCell(`F${r}`).numFmt = '#,##0.00'
+      sheet.getCell(`F${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
     }
     if (line.credit) {
       sheet.getCell(`G${r}`).value = line.credit
-      sheet.getCell(`G${r}`).numFmt = '#,##0.00'
+      sheet.getCell(`G${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
     }
     r++
   }
   if (voucher.bankAccountRef && !hasExplicitCreditLines(voucher)) {
     sheet.getCell(`A${r}`).value = voucher.bankAccountRef
     sheet.getCell(`G${r}`).value = voucher.amount
-    sheet.getCell(`G${r}`).numFmt = '#,##0.00'
+    sheet.getCell(`G${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
     r += 2
   }
   addRowRule(sheet, r - 1, 8, 'bottom')
@@ -565,11 +565,11 @@ export async function exportJournalVoucher(voucher: Voucher, relatedVoucherNumbe
     sheet.getCell(`A${r}`).value = accountLabel(line)
     if (line.debit) {
       sheet.getCell(`F${r}`).value = line.debit
-      sheet.getCell(`F${r}`).numFmt = '#,##0.00'
+      sheet.getCell(`F${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
     }
     if (line.credit) {
       sheet.getCell(`G${r}`).value = line.credit
-      sheet.getCell(`G${r}`).numFmt = '#,##0.00'
+      sheet.getCell(`G${r}`).numFmt = '#,##0.00;[Red]-#,##0.00'
     }
     r++
   }

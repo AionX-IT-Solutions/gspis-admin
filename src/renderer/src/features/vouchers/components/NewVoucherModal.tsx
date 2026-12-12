@@ -10,9 +10,14 @@ import { useBanksStore, bankDisplayName } from '@/features/scrd/store/banks.stor
 import { CASH_RECEIPT_CATEGORIES } from '@/features/scrd/types/cashReceipts.types'
 import { useAccountingStore } from '@/features/accounting/store/accounting.store'
 import { useBudgetStore } from '@/features/budget/store/budget.store'
+import { PettyCashItemsEditor } from '@/features/expenseSummary/components/PettyCashItemsEditor'
 import { stripCategoryNumbering } from '../lib/expenseVouchers'
-import type { ModeOfPayment, Voucher, VoucherType } from '../types/vouchers.types'
-import { useNewVoucherModal, type VoucherAccountLineForm } from '../hooks/useNewVoucherModal'
+import type { ModeOfPayment, Voucher } from '../types/vouchers.types'
+import {
+  useNewVoucherModal,
+  type VoucherAccountLineForm,
+  type VoucherTypeChoice
+} from '../hooks/useNewVoucherModal'
 
 interface NewVoucherModalProps {
   open: boolean
@@ -29,6 +34,13 @@ export function NewVoucherModal({ open, onOpenChange, editTarget }: NewVoucherMo
     totalDebit,
     totalCredit,
     isCashAdvanceLiquidation,
+    isPettyCash,
+    voucherTypeChoice,
+    pettyCashItems,
+    addPettyCashItem,
+    addPettyCashItemBelow,
+    removePettyCashItem,
+    updatePettyCashItem,
     isBalanced,
     addLine,
     removeLine,
@@ -89,7 +101,8 @@ export function NewVoucherModal({ open, onOpenChange, editTarget }: NewVoucherMo
       open={open}
       onOpenChange={onOpenChange}
       title={editTarget ? t('vouchers.editVoucherTitle') : t('vouchers.newVoucherButton')}
-      size="lg"
+      // Wider for Petty Cash — its particulars rows carry six columns.
+      size={isPettyCash ? 'xl' : 'lg'}
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={() => onOpenChange(false)}>
@@ -104,10 +117,11 @@ export function NewVoucherModal({ open, onOpenChange, editTarget }: NewVoucherMo
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
         <FormField label={t('vouchers.form.voucherType')} required>
           <FieldSelect
-            value={form.voucherType}
-            onChange={(e) => setVoucherType(e.target.value as VoucherType)}
+            value={voucherTypeChoice}
+            onChange={(e) => setVoucherType(e.target.value as VoucherTypeChoice)}
             options={[
               { value: 'check_voucher', label: t('vouchers.type.checkVoucher') },
+              { value: 'petty_cash', label: t('vouchers.type.pettyCash') },
               { value: 'journal_voucher', label: t('vouchers.type.journalVoucher') }
             ]}
           />
@@ -116,7 +130,6 @@ export function NewVoucherModal({ open, onOpenChange, editTarget }: NewVoucherMo
           <FieldInput
             value={form.voucherNumber}
             onChange={(e) => setForm((f) => ({ ...f, voucherNumber: e.target.value }))}
-            disabled={!!editTarget}
           />
         </FormField>
         <FormField label={t('vouchers.form.modeOfPayment')} required>
@@ -256,7 +269,19 @@ export function NewVoucherModal({ open, onOpenChange, editTarget }: NewVoucherMo
             options={banks.map((b) => ({ value: bankDisplayName(b), label: bankDisplayName(b) }))}
           />
         </FormField>
-        {!isCashAdvanceLiquidation ? (
+        {isPettyCash ? (
+          // Many particulars on one Petty Cash voucher — its Petty Cash Fund Expenses rows,
+          // which become its debit lines (one per category) and amount when it's saved.
+          <FormField label={t('vouchers.form.pettyCashItemsLabel')} required className="col-span-2">
+            <PettyCashItemsEditor
+              items={pettyCashItems}
+              onAdd={addPettyCashItem}
+              onAddBelow={addPettyCashItemBelow}
+              onRemove={removePettyCashItem}
+              onUpdate={updatePettyCashItem}
+            />
+          </FormField>
+        ) : !isCashAdvanceLiquidation ? (
           <>
             <AccountLinesSection
               label={t('vouchers.form.accountLinesLabel')}

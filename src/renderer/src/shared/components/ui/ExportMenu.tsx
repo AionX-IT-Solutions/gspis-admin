@@ -9,7 +9,10 @@ interface ExportMenuProps {
   /** Opens an in-app preview instead of downloading — shown first, above the download
    *  options, when provided. See shared/hooks/useDocumentPreview.ts + DocumentPreviewModal. */
   onView?: () => void
-  onExportExcel: () => void
+  /** Omit for reports whose real paper/booklet original has no spreadsheet equivalent — e.g.
+   *  the Troops & Membership registration forms, which export only as PDF/Word (the exact
+   *  paper-form layout) with no Excel option in their menu. */
+  onExportExcel?: () => void
   onExportPdf: () => void
   onExportWord: () => void
   disabled?: boolean
@@ -68,12 +71,16 @@ export function ExportMenu({
     ...(onView
       ? [{ key: 'view', label: t('common.view'), icon: <Eye size={14} />, onClick: onView }]
       : []),
-    {
-      key: 'excel',
-      label: 'Excel (.xlsx)',
-      icon: <FileSpreadsheet size={14} />,
-      onClick: onExportExcel
-    },
+    ...(onExportExcel
+      ? [
+          {
+            key: 'excel',
+            label: 'Excel (.xlsx)',
+            icon: <FileSpreadsheet size={14} />,
+            onClick: onExportExcel
+          }
+        ]
+      : []),
     { key: 'pdf', label: 'PDF (.pdf)', icon: <FileText size={14} />, onClick: onExportPdf },
     { key: 'word', label: 'Word (.docx)', icon: <FileType size={14} />, onClick: onExportWord }
   ]

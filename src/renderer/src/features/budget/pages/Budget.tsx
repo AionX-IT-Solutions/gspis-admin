@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type CSSProperties } from 'react'
 import { motion } from 'framer-motion'
 import { Wallet, Plus, Trash2 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -11,12 +11,25 @@ import { PageHeader } from '@/shared/components/ui/PageHeader'
 import { RefreshButton } from '@/shared/components/ui/RefreshButton'
 import { ExportMenu } from '@/shared/components/ui/ExportMenu'
 import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModal'
+import { amountColor } from '@/shared/lib/negativeAmount'
 import { formatCurrency } from '@/shared/lib/utils'
 import { BudgetSectionTable } from '../components/BudgetSectionTable'
 import { EditBudgetCategoryModal } from '../components/EditBudgetCategoryModal'
 import { AddBudgetCategoryModal } from '../components/AddBudgetCategoryModal'
 import { useBudget } from '../hooks/useBudget'
 import { useBudgetStore } from '../store/budget.store'
+
+// A summary card's figure, and the "of ₱X budgeted" line under it, are red when negative.
+const summaryAmountStyle = (value: number, otherwise = 'var(--text-primary)'): CSSProperties => ({
+  fontSize: 18,
+  fontWeight: 700,
+  color: amountColor(value, otherwise)
+})
+const ofBudgetedStyle = (budgeted: number): CSSProperties => ({
+  fontSize: 11,
+  color: amountColor(budgeted, 'var(--text-muted)'),
+  marginTop: 2
+})
 
 const pageVariants = {
   initial: { opacity: 0, y: 16 },
@@ -166,10 +179,10 @@ export function Budget() {
               <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
                 {t('budget.summary.income')}
               </p>
-              <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
+              <p style={summaryAmountStyle(incomeTotals.totalActual)}>
                 {formatCurrency(incomeTotals.totalActual)}
               </p>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+              <p style={ofBudgetedStyle(incomeTotals.totalBudgeted)}>
                 {t('budget.summary.ofBudgeted', {
                   amount: formatCurrency(incomeTotals.totalBudgeted)
                 })}
@@ -179,10 +192,10 @@ export function Budget() {
               <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
                 {t('budget.summary.expenses')}
               </p>
-              <p style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
+              <p style={summaryAmountStyle(expenseTotals.totalActual)}>
                 {formatCurrency(expenseTotals.totalActual)}
               </p>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+              <p style={ofBudgetedStyle(expenseTotals.totalBudgeted)}>
                 {t('budget.summary.ofBudgeted', {
                   amount: formatCurrency(expenseTotals.totalBudgeted)
                 })}
@@ -192,16 +205,8 @@ export function Budget() {
               <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>
                 {t('budget.summary.net')}
               </p>
-              <p
-                style={{
-                  fontSize: 18,
-                  fontWeight: 700,
-                  color: netActual >= 0 ? '#34d399' : '#f87171'
-                }}
-              >
-                {formatCurrency(netActual)}
-              </p>
-              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+              <p style={summaryAmountStyle(netActual, '#34d399')}>{formatCurrency(netActual)}</p>
+              <p style={ofBudgetedStyle(netBudgeted)}>
                 {t('budget.summary.ofBudgeted', { amount: formatCurrency(netBudgeted) })}
               </p>
             </Card>

@@ -4,7 +4,6 @@ import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModa
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { useToast } from '@/app/hooks/useToast'
 import {
-  exportIccgRegistrationExcel,
   exportIccgRegistrationPdf,
   exportIccgRegistrationDocx,
   buildIccgRegistrationPdfDoc,
@@ -27,10 +26,6 @@ export function IccgRegistrationExportMenu({ registration }: IccgRegistrationExp
         onView={async () => {
           preview.openPreview(await buildIccgRegistrationPdfDoc(registration))
         }}
-        onExportExcel={() => {
-          exportIccgRegistrationExcel(registration)
-          toast.success(t('iccgRegistration.toast.exportedExcel'))
-        }}
         onExportPdf={() => {
           exportIccgRegistrationPdf(registration)
           toast.success(t('iccgRegistration.toast.exportedPdf'))
@@ -45,10 +40,6 @@ export function IccgRegistrationExportMenu({ registration }: IccgRegistrationExp
         onClose={preview.closePreview}
         url={preview.url}
         title={t('iccgRegistration.title')}
-        onDownloadExcel={() => {
-          exportIccgRegistrationExcel(registration)
-          toast.success(t('iccgRegistration.toast.exportedExcel'))
-        }}
         onDownloadPdf={() => {
           exportIccgRegistrationPdf(registration)
           toast.success(t('iccgRegistration.toast.exportedPdf'))

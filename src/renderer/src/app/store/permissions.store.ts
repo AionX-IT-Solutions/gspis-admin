@@ -45,7 +45,8 @@ const AUTO_BACKFILL_SUFFIXES = [
   ':councilBoard',
   ':troopRegistration',
   ':invoices',
-  ':customers'
+  ':customers',
+  ':councilBoardRegistration'
 ]
 
 /** Adds any of `role`'s default permissions matching AUTO_BACKFILL_SUFFIXES that `existing`

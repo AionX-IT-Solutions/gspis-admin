@@ -11,6 +11,10 @@ export interface LeaderBarangayCommitteeSubmissionMember {
   fullName: string
   birthdate: string
   groupRepresented?: string
+  // gspis-website only (the paper form's REG. STATUS and Beneficiary columns).
+  /** What the applicant ticked; a roster match still always files as 're-reg' (see merge). */
+  regStatus?: 'new' | 're-reg'
+  beneficiary?: string
 }
 
 export interface LeaderBarangayCommitteeSubmission extends LeaderSubmissionBase {
@@ -24,4 +28,10 @@ export interface LeaderBarangayCommitteeSubmission extends LeaderSubmissionBase 
   schoolYear: string
   dateApplied?: string
   members: LeaderBarangayCommitteeSubmissionMember[]
+  // gspis-website only — the app never sends these, and merges without them as before.
+  registrationStatus?: 'new' | 're-registered'
+  /** The paper form's "Submitted by" (BC Chairman) signature name — not `submittedByName`,
+   *  which is the account holder. */
+  signedByName?: string
+  signedByDate?: string
 }

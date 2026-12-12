@@ -6,6 +6,7 @@ import { useTrefoilGuildStore } from '../store/trefoilGuild.store'
 import { useTrefoilGuildRegistrationStore } from '../store/trefoilGuildRegistration.store'
 import {
   emptyRemittance,
+  remittanceForHeadcount,
   type RegistrationMember,
   type TrefoilGuildRegistration
 } from '../types/trefoilGuildRegistration.types'
@@ -98,7 +99,10 @@ export function mergeTrefoilGuildSubmission(submission: LeaderTrefoilGuildSubmis
         beneficiary: sm.beneficiary || match.beneficiary
       })
     } else {
-      newCount++
+      // No roster record to contradict it, so the applicant's own Re-Reg/New tick stands.
+      const regStatus = sm.regStatus ?? 'new'
+      if (regStatus === 're-reg') reRegCount++
+      else newCount++
       const newMemberId = crypto.randomUUID()
       const newMember: TrefoilGuildMember = {
         id: newMemberId,
@@ -109,7 +113,7 @@ export function mergeTrefoilGuildSubmission(submission: LeaderTrefoilGuildSubmis
         beneficiary: sm.beneficiary,
         isActive: true,
         payments: [],
-        lastRegistrationStatus: 'new'
+        lastRegistrationStatus: regStatus
       }
       addMember(newMember)
       registrationMembers.push({
@@ -117,7 +121,7 @@ export function mergeTrefoilGuildSubmission(submission: LeaderTrefoilGuildSubmis
         position: sm.position,
         fullName: sm.fullName,
         birthdate: sm.birthdate,
-        regStatus: 'new',
+        regStatus,
         beneficiary: sm.beneficiary
       })
     }
@@ -127,23 +131,19 @@ export function mergeTrefoilGuildSubmission(submission: LeaderTrefoilGuildSubmis
   // is who actually signs that line; fall back to whoever's account submitted this otherwise.
   const chairman = submission.members.find((m) => /chair/i.test(m.position))
 
-  const rate = emptyRemittance()
-  const memberFeeTotal = (newCount + reRegCount) * rate.memberFeePerMember
-  const remittance = {
-    ...rate,
-    memberFeeTotal,
-    totalRemittance:
-      memberFeeTotal + rate.programDevelopmentFund + rate.mutualAssistanceFundContribution
-  }
+  // Same per-member computation the registration form itself uses (remittanceForHeadcount).
+  const remittance = remittanceForHeadcount(emptyRemittance(), newCount + reRegCount)
 
   const registration: TrefoilGuildRegistration = {
     id: crypto.randomUUID(),
     trefoilGuildId: guild.id,
     schoolYear: membershipYear,
     dateApplied: today,
-    registrationStatus: existingGuild ? 're-registered' : 'new',
+    registrationStatus: submission.registrationStatus ?? (existingGuild ? 're-registered' : 'new'),
     members: registrationMembers,
-    submittedByName: chairman?.fullName || submission.submittedByName,
+    // gspis-website sends the paper form's own signature; the app never did.
+    submittedByName: submission.signedByName || chairman?.fullName || submission.submittedByName,
+    submittedByDate: submission.signedByDate,
     remittance,
     tgGroupFee: TG_GROUP_FEE_DEFAULT,
     cardsIssued: {},

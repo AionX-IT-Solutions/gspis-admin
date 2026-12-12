@@ -78,8 +78,6 @@ export function RecordAssociateMemberPaymentModal({
         <ReceiptFieldsSection
           receiptType={receiptFields.receiptType}
           onReceiptTypeChange={receiptFields.setReceiptType}
-          receiptNumber={receiptFields.receiptNumber}
-          onReceiptNumberChange={receiptFields.setReceiptNumber}
           tin={receiptFields.tin}
           onTinChange={receiptFields.setTin}
           address={receiptFields.address}

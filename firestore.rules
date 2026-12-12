@@ -121,6 +121,11 @@
       match /districtCommitteeRegistrations/{id} {
         allow read, write: if hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
       }
+      // Filed national Council Board Registration Forms — one record per school year (see
+      // features/councilBoardRegistration). Same role gate as District Committee's filings.
+      match /councilBoardRegistrations/{id} {
+        allow read, write: if hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
+      }
 
       // Troops & Membership: Barangay Committees and their roster — same role gate as District
       // Committee (see features/barangayCommittee).
@@ -198,8 +203,10 @@
       }
 
       // Council Programs: Activities (troop camps, trainings, meetings, community service).
+      // Readable by anyone: every activity shows on the public website's Calendar of Activities.
       match /activities/{id} {
-        allow read, write: if hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
+        allow read: if true;
+        allow write: if hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
       }
       // Read also granted to accountant — Reports > Daily Collections rolls up each
       // member's recorded payments as cash-collection lines.
@@ -268,8 +275,13 @@
       }
       // Vendor-linked restocking (gspi-app only) — same role gate as that app's
       // canManageVendors/canReceivePurchaseOrder permission checks.
+      // Read also granted to accountant, cashier: SCRD and bank balances count received
+      // orders as money out, the same as /purchases restocks.
       match /purchaseOrders/{id} {
-        allow read, write: if hasAnyRole(['super_admin', 'admin', 'manager', 'inventory_clerk']);
+        allow read: if hasAnyRole([
+          'super_admin', 'admin', 'manager', 'inventory_clerk', 'accountant', 'cashier'
+        ]);
+        allow write: if hasAnyRole(['super_admin', 'admin', 'manager', 'inventory_clerk']);
       }
 
       // Facility module: Rental Spaces, Bookings.
@@ -323,10 +335,11 @@
         allow write: if hasAnyRole(['super_admin', 'admin']);
       }
 
-      // Org-wide Announcements board, highlighted on the Dashboard — every signed-in user
-      // reads it (desktop and gspi-app alike), only admins can post/edit/delete.
+      // Org-wide Announcements board, highlighted on the Dashboard — readable by anyone, since
+      // every announcement also shows on the public website (gspis-website); only admins can
+      // post/edit/delete.
       match /announcements/{id} {
-        allow read: if isSignedIn();
+        allow read: if true;
         allow write: if hasAnyRole(['super_admin', 'admin']);
       }
 
@@ -512,6 +525,49 @@
         // also delete any submission regardless of status, for cleaning up test/junk/duplicate
         // entries (approving one already copied its data into the real records first, so
         // deleting the submission afterward never loses anything).
+        allow delete: if (isSignedIn() && resource.data.submittedByUid == request.auth.uid
+            && resource.data.status == 'pending')
+          || hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
+      }
+
+      match /councilBoardSubmissions/{id} {
+        allow read: if (isSignedIn() && resource.data.submittedByUid == request.auth.uid)
+          || hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
+        allow create: if isSignedIn() && role() == 'troop_leader'
+          && request.resource.data.submittedByUid == request.auth.uid
+          && request.resource.data.status == 'pending';
+        allow update: if (isSignedIn() && resource.data.submittedByUid == request.auth.uid
+            && resource.data.status == 'pending'
+            && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['submittedByUid', 'status', 'reviewedByUid', 'reviewedByName', 'reviewNotes', 'reviewedAt']))
+          || (hasAnyRole(['super_admin', 'admin', 'hr', 'manager'])
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'reviewedByUid', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'updatedAt']));
+        // A leader may still only delete their own, still-pending submission — but staff can
+        // also delete any submission regardless of status, for cleaning up test/junk/duplicate
+        // entries (approving one already copied its data into the real records first, so
+        // deleting the submission afterward never loses anything).
+        allow delete: if (isSignedIn() && resource.data.submittedByUid == request.auth.uid
+            && resource.data.status == 'pending')
+          || hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
+      }
+
+      // Badgework Reports filed by members on gspis-website — same self-service shape as the
+      // submissions above. Approving one (Council Programs → Badgework Reports) copies its
+      // numbers into programReportLineItems; members never write Program Reports themselves.
+      match /badgeworkSubmissions/{id} {
+        allow read: if (isSignedIn() && resource.data.submittedByUid == request.auth.uid)
+          || hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
+        allow create: if isSignedIn() && role() == 'troop_leader'
+          && request.resource.data.submittedByUid == request.auth.uid
+          && request.resource.data.status == 'pending';
+        allow update: if (isSignedIn() && resource.data.submittedByUid == request.auth.uid
+            && resource.data.status == 'pending'
+            && !request.resource.data.diff(resource.data).affectedKeys()
+              .hasAny(['submittedByUid', 'status', 'reviewedByUid', 'reviewedByName', 'reviewNotes', 'reviewedAt']))
+          || (hasAnyRole(['super_admin', 'admin', 'hr', 'manager'])
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'reviewedByUid', 'reviewedByName', 'reviewNotes', 'reviewedAt', 'updatedAt']));
         allow delete: if (isSignedIn() && resource.data.submittedByUid == request.auth.uid
             && resource.data.status == 'pending')
           || hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);

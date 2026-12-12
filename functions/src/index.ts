@@ -14,6 +14,7 @@
 
 import { onCall, HttpsError, type CallableRequest } from 'firebase-functions/v2/https'
 import { FieldValue } from 'firebase-admin/firestore'
+import { getStorage } from 'firebase-admin/storage'
 
 import { auth, db } from './firebaseAdmin'
 import { toHttpsError } from './http'
@@ -47,6 +48,10 @@ interface UpdateStaffUserRequest {
   customRoleId?: string | null
   isActive?: boolean
   newPassword?: string
+}
+
+interface DeleteStaffUserRequest {
+  uid: string
 }
 
 /** Only a signed-in admin/super_admin may manage other staff accounts — Firestore rules
@@ -143,6 +148,47 @@ export const updateStaffUser = onCall<UpdateStaffUserRequest>(async (request) =>
     return { ok: true, uid }
   } catch (err) {
     throw toHttpsError(err, 'Failed to update user account.')
+  }
+})
+
+/** Hard-deletes a staff/leader account — both the Firebase Auth user and its `users/{uid}`
+ *  Firestore doc. Unlike Enable/Disable (a Firestore-only field Firestore rules already let
+ *  admin/super_admin toggle directly), removing the Auth user itself needs the Admin SDK, so
+ *  this runs here too, same reasoning as createStaffUser/updateStaffUser above. Blocks
+ *  self-deletion and deleting the sole super_admin — same safety rails
+ *  assertSuperAdminAvailable gives role changes, just phrased as "don't remove the last one"
+ *  instead of "don't create a second one". */
+export const deleteStaffUser = onCall<DeleteStaffUserRequest>(async (request) => {
+  try {
+    assertCallerIsAdmin(request.auth)
+    const { uid } = request.data
+    if (!uid) throw new HttpsError('invalid-argument', 'uid is required.')
+    if (uid === request.auth?.uid) {
+      throw new HttpsError('failed-precondition', 'You cannot delete your own account.')
+    }
+
+    const snap = await db.collection('users').doc(uid).get()
+    const role = snap.data()?.role as string | undefined
+    if (role === 'super_admin') {
+      throw new HttpsError('failed-precondition', 'The sole super_admin account cannot be deleted.')
+    }
+
+    await auth.deleteUser(uid).catch((err) => {
+      // The Auth user may already be gone (e.g. a retry after a partial earlier failure) —
+      // the Firestore doc is still the real record this app reads, so don't let a missing
+      // Auth user block cleaning that up too.
+      if ((err as { code?: string }).code !== 'auth/user-not-found') throw err
+    })
+    await db.collection('users').doc(uid).delete()
+    // Their profile photos would otherwise stay in Storage with nothing pointing at them. The
+    // account is already gone, so a failure here is logged rather than failing the delete.
+    await getStorage()
+      .bucket()
+      .deleteFiles({ prefix: `userPhotos/${uid}/` })
+      .catch((err) => console.error(`Failed to delete photos for ${uid}:`, err))
+    return { ok: true, uid }
+  } catch (err) {
+    throw toHttpsError(err, 'Failed to delete user account.')
   }
 })
 

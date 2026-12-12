@@ -3,7 +3,6 @@ import { useHRStore } from '@/features/hr/store/hr.store'
 import { useAccountingStore } from '@/features/accounting/store/accounting.store'
 import { useDailyCollectionsStore } from '@/features/accounting/store/dailyCollections.store'
 import { usePOSStore } from '@/features/pos/store/pos.store'
-import { useCategoriesStore } from '@/features/pos/store/categories.store'
 import { useGoalsStore } from '@/features/goals/store/goals.store'
 import { useRentalsStore } from '@/features/rentals/store/rentals.store'
 import { useVisitorsStore } from '@/features/visitors/store/visitors.store'
@@ -27,6 +26,7 @@ import { useCouncilBoardStore } from '@/features/councilBoard/store/councilBoard
 import { useTroopRegistrationStore } from '@/features/troopRegistration/store/troopRegistration.store'
 import { useDistrictCommitteeStore } from '@/features/districtCommittee/store/districtCommittee.store'
 import { useDistrictCommitteeRegistrationStore } from '@/features/districtCommittee/store/districtCommitteeRegistration.store'
+import { useCouncilBoardRegistrationStore } from '@/features/councilBoardRegistration/store/councilBoardRegistration.store'
 import { useBarangayCommitteeStore } from '@/features/barangayCommittee/store/barangayCommittee.store'
 import { useBarangayCommitteeRegistrationStore } from '@/features/barangayCommittee/store/barangayCommitteeRegistration.store'
 import { useTrefoilGuildStore } from '@/features/trefoilGuild/store/trefoilGuild.store'
@@ -53,7 +53,6 @@ export function useFirestoreSync() {
   const hydrateAccounting = useAccountingStore((s) => s.hydrate)
   const hydrateDailyCollections = useDailyCollectionsStore((s) => s.hydrate)
   const hydratePOS = usePOSStore((s) => s.hydrate)
-  const hydrateCategories = useCategoriesStore((s) => s.hydrate)
   const hydrateGoals = useGoalsStore((s) => s.hydrate)
   const hydrateRentals = useRentalsStore((s) => s.hydrate)
   const hydrateVisitors = useVisitorsStore((s) => s.hydrate)
@@ -79,6 +78,7 @@ export function useFirestoreSync() {
   const hydrateDistrictCommitteeRegistration = useDistrictCommitteeRegistrationStore(
     (s) => s.hydrate
   )
+  const hydrateCouncilBoardRegistration = useCouncilBoardRegistrationStore((s) => s.hydrate)
   const hydrateBarangayCommittee = useBarangayCommitteeStore((s) => s.hydrate)
   const hydrateBarangayCommitteeRegistration = useBarangayCommitteeRegistrationStore(
     (s) => s.hydrate
@@ -101,7 +101,6 @@ export function useFirestoreSync() {
     hydrateAccounting()
     hydrateDailyCollections()
     hydratePOS()
-    hydrateCategories()
     hydrateGoals()
     hydrateRentals()
     hydrateVisitors()
@@ -125,6 +124,7 @@ export function useFirestoreSync() {
     hydrateTroopRegistration()
     hydrateDistrictCommittee()
     hydrateDistrictCommitteeRegistration()
+    hydrateCouncilBoardRegistration()
     hydrateBarangayCommittee()
     hydrateBarangayCommitteeRegistration()
     hydrateTrefoilGuild()
@@ -144,7 +144,6 @@ export function useFirestoreSync() {
     hydrateAccounting,
     hydrateDailyCollections,
     hydratePOS,
-    hydrateCategories,
     hydrateGoals,
     hydrateRentals,
     hydrateVisitors,
@@ -168,6 +167,7 @@ export function useFirestoreSync() {
     hydrateTroopRegistration,
     hydrateDistrictCommittee,
     hydrateDistrictCommitteeRegistration,
+    hydrateCouncilBoardRegistration,
     hydrateBarangayCommittee,
     hydrateBarangayCommitteeRegistration,
     hydrateTrefoilGuild,

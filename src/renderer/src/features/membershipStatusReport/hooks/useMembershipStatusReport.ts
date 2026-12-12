@@ -368,7 +368,7 @@ export function useMembershipStatusReport() {
         achieved: grand.units.tg
       },
       { key: 'careerWoman', label: 'Career Woman', goal: g.careerWoman, achieved: grand.units.cw },
-      { key: 'iccg', label: 'ICCG', goal: g.iccg, achieved: grand.units.iccg }
+      { key: 'iccg', label: 'CGS', goal: g.iccg, achieved: grand.units.iccg }
     ]
 
     return { districtRows: [...rows, grandRow], grandTotal: grandRow, goalRows: goalRowsComputed }

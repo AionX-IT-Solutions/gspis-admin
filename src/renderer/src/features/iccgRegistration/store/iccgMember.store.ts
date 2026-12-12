@@ -82,7 +82,7 @@ export const useIccgMemberStore = create<IccgMemberState>()((set, get) => ({
       action: 'iccg_member_added',
       actorName: actorName(),
       entityType: 'iccg_member',
-      summary: `${member.fullName} added to ICCG roster — Troop ${troopLabel(member.troopId)}.`
+      summary: `${member.fullName} added to CGS roster — Troop ${troopLabel(member.troopId)}.`
     })
   },
   updateMember: (id, patch) => {
@@ -153,7 +153,7 @@ export const useIccgMemberStore = create<IccgMemberState>()((set, get) => ({
         action: 'iccg_bulk_payment_recorded',
         actorName: actorName(),
         entityType: 'iccg_member',
-        summary: `${paidByName} paid ₱${total.toFixed(2)} for ${totalMemberCount} ICCG member(s).`
+        summary: `${paidByName} paid ₱${total.toFixed(2)} for ${totalMemberCount} CGS member(s).`
       })
     }
 
@@ -188,7 +188,7 @@ export const useIccgMemberStore = create<IccgMemberState>()((set, get) => ({
       action: 'iccg_bulk_payment_updated',
       actorName: actorName(),
       entityType: 'iccg_member',
-      summary: `ICCG payment updated — date ${date}, paid by ${paidByName}.`
+      summary: `CGS payment updated — date ${date}, paid by ${paidByName}.`
     })
 
     return { payments }
@@ -221,7 +221,7 @@ export const useIccgMemberStore = create<IccgMemberState>()((set, get) => ({
       action: 'iccg_bulk_payment_deleted',
       actorName: actorName(),
       entityType: 'iccg_member',
-      summary: `ICCG payment deleted.`
+      summary: `CGS payment deleted.`
     })
 
     return { removedPayments }
@@ -256,7 +256,7 @@ export const useIccgMemberStore = create<IccgMemberState>()((set, get) => ({
       action: 'iccg_council_share_receipt_printed',
       actorName: actorName(),
       entityType: 'iccg_member',
-      summary: `Council-share receipt ${receipt.receiptNumber} printed for an ICCG payment.`
+      summary: `Council-share receipt ${receipt.receiptNumber} printed for a CGS payment.`
     })
   }
 }))

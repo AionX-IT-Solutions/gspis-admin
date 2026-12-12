@@ -10,6 +10,8 @@ export interface LeaderDistrictCommitteeSubmissionMember {
   fullName: string
   birthdate: string
   groupRepresented?: string
+  /** gspis-website only (the paper form's Beneficiary column). */
+  beneficiary?: string
 }
 
 export interface LeaderDistrictCommitteeSubmission extends LeaderSubmissionBase {
@@ -22,4 +24,13 @@ export interface LeaderDistrictCommitteeSubmission extends LeaderSubmissionBase 
   schoolYear: string
   dateApplied?: string
   members: LeaderDistrictCommitteeSubmissionMember[]
+  // gspis-website only — the app never sends these, and merges without them as before.
+  registrationStatus?: 'new' | 're-registered'
+  /** "Submitted by" (District Field Adviser) signature name — not `submittedByName`, which is
+   *  the account holder. */
+  signedByName?: string
+  signedByDate?: string
+  /** "Noted by" (Dist. Com. Chairman/Dist. Commissioner). */
+  notedByName?: string
+  notedByDate?: string
 }

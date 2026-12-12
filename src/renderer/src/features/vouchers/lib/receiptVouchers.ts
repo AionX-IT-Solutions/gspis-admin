@@ -34,7 +34,8 @@ export function getReceiptRowsFromVouchers(vouchers: Voucher[]): CashReceipt[] {
           category: 'Cash Advance Refund',
           bankAccount: voucher.bankAccountRef ?? 'Cash on Hand',
           amount: voucher.amountRefunded,
-          receiptType: voucher.receiptType
+          receiptType: voucher.receiptType,
+          sourceModule: 'voucher'
         })
       }
       continue
@@ -51,7 +52,8 @@ export function getReceiptRowsFromVouchers(vouchers: Voucher[]): CashReceipt[] {
         category: line.account.trim() || 'Other Operations',
         bankAccount: voucher.bankAccountRef ?? 'Cash on Hand',
         amount: line.credit,
-        receiptType: voucher.receiptType
+        receiptType: voucher.receiptType,
+        sourceModule: 'voucher'
       })
     })
   }

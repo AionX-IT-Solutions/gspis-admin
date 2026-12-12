@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal } from '@/shared/components/ui/Modal'
 import { Button } from '@/shared/components/ui/Button'
 import { FormField, FieldTextArea } from '@/shared/components/ui/FormField'
+import type { Permission } from '@/app/lib/permissions'
 import type { LeaderSubmissionStatus } from '../types/leaderSubmissionBase.types'
 import { useTroopLeaderSubmissionDecisionModal } from '../hooks/useTroopLeaderSubmissionDecisionModal'
 
@@ -10,9 +11,13 @@ export interface TroopLeaderSubmissionDecisionTarget {
   primaryLabel: string
   submittedByName: string
   status: LeaderSubmissionStatus
-  /** Only set for categories with `requiresTroopPick` (ICCG) — the troop id picked via
-   *  TroopPickerModal before this decision target was created, forwarded into merge(). */
+  /** Set when approval needs a choice made first — ICCG's troop id picked via TroopPickerModal,
+   *  or a Badgework report's Add/Replace choice (Council Programs → Badgework Reports) —
+   *  forwarded into the decide callback. */
   extra?: unknown
+  /** Replaces the default "Approving files this as the real record…" hint (a Badgework report's
+   *  approval writes into Program Reports instead). */
+  approveHint?: string
 }
 
 interface TroopLeaderSubmissionDecisionModalProps {
@@ -24,18 +29,22 @@ interface TroopLeaderSubmissionDecisionModalProps {
     extra?: unknown
   ) => boolean
   onClose: () => void
+  /** Who may decide — defaults to Membership Submissions' manage permission. */
+  managePermission?: Permission
 }
 
 export function TroopLeaderSubmissionDecisionModal({
   decision,
   decideSubmission,
-  onClose
+  onClose,
+  managePermission
 }: TroopLeaderSubmissionDecisionModalProps) {
   const { t } = useTranslation()
   const { decisionNotes, setDecisionNotes, handleDecide } = useTroopLeaderSubmissionDecisionModal(
     decision,
     decideSubmission,
-    onClose
+    onClose,
+    managePermission
   )
 
   return (
@@ -74,7 +83,7 @@ export function TroopLeaderSubmissionDecisionModal({
       </p>
       {decision?.status === 'approved' && (
         <p style={{ fontSize: 12, color: 'var(--c-text-3)', marginBottom: 12 }}>
-          {t('troopLeaderSubmissions.modal.approveHint')}
+          {decision.approveHint ?? t('troopLeaderSubmissions.modal.approveHint')}
         </p>
       )}
       <FormField label={t('troopLeaderSubmissions.form.notesOptional')}>

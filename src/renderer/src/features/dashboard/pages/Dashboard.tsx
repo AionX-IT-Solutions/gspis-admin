@@ -3,12 +3,12 @@ import { Receipt, Landmark, RefreshCw } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card } from '@/shared/components/ui/Card'
 import { Button } from '@/shared/components/ui/Button'
+import { amountColor } from '@/shared/lib/negativeAmount'
 import { formatCurrency } from '@/shared/lib/utils'
 import { AnnouncementsHighlight } from '../components/AnnouncementsHighlight'
 import { BirthdaysHighlight } from '../components/BirthdaysHighlight'
 import { BudgetHighlight } from '../components/BudgetHighlight'
 import { StatCard, type StatCardProps } from '../components/StatCard'
-import { ExpenseCategoryChart } from '../components/ExpenseCategoryChart'
 import { QuickOverviewRow } from '../components/QuickOverviewRow'
 import { RecentActivityCard } from '../components/RecentActivityCard'
 import { useDashboard } from '../hooks/useDashboard'
@@ -160,7 +160,13 @@ export function Dashboard() {
               {bankAccountBalances.map((b) => (
                 <div key={b.id} style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{b.account}</span>
-                  <span style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  <span
+                    style={{
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: amountColor(b.closing, 'var(--text-primary)')
+                    }}
+                  >
                     {formatCurrency(b.closing)}
                   </span>
                 </div>
@@ -169,28 +175,6 @@ export function Dashboard() {
           </Card>
         </motion.div>
       )}
-
-      {/* Expenses by category */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.35 }}
-        style={{ marginBottom: '20px' }}
-      >
-        <Card
-          header={
-            <h2 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              {t('dashboard.expensesByCategoryTitle')}
-            </h2>
-          }
-        >
-          {loading ? (
-            <div className="skeleton" style={{ height: 200, borderRadius: 10 }} />
-          ) : (
-            <ExpenseCategoryChart data={totals.topCategories} />
-          )}
-        </Card>
-      </motion.div>
 
       <QuickOverviewRow loading={loading} />
       <RecentActivityCard loading={loading} />

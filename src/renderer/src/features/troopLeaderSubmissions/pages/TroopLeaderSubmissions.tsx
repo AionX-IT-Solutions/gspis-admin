@@ -62,7 +62,10 @@ export function TroopLeaderSubmissions() {
     leaderAccounts,
     toggleTarget,
     setToggleTarget,
-    handleConfirmToggleActive
+    handleConfirmToggleActive,
+    deleteAccountTarget,
+    setDeleteAccountTarget,
+    handleConfirmDeleteAccount
   } = useMembershipSubmissions()
 
   const troops = useTroopsStore((s) => s.troops)
@@ -229,7 +232,7 @@ export function TroopLeaderSubmissions() {
               align: 'right',
               render: (r) =>
                 canManage ? (
-                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -237,6 +240,14 @@ export function TroopLeaderSubmissions() {
                       onClick={() => setToggleTarget(r)}
                     >
                       {r.isActive ? t('users.disable') : t('users.enable')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => setDeleteAccountTarget(r)}
+                      title={t('common.delete')}
+                    >
+                      <Trash2 size={13} color="#f87171" />
                     </Button>
                   </div>
                 ) : null
@@ -301,6 +312,18 @@ export function TroopLeaderSubmissions() {
         danger={toggleTarget?.isActive}
         onConfirm={handleConfirmToggleActive}
         onCancel={() => setToggleTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={!!deleteAccountTarget}
+        title={t('troopLeaderSubmissions.confirmDeleteAccount.title')}
+        message={t('troopLeaderSubmissions.confirmDeleteAccount.message', {
+          fullName: deleteAccountTarget?.fullName ?? ''
+        })}
+        confirmLabel={t('common.delete')}
+        danger
+        onConfirm={handleConfirmDeleteAccount}
+        onCancel={() => setDeleteAccountTarget(null)}
       />
     </motion.div>
   )

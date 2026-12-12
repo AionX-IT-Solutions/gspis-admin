@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import log from 'electron-log'
 import { HikvisionClient, type ResolvedHikvisionConfig } from './HikvisionClient'
 import { HikvisionEventStream } from './eventStream'
+import { computeCatchUpRange, toIsapiDateTime } from './isapiTime'
 import {
   getConfigSummary,
   getLastEventSyncTime,
@@ -11,6 +12,7 @@ import {
 } from './configStore'
 import type {
   HikvisionAttendanceEvent,
+  HikvisionCatchUpResult,
   HikvisionDeviceConfigInput,
   HikvisionDeviceConfigSummary,
   HikvisionEnrollFacePayload,
@@ -66,11 +68,6 @@ function toNumber(value: number | string | undefined): number | undefined {
 function nowIso(): string {
   return new Date().toISOString()
 }
-
-// A closed app can't hear the live stream, so a reconnect always checks the device's own
-// event log for anything missed — but never further back than this, so a terminal that's
-// been offline for weeks doesn't dump an enormous, mostly-irrelevant backfill.
-const MAX_BACKFILL_MS = 7 * 24 * 60 * 60 * 1000
 
 /**
  * Orchestrates the Hikvision ISAPI integration end to end: connection lifecycle, the live
@@ -167,12 +164,9 @@ class HikvisionService extends EventEmitter {
 
       this.eventStream?.stop()
       const stream = new HikvisionEventStream(client)
-      stream.on('event', (event: HikvisionAttendanceEvent) => {
-        this.emit('attendance-event', event)
-        // Checkpoints as events actually arrive, not just at connect time, so an ungraceful
-        // exit (crash, power loss) mid-session still leaves an up-to-date catch-up point.
-        setLastEventSyncTime(nowIso())
-      })
+      // No checkpoint here: a live event can arrive while nobody is signed in to handle it, so
+      // only the renderer's catch-up (see catchUpMissedEvents) moves the checkpoint.
+      stream.on('event', (event: HikvisionAttendanceEvent) => this.emit('attendance-event', event))
       stream.on('connected', () => log.info('[hikvision] Event stream connected'))
       stream.on('disconnected', (err?: Error) => {
         if (err) log.warn('[hikvision] Event stream dropped, reconnecting:', err.message)
@@ -187,9 +181,6 @@ class HikvisionService extends EventEmitter {
         firmwareVersion: deviceInfo?.firmwareVersion,
         error: undefined
       })
-      this.backfillMissedEvents().catch((err) =>
-        log.error('[hikvision] Backfill of missed events failed:', err)
-      )
       return { ok: true, message: 'Connected.' }
     } catch (err) {
       this.client = null
@@ -214,54 +205,77 @@ class HikvisionService extends EventEmitter {
   }
 
   /**
-   * Runs on every successful connect (app startup or a manual reconnect from Settings) to catch
-   * up on whatever the live stream couldn't have seen while nobody was connected — e.g. the app
-   * was closed overnight, an employee clocked in on the terminal, then the app reopened the next
-   * morning. Emits each recovered scan as an ordinary 'attendance-event', so it flows through the
-   * exact same clock-in/out handling as a live one (see useHikvisionAttendanceBridge).
+   * Reads the terminal's own event log for every scan since the saved checkpoint: the scans the
+   * live stream couldn't deliver because the app was closed, nobody was signed in yet, or the
+   * stream had dropped. Called by the renderer (useHikvisionAttendanceBridge) once it can actually
+   * record attendance; it doesn't move the checkpoint. The renderer calls commitEventSync with
+   * `syncedThrough` after it has handled the events, so a failed or unhandled catch-up is retried
+   * next time instead of being skipped for good.
    */
-  private async backfillMissedEvents(): Promise<void> {
-    const lastSync = getLastEventSyncTime()
-    const now = new Date()
-
-    if (!lastSync) {
-      // First connection ever for this device — no prior checkpoint to catch up from, so just
-      // start the clock rather than pulling the terminal's entire history.
-      setLastEventSyncTime(now.toISOString())
-      return
-    }
-
-    const earliestAllowed = now.getTime() - MAX_BACKFILL_MS
-    const startTime = Math.max(new Date(lastSync).getTime(), earliestAllowed)
-    if (startTime >= now.getTime()) return
-
+  async catchUpMissedEvents(): Promise<HikvisionCatchUpResult> {
+    const { start, end } = computeCatchUpRange(getLastEventSyncTime(), new Date())
     try {
       const events = await this.searchAttendanceEvents({
-        startTime: new Date(startTime).toISOString(),
-        endTime: now.toISOString()
+        startTime: start.toISOString(),
+        endTime: end.toISOString()
       })
+      events.sort((a, b) => (Date.parse(a.time) || 0) - (Date.parse(b.time) || 0))
       if (events.length > 0) {
-        log.info(`[hikvision] Backfilled ${events.length} attendance event(s) missed while offline`)
+        log.info(
+          `[hikvision] Catch-up read ${events.length} scan(s) from ${start.toISOString()} to ${end.toISOString()}`
+        )
       }
-      for (const event of events) {
-        this.emit('attendance-event', event)
-      }
-    } finally {
-      setLastEventSyncTime(now.toISOString())
+      return { events, syncedThrough: end.toISOString() }
+    } catch (err) {
+      log.error('[hikvision] Catch-up from the terminal event log failed:', err)
+      throw err
     }
   }
 
+  /** Moves the catch-up checkpoint forward (never back) once the renderer has handled a catch-up. */
+  commitEventSync(syncedThrough: string): void {
+    const next = Date.parse(syncedThrough)
+    if (!Number.isFinite(next)) return
+    const current = Date.parse(getLastEventSyncTime() ?? '')
+    if (Number.isFinite(current) && current >= next) return
+    setLastEventSyncTime(new Date(next).toISOString())
+  }
+
   /**
-   * Pages through the device's stored access-control event log for a time range — useful for
-   * backfilling attendance that happened while the app was closed (the live stream only covers
-   * events while connected).
+   * Pages through the device's stored access-control event log for a time range: how scans made
+   * while the app was closed are recovered (the live stream only covers events while connected).
    */
   async searchAttendanceEvents(
     range: HikvisionEventSearchRange
   ): Promise<HikvisionAttendanceEvent[]> {
     if (!this.client) throw new Error('Not connected to the device.')
     const client = this.client
+    const start = new Date(range.startTime)
+    const end = new Date(range.endTime)
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      throw new Error('Invalid event search range.')
+    }
 
+    try {
+      return await this.searchAcsEvents(client, toIsapiDateTime(start), toIsapiDateTime(end))
+    } catch (err) {
+      // Most firmware takes local time with an offset; some only take bare local time. Try that
+      // once before giving up, rather than failing every catch-up the way UTC "Z" times did.
+      if (!/startTime|endTime|badJsonContent/i.test((err as Error).message)) throw err
+      log.warn('[hikvision] Event search rejected the time format, retrying without an offset')
+      return await this.searchAcsEvents(
+        client,
+        toIsapiDateTime(start, false),
+        toIsapiDateTime(end, false)
+      )
+    }
+  }
+
+  private async searchAcsEvents(
+    client: HikvisionClient,
+    startTime: string,
+    endTime: string
+  ): Promise<HikvisionAttendanceEvent[]> {
     const results: HikvisionAttendanceEvent[] = []
     let position = 0
     const pageSize = 30
@@ -278,8 +292,8 @@ class HikvisionService extends EventEmitter {
             maxResults: pageSize,
             major: 0,
             minor: 0,
-            startTime: range.startTime,
-            endTime: range.endTime
+            startTime,
+            endTime
           }
         }
       )
@@ -299,7 +313,11 @@ class HikvisionService extends EventEmitter {
       }
 
       if (info.responseStatusStrg !== 'MORE') break
-      position += pageSize
+      // Advance by what the device actually returned: many terminals cap a page below maxResults,
+      // and stepping a full pageSize would skip the scans in between.
+      const returned = toNumber(info.numOfMatches) ?? toArray(info.InfoList).length
+      if (returned <= 0) break
+      position += returned
     }
 
     return results

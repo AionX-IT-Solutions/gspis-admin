@@ -46,6 +46,35 @@ export function emptyRemittance(): RegistrationRemittance {
   }
 }
 
+// Per-member rates for the form's three remittance lines — together they make up the ₱50
+// per-member fee (36.35 + 9.05 + 4.60), same split as District/Barangay Committee's own forms.
+export const MEMBER_FEE_PER_MEMBER = 36.35
+export const PROGRAM_DEVELOPMENT_FUND_PER_MEMBER = 9.05
+export const MUTUAL_ASSISTANCE_FUND_PER_MEMBER = 4.6
+
+const round2 = (n: number): number => Math.round(n * 100) / 100
+
+/** The Members fee, Program Development Fund, and Mutual Assistance Fund lines for `headcount`
+ *  registered members, each at its own per-member rate, and their A+B+C total — computed, never
+ *  typed, so the remittance always matches who's actually on the filing. */
+export function remittanceForHeadcount(
+  base: RegistrationRemittance,
+  headcount: number
+): RegistrationRemittance {
+  const memberFeeTotal = round2(headcount * MEMBER_FEE_PER_MEMBER)
+  const programDevelopmentFund = round2(headcount * PROGRAM_DEVELOPMENT_FUND_PER_MEMBER)
+  const mutualAssistanceFundContribution = round2(headcount * MUTUAL_ASSISTANCE_FUND_PER_MEMBER)
+  return {
+    ...base,
+    memberFeeTotal,
+    programDevelopmentFund,
+    mutualAssistanceFundContribution,
+    totalRemittance: round2(
+      memberFeeTotal + programDevelopmentFund + mutualAssistanceFundContribution
+    )
+  }
+}
+
 export interface CardsIssued {
   adultsFrom?: string
   adultsTo?: string
@@ -54,6 +83,10 @@ export interface CardsIssued {
 export interface TrefoilGuildRegistration {
   id: string
   trefoilGuildId: string
+  /** The physical booklet page's own "Nº" control number — blank on an unused page. */
+  controlNo?: string
+  /** The booklet's own print-run year ("Series 2014" on the physical form). */
+  series?: string
   /** e.g. "2026-2027". */
   schoolYear: string
   dateApplied: string
@@ -75,6 +108,8 @@ export interface TrefoilGuildRegistration {
   dateOfDeposit?: string
   branchCode?: string
   cardsIssued: CardsIssued
+  /** The form's own "ID Card Series Year" line, under No. of Cards Issued. */
+  idCardSeriesYear?: string
   /** Registration Processor. */
   processedByName?: string
   /** Council Executive. */

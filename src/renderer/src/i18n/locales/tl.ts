@@ -90,10 +90,12 @@ const tl = {
       districtCommittee: 'District Committee',
       barangayCommittee: 'Barangay Committee',
       trefoilGuild: 'Trefoil Guild',
+      councilBoardRegistration: 'Council Board Registration',
       oavf: 'OAVF / Career Woman',
       honoraryMember: 'Honorary Members',
       associateMember: 'Associate Members',
-      iccgRegistration: 'ICCG',
+      iccgRegistration: 'CGS',
+      payments: 'Mga Bayad',
       membershipStatusReport: 'Membership Status Report',
       membershipReports: 'Membership Reports',
       troopLeaderSubmissions: 'Troop Leader Submissions',
@@ -118,6 +120,7 @@ const tl = {
       enrollment: 'Pag-enroll',
       goals: 'Mga Layunin at Tunguhin',
       programReports: 'Mga Ulat ng Programa',
+      badgeworkReports: 'Mga Badgework Report',
       trainingReports: 'Mga Ulat ng Pagsasanay',
       trainingProfiles: 'Mga Profile ng Pagsasanay',
       ptdg: 'PTDG',
@@ -189,8 +192,6 @@ const tl = {
     bankBalancesTitle: 'Mga Balanse ng Bangko',
     statExpenses: 'Mga Gastos',
     vsLastPeriod: 'kumpara sa nakaraang panahon',
-    expensesByCategoryTitle: 'Mga Gastos ayon sa Kategorya',
-    noExpensesRecorded: 'Wala pang naitalang gastos.',
     lowStockLabel: 'Mababa ang Stock',
     lowStockExample: 'hal. {{name}}',
     lowStockAllStocked: 'Sapat ang stock ng lahat ng item',
@@ -328,6 +329,19 @@ const tl = {
       autoPrintLabel: 'I-auto-print ang resibo pagkatapos ng benta',
       autoPrintDesc:
         'Kapag naka-on, awtomatikong mag-p-print ang Sales Invoice pagkatapos ng bawat kumpletong benta sa POS. Pwede pa rin itong i-off ng cashier per-sale mula sa Point of Sale screen.',
+      preprintedLabel: 'I-print sa sarili naming pre-printed na resibo',
+      preprintedDesc:
+        'I-on kapag ang mismong Service Invoice, Acknowledgment Receipt o Sales Invoice ng Council ang nakalagay sa printer \u2014 ang mga detalye lang ang ipi-print sa mga blangko (petsa, nagbayad, address, TIN, halaga, halaga sa salita, marka ng Cash/Check), hindi ang logo, label, linya o numero ng resibo.',
+      offsetHelp:
+        'Sukatin ng ruler ang bawat pahina at ilagay ang tunay na lapad at taas nito. Itulak sa 0 ang kaliwang edge guide ng printer at idikit sa pahina ang kanang guide, tapos itulak pababa nang mahigpit ang isang ekstrang pahina hanggang huminto, itaas ang unang papasok, at nakaharap sa likod ng printer ang naka-print na side \u2014 ang side na palayo sa iyo ang napi-print-an. I-click ang Test Print. Kung pare-pareho ang layo, i-adjust ang Kanan (+) / Kaliwa (\u2212) at Baba (+) / Taas (\u2212), sa millimetro. Kung tama sa itaas pero lumalayo pababa, ang taas ng pahina ang i-adjust (ang lapad naman kung pakanan).',
+      acknowledgmentReceipt: 'Acknowledgment Receipt',
+      serviceInvoice: 'Service Invoice',
+      salesInvoice: 'Sales Invoice',
+      pageWidth: 'Lapad ng pahina (mm)',
+      pageHeight: 'Taas ng pahina (mm)',
+      offsetX: 'Kanan / Kaliwa (mm)',
+      offsetY: 'Baba / Taas (mm)',
+      alignmentTestButton: 'Test Print',
       testButton: 'Magpadala ng Test Print',
       testSuccess: 'Naipadala ang test receipt sa printer',
       testFailure: 'Nabigo ang test print: {{error}}',
@@ -758,6 +772,7 @@ const tl = {
       flatLinesHeading: 'Flat na bayad kada troop',
       troopFeeLabel: 'Troop Fee',
       thinkingDayFeeLabel: 'Thinking Day Fee',
+      leaderMembershipFeeLabel: 'Membership Fee ng Leader/Co-Leader',
       categoryLabel: 'Kategorya',
       amountPerMemberLabel: 'Halaga kada miyembro',
       totalLabel: 'Kabuuan',
@@ -823,7 +838,7 @@ const tl = {
       table: { status: 'Bayad' }
     },
     toast: {
-      validationRequired: 'Kailangan ang school year',
+      validationRequired: 'Kailangan ang Troop # at school year',
       created: 'Naisumite ang Troop Registration',
       updated: 'Na-update ang Troop Registration',
       deleted: 'Nabura ang Troop Registration',
@@ -841,22 +856,34 @@ const tl = {
       statusNew: 'Bago',
       statusReRegistered: 'Re-registered',
       ageLevel: 'Age Level',
+      troopNumber: 'Troop #',
+      troopName: 'Pangalan ng Troop',
+      troopAddress: 'Address ng Troop',
+      troopTelNo: 'Troop Tel. No.',
+      districtCommitteeName: 'District Committee Name/Municipality',
+      districtCommitteeNamePlaceholder: 'Pumili ng distrito…',
+      barangayCommitteeName: 'Pangalan ng Barangay Committee',
+      sponsoringGroup: 'Sponsoring Group',
+      completeMailingAddress: 'Kumpletong Mailing Address',
+      troopBirthday: 'Kaarawan ng Troop',
+      troopType: 'Uri ng Troop',
+      schoolBased: 'School Based',
+      communityBased: 'Community Based',
+      patrolClusterName: 'Pangalan ng Patrol/Cluster',
       leadersSection: 'Registration ng mga Leader',
-      addLeader: 'Magdagdag ng Leader',
       position: 'Posisyon',
-      name: 'Pangalan',
+      name: 'Pangalan (Apelyido, Pangalan, Gitnang Inisyal)',
       trained: 'T/NT',
       rboStatus: 'RBO Status',
       birthdate: 'Petsa ng Kapanganakan',
       beneficiary: 'Beneficiary',
       membersSection: 'Registration ng mga Miyembro ng Troop',
-      addMember: 'Magdagdag ng Miyembro',
       gradeYear: 'Gr/Yr',
       regStatus: 'Reg. Status',
       signaturesSection: 'Mga Lagda',
-      submittedByName: 'Isinumite Ni (Troop Leader)',
+      submittedByName: 'Isinumite ni:',
       submittedByDate: 'Petsa',
-      notedByName: 'Napansin Ni (Principal / School Head / BC Chairman)',
+      notedByName: 'Napansin ni:',
       notedByDate: 'Petsa',
       remittanceSection: 'Council Action Remittance',
       gspMembershipFee: 'A. GSP Membership Fee',
@@ -875,73 +902,32 @@ const tl = {
       magazineSubscriptionFee: 'D. GS Magazine Troop Subscription Fee',
       totalRemittance: 'Kabuuang Remittance',
       troopNo: 'Troop No.',
-      girlsCardsFrom: 'Girls Cards — Mula',
-      girlsCardsTo: 'Girls Cards — Hanggang',
-      girlsIdCardSeriesYear: 'Girls ID Card Series Year',
-      adultsCardsFrom: 'Adults Cards — Mula',
-      adultsCardsTo: 'Adults Cards — Hanggang',
-      adultsIdCardSeriesYear: 'Adults ID Card Series Year',
-      troopFee: 'Troop Fee (Retained ng Konseho)',
-      rorNo: 'ROR No.',
-      rorDate: 'Petsa ng ROR',
-      dccrNo: 'DCCR No.',
-      dateOfDeposit: 'Petsa ng Deposito',
-      branchCode: 'Branch Code',
-      processedByName: 'Pinoseso Ni (Registration Processor)',
-      approvedByName: 'Inaprubahan Ni (Council Executive)'
+      cardsIssuedLabel: 'Bilang ng cards na inisyu:',
+      girlsCardsGroup: 'Girls:',
+      girlsCardsFrom: 'Mula',
+      girlsCardsTo: 'hanggang',
+      girlsIdCardSeriesYear: 'ID Card Series Year',
+      adultsCardsGroup: 'Adults:',
+      adultsCardsFrom: 'Mula',
+      adultsCardsTo: 'hanggang',
+      adultsIdCardSeriesYear: 'ID Card Series Year',
+      troopFee: 'TROOP FEE (To be Retained ng Konseho)',
+      rorNo: 'ROR NO.',
+      rorDate: 'DATE',
+      dccrNo: 'DCCR NO.',
+      dateOfDeposit: 'DATE OF DEPOSIT',
+      branchCode: 'BRANCH CODE',
+      processedByName: 'Pinoseso ni:',
+      registrationProcessor: 'Registration Processor',
+      approvedByName: 'Inaprubahan ni:',
+      councilExecutive: 'Council Executive'
     }
   },
   districtCommittee: {
     title: 'District Committee',
     subtitle: 'Mga District Committee sa ilalim ng Konseho',
-    addButton: 'Magdagdag ng Committee',
-    searchPlaceholder: 'Maghanap gamit ang pangalan, address, o council…',
-    empty: 'Wala pang District Committee',
-    addModalTitle: 'Magdagdag ng District Committee',
-    editModalTitle: 'I-edit ang District Committee',
-    tabCommittees: 'Mga Committee',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     form: {
-      name: 'Pangalan ng District Committee',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      region: 'Region',
-      council: 'Council',
-      district: 'District',
       districtPlaceholder: 'Pumili ng district…'
-    },
-    table: {
-      name: 'Pangalan',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      members: 'Miyembro',
-      status: 'Katayuan',
-      deactivate: 'I-deactivate',
-      reactivate: 'I-reactivate'
-    },
-    toast: {
-      deactivated: '"{{name}}" ay na-deactivate',
-      reactivated: '"{{name}}" ay na-reactivate',
-      deleted: '"{{name}}" ay natanggal'
-    },
-    confirmDeactivate: {
-      title: 'I-deactivate ang Committee',
-      message:
-        'I-deactivate ang "{{name}}"? Mananatili ito sa record pero hindi na lalabas sa mga active picker.'
-    },
-    confirmReactivate: {
-      title: 'I-reactivate ang Committee',
-      message: 'I-reactivate ang "{{name}}"?'
-    },
-    confirmDelete: {
-      title: 'Burahin ang Committee',
-      message: 'Burahin ang "{{name}}"? Hindi na ito maibabalik.'
-    },
-    confirmForceDelete: {
-      title: 'Burahin Kahit May Payment History',
-      message:
-        'May naitalang payment history ang mga miyembro ng "{{name}}" — kung ipipilit ang pagbura, maaapektuhan ang mga nakaraang Daily Collections report. Ipagpatuloy pa rin?'
     },
     payment: {
       subtitle:
@@ -1000,23 +986,19 @@ const tl = {
     exportButton: 'I-export',
     searchPlaceholder: 'Maghanap gamit ang committee o school year…',
     empty: 'Wala pang naisumiteng registration',
-    committeeNotFound: 'Hindi nahanap ang District Committee para sa registration na ito.',
     table: {
       committeeName: 'Committee',
       schoolYear: 'School Year',
       dateApplied: 'Petsa ng Aplikasyon',
       registrationStatus: 'Katayuan'
     },
-    committeePicker: {
-      title: 'Bagong District Committee Registration',
-      selectCommittee: 'District Committee',
-      placeholder: 'Pumili ng committee',
-      continue: 'Magpatuloy'
-    },
     confirmDelete: {
       title: 'Burahin ang Registration',
       message:
         'Burahin ang {{schoolYear}} registration para sa "{{name}}"? Hindi na ito maibabalik.'
+    },
+    payment: {
+      table: { status: 'Bayad' }
     },
     toast: {
       validationRequired: 'Kailangan ang school year',
@@ -1030,99 +1012,46 @@ const tl = {
     form: {
       newTitle: 'Bagong Registration — {{name}}',
       editTitle: 'I-edit ang Registration — {{name}}',
-      headerSection: 'District Committee Registration Form',
-      schoolYear: 'School Year',
-      dateApplied: 'Petsa ng Aplikasyon',
+      committeeInfoSection: 'Impormasyon ng District Committee',
+      committeeName: 'Pangalan ng District Committee',
+      committeeAddress: 'Address',
+      committeeTelNo: 'District Committee Tel. No.',
       registrationStatus: 'Registration Status',
       statusNew: 'Bago',
       statusReRegistered: 'Re-registered',
-      membersSection: 'Registration of Committee Members',
-      addMember: 'Magdagdag ng Miyembro',
       position: 'Posisyon',
       fullName: 'Pangalan (Apelyido, Pangalan, M.I.)',
       birthdate: 'Kaarawan',
       groupRepresented: 'Group Represented',
-      regStatus: 'Reg. Status',
       beneficiary: 'Beneficiary',
-      signaturesSection: 'Mga Lagda',
-      submittedByName: 'Isinumite Ni (District Field Adviser)',
-      submittedByDate: 'Petsa',
-      notedByName: 'Napansin Ni (Dist. Com. Chairman/Dist. Commissioner)',
-      notedByDate: 'Petsa',
+      submittedByLabel: 'Isinumite ni:',
+      districtFieldAdviser: 'District Field Adviser',
+      notedByLabel: 'Napansin ni:',
+      distComChairman: 'Dist. Com. Chairman/ Dist. Commissioner',
       remittanceSection: 'Council Action Remittance',
-      memberFeeTotal: 'Members Fee (Kabuuan)',
-      memberCountsHint: '{{reReg}} Re-Reg, {{new}} Bago — binilang mula sa roster sa itaas',
-      memberFeePerMember: 'Fee kada Miyembro',
+      membersLine: 'Members :',
+      reReg: 'Re-reg',
+      newStatus: 'Bago',
       programDevelopmentFund: 'Program Development Fund',
       mutualAssistanceFund: 'Contribution to the Mutual Assistance Fund',
       totalRemittance: 'Kabuuang Remittance',
-      dcGroupFee: 'D.C. Group Fee (Retained ng Konseho)',
-      adultsCardsFrom: 'Adult Cards Issued — Mula',
-      adultsCardsTo: 'Adult Cards Issued — Hanggang',
-      rorNo: 'ROR No.',
-      rorDate: 'Petsa ng ROR',
+      dcGroupFee: 'D.C. Group Fee (Retained ng Konseho)—',
+      adultsCardsFrom: 'Adult Cards Issued : Mula',
+      adultsCardsTo: 'Hanggang',
+      rorNo: 'Binayaran sa ilalim ng R.O.R. No.',
+      rorDate: 'Petsa',
       dccrNo: 'DCCR No.',
       dateOfDeposit: 'Petsa ng Deposito',
       dccrSumNo: 'DCCR Sum No.',
       branchCode: 'Branch Code',
-      processedByName: 'Pinoseso Ni (Registration Processor)',
-      approvedByName: 'Inaprubahan Ni (Council Executive)'
+      processedByLabel: 'Pinoseso ni:',
+      registrationProcessor: 'Registration Processor',
+      approvedByLabel: 'Inaprubahan ni:',
+      councilExecutive: 'Council Executive'
     }
   },
   barangayCommittee: {
     title: 'Barangay Committee',
-    subtitle: 'Mga Barangay Committee sa ilalim ng Konseho',
-    addButton: 'Magdagdag ng Committee',
-    searchPlaceholder: 'Maghanap gamit ang pangalan, address, o council…',
-    empty: 'Wala pang Barangay Committee',
-    addModalTitle: 'Magdagdag ng Barangay Committee',
-    editModalTitle: 'I-edit ang Barangay Committee',
-    tabCommittees: 'Mga Committee',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
-    form: {
-      name: 'Pangalan ng Barangay Committee',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      districtCommitteeName: 'Pangalan ng District Committee',
-      region: 'Region',
-      council: 'Council',
-      district: 'District',
-      districtPlaceholder: 'Pumili ng district…'
-    },
-    table: {
-      name: 'Pangalan',
-      address: 'Address',
-      districtCommitteeName: 'District Committee',
-      telNo: 'Tel. No.',
-      members: 'Miyembro',
-      status: 'Katayuan',
-      deactivate: 'I-deactivate',
-      reactivate: 'I-reactivate'
-    },
-    toast: {
-      deactivated: '"{{name}}" ay na-deactivate',
-      reactivated: '"{{name}}" ay na-reactivate',
-      deleted: '"{{name}}" ay natanggal'
-    },
-    confirmDeactivate: {
-      title: 'I-deactivate ang Committee',
-      message:
-        'I-deactivate ang "{{name}}"? Mananatili ito sa record pero hindi na lalabas sa mga active picker.'
-    },
-    confirmReactivate: {
-      title: 'I-reactivate ang Committee',
-      message: 'I-reactivate ang "{{name}}"?'
-    },
-    confirmDelete: {
-      title: 'Burahin ang Committee',
-      message: 'Burahin ang "{{name}}"? Hindi na ito maibabalik.'
-    },
-    confirmForceDelete: {
-      title: 'Burahin Kahit May Payment History',
-      message:
-        'May naitalang payment history ang mga miyembro ng "{{name}}" — kung ipipilit ang pagbura, maaapektuhan ang mga nakaraang Daily Collections report. Ipagpatuloy pa rin?'
-    },
     payment: {
       subtitle:
         'Mga bulk na bayad kada Barangay Committee — isang entry bawat remittance, kahit ilang miyembro ang saklaw nito',
@@ -1177,26 +1106,22 @@ const tl = {
     exportButton: 'I-export',
     searchPlaceholder: 'Maghanap gamit ang committee o school year…',
     empty: 'Wala pang naisumiteng registration',
-    committeeNotFound: 'Hindi nahanap ang Barangay Committee para sa registration na ito.',
     table: {
       committeeName: 'Committee',
       schoolYear: 'School Year',
       dateApplied: 'Petsa ng Aplikasyon',
       registrationStatus: 'Katayuan'
     },
-    committeePicker: {
-      title: 'Bagong Barangay Committee Registration',
-      selectCommittee: 'Barangay Committee',
-      placeholder: 'Pumili ng committee',
-      continue: 'Magpatuloy'
-    },
     confirmDelete: {
       title: 'Burahin ang Registration',
       message:
         'Burahin ang {{schoolYear}} registration para sa "{{name}}"? Hindi na ito maibabalik.'
     },
+    payment: {
+      table: { status: 'Bayad' }
+    },
     toast: {
-      validationRequired: 'Kailangan ang school year',
+      validationRequired: 'Kailangan ang pangalan ng committee at school year',
       deleted: 'Natanggal ang Barangay Committee Registration',
       created: 'Naisumite ang Barangay Committee Registration',
       updated: 'Na-update ang Barangay Committee Registration',
@@ -1207,97 +1132,48 @@ const tl = {
     form: {
       newTitle: 'Bagong Registration — {{name}}',
       editTitle: 'I-edit ang Registration — {{name}}',
-      headerSection: 'Barangay Committee Registration Form',
-      schoolYear: 'School Year',
-      dateApplied: 'Petsa ng Aplikasyon',
-      registrationStatus: 'Registration Status',
+      // Same printed-form wording as en.ts — the form labels this committee's own Name/Address
+      // "District Committee …" too.
+      committeeName: 'District Committee Name',
+      committeeAddress: 'District Committee Address:',
+      telNo: 'Tel. No.:',
+      districtCommitteeNumber: 'District Committee Number:',
+      districtCommitteeAddress: 'District Committee Address:',
+      registrationStatus: 'Registration Status:',
       statusNew: 'Bago',
       statusReRegistered: 'Re-registered',
-      membersSection: 'Registration of Committee Members',
-      addMember: 'Magdagdag ng Miyembro',
       position: 'Posisyon',
-      fullName: 'Pangalan (Apelyido, Pangalan, M.I.)',
+      name: 'Pangalan',
+      fullName: '(Apelyido, Pangalan, M.I.)',
       birthdate: 'Kaarawan',
-      groupRepresented: 'Group Represented',
       regStatus: 'Reg. Status',
+      reReg: 'Re-reg',
+      newStatus: 'Bago',
       beneficiary: 'Beneficiary',
-      signaturesSection: 'Mga Lagda',
-      submittedByName: 'Isinumite Ni (BC Chairman)',
-      submittedByDate: 'Petsa',
+      submittedByLabel: 'Isinumite Ni:',
+      bcChairman: 'BC Chairman',
+      processedByLabel: 'Pinroseso Ni:',
+      registrationProcessor: 'Registration Processor',
+      approvedByLabel: 'Inaprubahan Ni:',
+      councilExecutive: 'Council Executive',
       remittanceSection: 'Council Action Remittance',
-      memberFeeTotal: 'Members Fee (Kabuuan)',
-      memberCountsHint: '{{reReg}} Re-Reg, {{new}} Bago — binilang mula sa roster sa itaas',
-      memberFeePerMember: 'Fee kada Miyembro',
+      membersLine: 'Members:',
       programDevelopmentFund: 'Program Development Fund',
       mutualAssistanceFund: 'Contribution to the Mutual Assistance Fund',
       totalRemittance: 'Kabuuang Remittance',
       bcGroupFee: 'B.C. Group Fee (Retained ng Konseho)',
-      adultsCardsFrom: 'Adult Cards Issued — Mula',
-      adultsCardsTo: 'Adult Cards Issued — Hanggang',
-      rorNo: 'ROR No.',
-      rorDate: 'Petsa ng ROR',
+      rorNo: 'Paid under R.O.R No.',
+      rorDate: 'Petsa',
       dccrNo: 'DCCR No.',
       dateOfDeposit: 'Petsa ng Deposito',
-      branchCode: 'Branch Code',
-      processedByName: 'Pinoseso Ni (Registration Processor)',
-      approvedByName: 'Inaprubahan Ni (Council Executive)'
+      branchCode: 'Branch',
+      cardsIssuedFrom: 'No. of Cards Issued: Mula',
+      cardsIssuedTo: 'hanggang',
+      idCardSeriesYear: 'ID Card Series Year:'
     }
   },
   trefoilGuild: {
     title: 'Trefoil Guild',
-    subtitle: 'Mga Trefoil Guild sa ilalim ng Konseho',
-    addButton: 'Magdagdag ng Guild',
-    searchPlaceholder: 'Maghanap gamit ang pangalan, address, o council…',
-    empty: 'Wala pang Trefoil Guild',
-    addModalTitle: 'Magdagdag ng Trefoil Guild',
-    editModalTitle: 'I-edit ang Trefoil Guild',
-    tabGuilds: 'Mga Guild',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
-    form: {
-      name: 'Pangalan ng Trefoil Guild',
-      guildNumber: 'Trefoil Guild Number',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      email: 'Email Address',
-      region: 'Region',
-      council: 'Council',
-      district: 'District',
-      districtPlaceholder: 'Pumili ng district…'
-    },
-    table: {
-      name: 'Pangalan',
-      guildNumber: 'Guild No.',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      members: 'Miyembro',
-      status: 'Katayuan',
-      deactivate: 'I-deactivate',
-      reactivate: 'I-reactivate'
-    },
-    toast: {
-      deactivated: '"{{name}}" ay na-deactivate',
-      reactivated: '"{{name}}" ay na-reactivate',
-      deleted: '"{{name}}" ay natanggal'
-    },
-    confirmDeactivate: {
-      title: 'I-deactivate ang Guild',
-      message:
-        'I-deactivate ang "{{name}}"? Mananatili ito sa record pero hindi na lalabas sa mga active picker.'
-    },
-    confirmReactivate: {
-      title: 'I-reactivate ang Guild',
-      message: 'I-reactivate ang "{{name}}"?'
-    },
-    confirmDelete: {
-      title: 'Burahin ang Guild',
-      message: 'Burahin ang "{{name}}"? Hindi na ito maibabalik.'
-    },
-    confirmForceDelete: {
-      title: 'Burahin Kahit May Payment History',
-      message:
-        'May naitalang payment history ang mga miyembro ng "{{name}}" — kung ipipilit ang pagbura, maaapektuhan ang mga nakaraang Daily Collections report. Ipagpatuloy pa rin?'
-    },
     payment: {
       subtitle:
         'Mga bulk na bayad kada Trefoil Guild — isang entry bawat remittance, kahit ilang miyembro ang saklaw nito',
@@ -1351,26 +1227,22 @@ const tl = {
     exportButton: 'I-export',
     searchPlaceholder: 'Maghanap gamit ang guild o school year…',
     empty: 'Wala pang naisumiteng registration',
-    guildNotFound: 'Hindi nahanap ang Trefoil Guild para sa registration na ito.',
     table: {
       guildName: 'Guild',
       schoolYear: 'School Year',
       dateApplied: 'Petsa ng Aplikasyon',
       registrationStatus: 'Katayuan'
     },
-    guildPicker: {
-      title: 'Bagong Trefoil Guild Registration',
-      selectGuild: 'Trefoil Guild',
-      placeholder: 'Pumili ng guild',
-      continue: 'Magpatuloy'
-    },
     confirmDelete: {
       title: 'Burahin ang Registration',
       message:
         'Burahin ang {{schoolYear}} registration para sa "{{name}}"? Hindi na ito maibabalik.'
     },
+    payment: {
+      table: { status: 'Bayad' }
+    },
     toast: {
-      validationRequired: 'Kailangan ang school year',
+      validationRequired: 'Kailangan ang pangalan ng guild at school year',
       deleted: 'Natanggal ang Trefoil Guild Registration',
       created: 'Naisumite ang Trefoil Guild Registration',
       updated: 'Na-update ang Trefoil Guild Registration',
@@ -1381,59 +1253,154 @@ const tl = {
     form: {
       newTitle: 'Bagong Registration — {{name}}',
       editTitle: 'I-edit ang Registration — {{name}}',
-      headerSection: 'Trefoil Guild Registration Form',
-      schoolYear: 'School Year',
-      dateApplied: 'Petsa ng Aplikasyon',
-      registrationStatus: 'Registration Status',
+      // Same printed-form wording as en.ts.
+      guildName: 'Trefoil Guild Name:',
+      guildNumber: 'Trefoil Guild Number:',
+      guildAddress: 'Trefoil Guild Address :',
+      telNo: 'Tel. No.:',
+      email: 'email address',
+      districtPlaceholder: 'Pumili ng district…',
+      registrationStatus: 'Registration Status :',
       statusNew: 'Bago',
       statusReRegistered: 'Re-registered',
-      membersSection: 'Registration of Guild Members',
-      addMember: 'Magdagdag ng Miyembro',
+      reReg: 'Re-reg',
+      reRegAbbrev: 'Re-reg.',
+      newStatus: 'Bago',
       position: 'Posisyon',
-      fullName: 'Pangalan (Apelyido, Pangalan, M.I.)',
+      name: 'Pangalan',
+      fullName: '(Apelyido, Pangalan, MI)',
       birthdate: 'Kaarawan',
+      birthdateFormat: '(MM/DD/YY)',
       regStatus: 'Reg. Status',
       beneficiary: 'Beneficiary',
-      signaturesSection: 'Mga Lagda',
-      submittedByName: 'Isinumite Ni (TG Chairman)',
-      submittedByDate: 'Petsa',
+      membersRowLabel: 'Members',
+      submittedByLabel: 'Isinumite Ni :',
+      tgChairman: 'TG Chairman',
+      processedByLabel: 'Pinroseso Ni :',
+      registrationProcessor: 'Registration Processor',
+      approvedByLabel: 'Inaprubahan Ni :',
+      councilExecutive: 'Council Executive',
       remittanceSection: 'Council Action Remittance',
-      memberFeeTotal: 'Members Fee (Kabuuan)',
-      memberCountsHint: '{{reReg}} Re-Reg, {{new}} Bago — binilang mula sa roster sa itaas',
-      memberFeePerMember: 'Fee kada Miyembro',
-      programDevelopmentFund: 'Program Development Fund',
+      membersLine: 'Members :',
+      programDevelopmentFund: "Program Dev't. Fund",
       mutualAssistanceFund: 'Contribution to the Mutual Assistance Fund',
       totalRemittance: 'Kabuuang Remittance',
       tgGroupFee: 'T.G. Group Fee (Retained ng Konseho)',
-      adultsCardsFrom: 'No. of Cards Issued — Mula',
-      adultsCardsTo: 'No. of Cards Issued — Hanggang',
-      orNo: 'O.R. No.',
-      orDate: 'Petsa ng O.R.',
+      orNo: 'Paid under O.R. No.',
+      orDate: 'Petsa',
       dccrNo: 'DCCR No.',
       dateOfDeposit: 'Petsa ng Deposito',
       branchCode: 'Branch Code',
-      processedByName: 'Pinoseso Ni (Registration Processor)',
-      approvedByName: 'Inaprubahan Ni (Council Executive)'
+      cardsIssuedFrom: 'No. of Cards Issued : Mula',
+      cardsIssuedTo: 'hanggang',
+      idCardSeriesYear: 'ID Card Series Year :'
+    }
+  },
+  councilBoardRegistration: {
+    title: 'Council Board Registration',
+    subtitle:
+      'Mga Council Board Registration Form na isinumite sa National HQ, isa kada school year',
+    addButton: 'Bagong Registration',
+    exportButton: 'I-export',
+    searchPlaceholder: 'Maghanap ayon sa school year o Nº…',
+    empty: 'Wala pang naisumiteng registration',
+    table: {
+      controlNo: 'Nº',
+      schoolYear: 'School Year',
+      dateApplied: 'Petsa ng Aplikasyon',
+      registrationStatus: 'Registration Status',
+      board: 'Board',
+      staff: 'Staff',
+      payment: 'Bayad',
+      grandTotal: 'Grand Total'
+    },
+    status: {
+      new: 'Bago',
+      reRegistered: 'Re-register'
+    },
+    confirmDelete: {
+      title: 'Burahin ang Registration',
+      message: 'Burahin ang {{schoolYear}} na Council Board Registration? Hindi na ito maibabalik.'
+    },
+    toast: {
+      deleted: 'Nabura ang registration',
+      schoolYearRequired: 'Kailangan ang school year',
+      invalidAmount: 'Suriin ang mga halaga sa ALLOCATION — numero lang, gaya ng 1,000.00',
+      created: 'Naisumite ang registration',
+      updated: 'Na-update ang registration',
+      exportedPdf: 'Na-export ang Council Board Registration bilang PDF',
+      exportedWord: 'Na-export ang Council Board Registration bilang Word document'
+    },
+    payment: {
+      entityLabel: 'Council Board {{schoolYear}}',
+      feeLabel: 'Council Board Membership',
+      modalTitle: 'Magtala ng Bayad — Council Board {{schoolYear}}',
+      submitButton: 'Itala ang Bayad',
+      amountLabel: 'Halaga (ALLOCATION Grand Total)',
+      dateLabel: 'Petsa',
+      paidByLabel: 'Nagbayad',
+      totalLabel: 'Kabuuan',
+      pickerTitle: 'Pumili ng Registration na Babayaran',
+      pickerPlaceholder: 'Maghanap gamit ang school year o Nº…',
+      pickerEmpty: 'Walang nahanap na unpaid registration',
+      toast: {
+        amountRequired:
+          'Ilagay muna ang mga halaga sa ALLOCATION ng registration na ito — ₱0.00 pa ang Grand Total nito',
+        paidByRequired: 'Ilagay kung sino ang nagbayad',
+        recorded: 'Naitala ang bayad'
+      }
+    },
+    // Ang mismong wording ng nakaimprentang form.
+    form: {
+      newTitle: 'Bagong Registration — {{schoolYear}}',
+      editTitle: 'Registration — {{schoolYear}}',
+      councilName: 'Name of Council',
+      councilBirthdate: 'Council Birthdate',
+      councilAddress: 'Council Address',
+      contactNumber: 'Contact number',
+      email: 'E-mail Address',
+      registrationStatus: 'Registration Status',
+      statusReRegister: 'Re-register',
+      statusNew: 'New',
+      boardCaption: 'COUNCIL BOARD',
+      staffCaption: 'Council Staff',
+      name: 'NAME',
+      nameHint: '(Last Name, First Name, M.I.)',
+      position: 'POSITION',
+      birthdate: 'Birthdate',
+      regStatus: 'REG. STATUS',
+      reReg: 'Re-reg',
+      new: 'New',
+      groupRepresented: 'Group Represented',
+      beneficiary: 'Beneficiary',
+      remarks: 'REMARKS FROM NATIONAL HEADQUARTERS',
+      allocation: 'ALLOCATION',
+      allocationLocked:
+        'Bayad na sa AR {{arNumber}} — para palitan ang mga halagang ito, burahin muna ang bayad sa Payments page.',
+      date: 'Date',
+      arNo: 'AR no.',
+      president: 'President',
+      boardMember: 'Board Member',
+      standingCommittee: 'Standing Committee',
+      girlRepresentative: 'Girl Representative',
+      councilStaff: 'Council Staff',
+      programDevelopmentFund: 'Program Development Fund',
+      mutualAssistanceFund: 'Contribution to Membership Mutual Assistance Fund.',
+      councilFee: 'Council Fee',
+      councilQuota: 'Council Quota',
+      grandTotal: 'Grand Total',
+      dccrNo: 'DCCR No.',
+      dateDeposited: 'Date Deposited',
+      bankBranchCode: 'Bank Branch Code',
+      membershipIdFrom: 'Membership ID Issued : from',
+      membershipIdTo: 'to'
     }
   },
   oavf: {
     title: 'OAVF / Career Woman Members',
-    subtitle: 'Mga profile ng Other Adult Volunteer at Career Woman Members',
-    addButton: 'Bagong Miyembro',
     exportLabel: 'I-export',
-    searchPlaceholder: 'Maghanap gamit ang pangalan o address…',
-    empty: 'Wala pang OAVF/Career Woman member',
-    addModalTitle: 'Bagong OAVF/Career Woman Member',
-    editModalTitle: 'I-edit ang OAVF/Career Woman Member',
-    tabMembers: 'Mga Miyembro',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     table: {
-      name: 'Pangalan',
       district: 'District',
-      dateApplied: 'Petsa ng Aplikasyon',
-      mobileNo: 'Mobile No.',
-      wasGirlScout: 'Dating Girl Scout',
       membershipFeeTotal: 'Bayad',
       paymentStatus: 'Bayad',
       paid: 'Bayad na',
@@ -1443,20 +1410,12 @@ const tl = {
       expired: 'Expired',
       noRegistration: 'Walang Registration'
     },
-    confirmDelete: {
-      title: 'Burahin ang Miyembro',
-      message: 'Burahin ang miyembrong "{{name}}"? Hindi na ito maibabalik.'
-    },
-    confirmForceDelete: {
-      title: 'Burahin Kahit May Payment History',
-      message:
-        'May Registration si "{{name}}" na may naitalang payment history — kung ituloy ang pagbura, mabubura rin ang Registration na iyon at ang kaugnay na voucher kung mayroon, na maaapektuhan ang mga nakaraang Daily Collections report. Ituloy pa rin?'
-    },
     payment: {
       subtitle: 'Mga naitalang bayad ng OAVF/Career Woman Membership Fee',
       searchPlaceholder: 'Maghanap gamit ang pangalan o school year…',
       empty: 'Wala pang naitalang bayad',
       recordButton: 'Magtala ng Bayad',
+      editButton: 'I-edit ang Bayad',
       modalTitle: 'Magtala ng Bayad — {{name}}',
       submitButton: 'Itala ang Bayad',
       membershipFeeTotal: 'Membership Fee (Kabuuan)',
@@ -1464,6 +1423,7 @@ const tl = {
       dateLabel: 'Petsa',
       totalLabel: 'Kabuuan',
       feeLabel: 'Membership',
+      receiptLineLabel: 'OAVF/Career Woman Membership Fee',
       pickerTitle: 'Pumili ng Registration na Babayaran',
       pickerPlaceholder: 'Maghanap gamit ang pangalan o school year…',
       pickerEmpty: 'Walang nahanap na unpaid registration',
@@ -1485,17 +1445,10 @@ const tl = {
     },
     toast: {
       missingFields: 'Kailangan ang Apelyido at Pangalan',
-      created: 'Naisave ang OAVF/Career Woman member',
-      updated: 'Na-update ang OAVF/Career Woman member',
-      deleted: 'Natanggal ang OAVF/Career Woman member',
-      exportedExcel: 'Na-export sa Excel',
       exportedPdf: 'Na-export bilang PDF',
       exportedWord: 'Na-export bilang Word document'
     },
     form: {
-      createButton: 'I-save ang Miyembro',
-      selectPlaceholder: 'Pumili…',
-      dateApplied: 'Petsa',
       council: 'Council',
       region: 'Region',
       district: 'District',
@@ -1528,8 +1481,6 @@ const tl = {
       addButton: 'Bagong Registration',
       searchPlaceholder: 'Maghanap gamit ang pangalan o school year…',
       empty: 'Wala pang naisumiteng registration',
-      addModalTitle: 'Bagong OAVF/Career Woman Registration',
-      editModalTitle: 'I-edit ang OAVF/Career Woman Registration',
       table: {
         name: 'Aplikante',
         schoolYear: 'School Year',
@@ -1540,39 +1491,30 @@ const tl = {
         message: 'Burahin ang {{schoolYear}} registration ni "{{name}}"? Hindi na ito maibabalik.'
       },
       toast: {
-        memberRequired: 'Pumili ng aplikante',
         schoolYearRequired: 'Kailangan ang school year',
         created: 'Naisumite ang registration',
         updated: 'Na-update ang registration',
         deleted: 'Natanggal ang registration'
       },
       form: {
-        createButton: 'I-save ang Registration',
-        applicant: 'Aplikante',
-        applicantPlaceholder: 'Maghanap ng miyembro…',
-        schoolYear: 'School Year',
-        dateApplied: 'Petsa ng Aplikasyon'
+        dateApplied: 'Petsa',
+        newTitle: 'Bagong Registration — {{name}}',
+        editTitle: 'Registration — {{name}}',
+        age: 'Edad',
+        amountLabel: 'Amount:',
+        arNumberLabel: 'AR number:',
+        arDateLabel: 'Date:',
+        processedByLabel: 'Pinoseso ni:',
+        feeNote:
+          'Please note that this accomplished form must be submitted to the Council Headquarters with the Php100.00 membership registration fee.'
       }
     }
   },
   honoraryMember: {
     title: 'Honorary Members',
-    subtitle: 'Mga profile ng Honorary Member',
-    addButton: 'Bagong Miyembro',
     exportLabel: 'I-export',
-    searchPlaceholder: 'Maghanap gamit ang pangalan o address…',
-    empty: 'Wala pang Honorary Member',
-    addModalTitle: 'Bagong Honorary Member',
-    editModalTitle: 'I-edit ang Honorary Member',
-    tabMembers: 'Mga Miyembro',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     table: {
-      name: 'Pangalan',
       district: 'District',
-      dateApplied: 'Petsa ng Aplikasyon',
-      phone: 'Telepono',
-      wasGirlScout: 'Dating Girl Scout',
       feeAmount: 'Bayad',
       paymentStatus: 'Bayad',
       paid: 'Bayad na',
@@ -1581,15 +1523,6 @@ const tl = {
       active: 'Aktibo',
       expired: 'Expired',
       noRegistration: 'Walang Registration'
-    },
-    confirmDelete: {
-      title: 'Burahin ang Miyembro',
-      message: 'Burahin ang miyembrong "{{name}}"? Hindi na ito maibabalik.'
-    },
-    confirmForceDelete: {
-      title: 'Burahin Kahit May Payment History',
-      message:
-        'May Registration si "{{name}}" na may naitalang payment history — kung ituloy ang pagbura, mabubura rin ang Registration na iyon at ang kaugnay na voucher kung mayroon, na maaapektuhan ang mga nakaraang Daily Collections report. Ituloy pa rin?'
     },
     payment: {
       subtitle: 'Mga naitalang bayad ng Honorary Member fee',
@@ -1602,7 +1535,8 @@ const tl = {
       membershipFeeCouncilShare: 'Bahagi ng Council',
       dateLabel: 'Petsa',
       totalLabel: 'Kabuuan',
-      feeLabel: 'Honorary Member Fee',
+      feeLabel: 'Membership',
+      receiptLineLabel: 'Honorary Member Fee',
       pickerTitle: 'Pumili ng Registration na Babayaran',
       pickerPlaceholder: 'Maghanap gamit ang pangalan o school year…',
       pickerEmpty: 'Walang nahanap na unpaid registration',
@@ -1625,17 +1559,10 @@ const tl = {
     },
     toast: {
       missingFields: 'Kailangan ang Apelyido at Pangalan',
-      created: 'Naisave ang Honorary Member',
-      updated: 'Na-update ang Honorary Member',
-      deleted: 'Natanggal ang Honorary Member',
-      exportedExcel: 'Na-export sa Excel',
       exportedPdf: 'Na-export bilang PDF',
       exportedWord: 'Na-export bilang Word document'
     },
     form: {
-      createButton: 'I-save ang Miyembro',
-      selectPlaceholder: 'Pumili…',
-      dateApplied: 'Petsa',
       lastName: 'Apelyido',
       firstName: 'Pangalan',
       middleInitial: 'M.I.',
@@ -1663,8 +1590,6 @@ const tl = {
       addButton: 'Bagong Registration',
       searchPlaceholder: 'Maghanap gamit ang pangalan o school year…',
       empty: 'Wala pang naisumiteng registration',
-      addModalTitle: 'Bagong Honorary Member Registration',
-      editModalTitle: 'I-edit ang Honorary Member Registration',
       table: {
         name: 'Honoree',
         schoolYear: 'School Year',
@@ -1675,18 +1600,16 @@ const tl = {
         message: 'Burahin ang {{schoolYear}} registration ni "{{name}}"? Hindi na ito maibabalik.'
       },
       toast: {
-        memberRequired: 'Pumili ng honoree',
         schoolYearRequired: 'Kailangan ang school year',
         created: 'Naisumite ang registration',
         updated: 'Na-update ang registration',
         deleted: 'Natanggal ang registration'
       },
       form: {
-        createButton: 'I-save ang Registration',
-        honoree: 'Honoree',
-        honoreePlaceholder: 'Maghanap ng miyembro…',
-        schoolYear: 'School Year',
-        dateApplied: 'Petsa ng Aplikasyon'
+        newTitle: 'Bagong Registration — {{name}}',
+        editTitle: 'Registration — {{name}}',
+        // Same printed-form wording as en.ts.
+        submitNote: '“To be submitted to the Council with corresponding fee”'
       }
     }
   },
@@ -1738,6 +1661,7 @@ const tl = {
       membershipFeeCouncilShare: 'Bahagi ng Council',
       dateLabel: 'Petsa',
       totalLabel: 'Kabuuan',
+      feeLabel: 'Associate Member Fee',
       pickerTitle: 'Pumili ng Registration na Babayaran',
       pickerPlaceholder: 'Maghanap gamit ang pangalan o school year…',
       pickerEmpty: 'Walang nahanap na unpaid registration',
@@ -1822,22 +1746,22 @@ const tl = {
         applicant: 'Aplikante',
         applicantPlaceholder: 'Maghanap ng miyembro…',
         schoolYear: 'School Year',
-        dateApplied: 'Petsa ng Aplikasyon'
+        dateApplied: 'Petsa ng Aplikasyon',
+        newTitle: 'Bagong Registration — {{name}}',
+        editTitle: 'Registration — {{name}}',
+        submitNote: '“To be submitted to the Council with corresponding fee”'
       }
     }
   },
   iccgRegistration: {
-    title: 'ICCG Registration',
+    title: 'CGS Registration',
     subtitle:
-      'Mga naisumiteng ICCG (Catholic Guiding Section) Membership Registration Form, isa bawat school/troop kada school year',
+      'Mga naisumiteng CGS (Catholic Guiding Section) Membership Registration Form, isa bawat school/troop kada school year',
     addButton: 'Bagong Registration',
     exportButton: 'I-export',
     searchPlaceholder: 'Maghanap gamit ang school, troop, o school year…',
     empty: 'Wala pang naisumiteng registration',
     troopNotFound: 'Hindi nahanap ang troop para sa registration na ito.',
-    tabMembers: 'Members',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     table: {
       school: 'School',
       troopNumber: 'Troop #',
@@ -1848,7 +1772,7 @@ const tl = {
       total: 'Total'
     },
     troopPicker: {
-      title: 'Bagong ICCG Registration',
+      title: 'Bagong CGS Registration',
       selectTroop: 'Troop',
       placeholder: 'Pumili ng troop',
       continue: 'Magpatuloy'
@@ -1856,23 +1780,27 @@ const tl = {
     confirmDelete: {
       title: 'Burahin ang Registration',
       message:
-        'Burahin ang {{schoolYear}} ICCG registration para sa "{{school}}"? Hindi na ito maibabalik.'
+        'Burahin ang {{schoolYear}} CGS registration para sa "{{school}}"? Hindi na ito maibabalik.'
     },
     toast: {
       validationRequired: 'Kailangan ang school',
-      created: 'Naisumite ang ICCG Registration',
-      updated: 'Na-update ang ICCG Registration',
-      deleted: 'Nabura ang ICCG Registration',
-      exportedExcel: 'Na-export ang ICCG Registration sa Excel',
-      exportedPdf: 'Na-export ang ICCG Registration bilang PDF',
-      exportedWord: 'Na-export ang ICCG Registration bilang Word document'
+      created: 'Naisumite ang CGS Registration',
+      updated: 'Na-update ang CGS Registration',
+      deleted: 'Nabura ang CGS Registration',
+      exportedExcel: 'Na-export ang CGS Registration sa Excel',
+      exportedPdf: 'Na-export ang CGS Registration bilang PDF',
+      exportedWord: 'Na-export ang CGS Registration bilang Word document'
     },
     form: {
       newTitle: 'Bagong Registration — Troop {{troopNumber}}',
       editTitle: 'Registration — Troop {{troopNumber}}',
       headerSection: 'Impormasyon ng CGS',
       school: 'School',
+      region: 'Region',
       ageLevel: 'Age Level',
+      council: 'Council',
+      troopNo: 'Nakarehistro sa GSP Troop No.',
+      troopName: 'Pangalan ng GSP Troop',
       schoolYear: 'School Year',
       dateApplied: 'Petsa ng Aplikasyon',
       formNo: 'Form No.',
@@ -1885,84 +1813,28 @@ const tl = {
       gradeYear: 'Grade/Year',
       email: 'e-mail address',
       signaturesSection: 'Mga Lagda',
-      submittedByName: 'Isinumite Ni (CGS Adult Leader)',
-      submittedByDate: 'Petsa',
-      notedByName: 'Napansin Ni (School Principal)',
-      notedByDate: 'Petsa',
+      submittedByLabel: 'Isinumite ni:',
+      cgsAdultLeader: 'CGS Adult Leader',
+      notedByLabel: 'Napansin ni:',
+      schoolPrincipal: 'School Principal',
       feeSection: 'CGS Registration Fee',
       noOfGirls: 'No. of Girls',
       amountGirls: 'Halaga — Girls',
       noOfAdults: 'No. of Adult',
       amountAdults: 'Halaga — Adult',
-      feePerMemberTotal: 'Bayad kada miyembro (kabuuang na-remit)',
-      feePerMemberCouncilShare: 'Bayad kada miyembro (share ng Council)',
-      councilRetainedShare: 'Retained share ng Council',
       total: 'Total',
       arNo: 'AR No.',
+      arDate: 'Petsa',
       dateOfDeposit: 'Petsa ng Deposito',
       dccrNo: 'DCCR No.',
-      processedByName: 'Pinoseso Ni (Registration Processor)',
-      approvedByName: 'Inaprubahan Ni (Council Executive)'
-    },
-    members: {
-      subtitle:
-        'Permanenteng ICCG roster kada Troop (girls + adults), mula sa mga naisumiteng registration',
-      addButton: 'Magdagdag ng Miyembro',
-      searchPlaceholder: 'Maghanap gamit ang pangalan o troop…',
-      empty: 'Wala pang ICCG members',
-      addModalTitle: 'Magdagdag ng ICCG Member',
-      editModalTitle: 'I-edit ang ICCG Member',
-      roleGirl: 'Girl',
-      roleAdult: 'Adult',
-      deactivate: 'I-deactivate',
-      reactivate: 'I-reactivate',
-      table: {
-        troopNumber: 'Troop #',
-        name: 'Pangalan',
-        role: 'Role',
-        gradeYear: 'Grade/Year',
-        email: 'e-mail address',
-        status: 'Katayuan'
-      },
-      form: {
-        troop: 'Troop',
-        troopPlaceholder: 'Pumili ng troop',
-        role: 'Role',
-        fullName: 'Pangalan (Last, First, M.I.)',
-        gradeYear: 'Grade/Year',
-        email: 'e-mail address'
-      },
-      toast: {
-        troopRequired: 'Pumili ng troop',
-        nameRequired: 'Kailangan ang pangalan',
-        created: 'Naidagdag ang ICCG member',
-        updated: 'Na-update ang ICCG member',
-        deactivated: '"{{name}}" na-deactivate',
-        reactivated: '"{{name}}" na-reactivate',
-        deleted: '"{{name}}" nabura'
-      },
-      confirmDeactivate: {
-        title: 'I-deactivate ang Miyembro',
-        message:
-          'I-deactivate si "{{name}}"? Mananatili sila sa record pero hindi na sila lalabas bilang aktibong roster member.'
-      },
-      confirmReactivate: {
-        title: 'I-reactivate ang Miyembro',
-        message: 'I-reactivate si "{{name}}"?'
-      },
-      confirmDelete: {
-        title: 'Burahin ang Miyembro',
-        message: 'Burahin si "{{name}}"? Hindi na ito maibabalik.'
-      },
-      confirmForceDelete: {
-        title: 'Burahin Kahit May Payment History',
-        message:
-          'May naitalang payment history si "{{name}}" — kung ituloy ang pagbura, maaapektuhan ang mga nakaraang Daily Collections report. Ituloy pa rin?'
-      }
+      processedByLabel: 'Pinoseso ni:',
+      registrationProcessor: 'GSP Council Registration Processor',
+      approvedByLabel: 'Inaprubahan ni:',
+      councilExecutive: 'Council Executive'
     },
     payment: {
       subtitle:
-        'Mga bulk na bayad kada ICCG roster ng Troop — isang entry bawat remittance, kahit ilang babae/adulto ang saklaw nito',
+        'Mga bulk na bayad kada CGS roster ng Troop — isang entry bawat remittance, kahit ilang babae/adulto ang saklaw nito',
       addButton: 'Magtala ng Bayad',
       searchPlaceholder: 'Maghanap gamit ang troop o paid by…',
       empty: 'Wala pang naitalang bayad',
@@ -1982,7 +1854,7 @@ const tl = {
       ratesFromRegistration:
         'Mungkahing rate mula sa {{schoolYear}} registration na isinumite noong {{date}} — maeedit dito',
       noRegistrationNote:
-        'Wala pang naisumiteng ICCG Registration para sa troop na ito — gagamitin ang standard na ₱20/₱5 rate. Puwede ka pa ring magtala ng bayad; magsumite na lang ng registration mamaya para naka-sync ang mungkahing rate.',
+        'Wala pang naisumiteng CGS Registration para sa troop na ito — gagamitin ang standard na ₱20/₱5 rate. Puwede ka pa ring magtala ng bayad; magsumite na lang ng registration mamaya para naka-sync ang mungkahing rate.',
       table: {
         troopNumber: 'Troop #',
         date: 'Petsa',
@@ -2005,6 +1877,71 @@ const tl = {
     },
     regPayment: {
       table: { status: 'Bayad' }
+    }
+  },
+  payments: {
+    title: 'Mga Bayad',
+    subtitle:
+      'Mag-record at mamahala ng bulk payments para sa Troops, District/Barangay Committee, Trefoil Guild, at CGS sa iisang lugar',
+    recordButton: 'Magtala ng Bulk Payment',
+    recordButtonTooltip:
+      'Para sa Troops, District Committee, Barangay Committee, Trefoil Guild, at CGS — pumili ng district, saka bayaran ang ilan sa kanila sa iisang resibo.',
+    recordSingleButton: 'Magtala ng Bayad',
+    recordSingleButtonTooltip:
+      'Para sa OAVF / Career Woman (CW), Honorary Member, Associate Member, at Council Board — isang registration kada bayad.',
+    searchPlaceholder: 'Maghanap ayon sa troop/committee/guild o nagbayad…',
+    empty: 'Wala pang naitalang bayad',
+    confirmDelete: {
+      title: 'Burahin ang Bayad',
+      message: 'Burahin ang {{category}} na bayad para kay/sa {{entity}}? Hindi na ito maibabalik.'
+    },
+    typePicker: {
+      troops: 'Troops',
+      barangayCommittee: 'Barangay Committee',
+      districtCommittee: 'District Committee',
+      trefoilGuild: 'Trefoil Guild',
+      iccgRegistration: 'CGS',
+      oavf: 'OAVF / Career Woman',
+      honoraryMember: 'Honorary Member',
+      associateMember: 'Associate Member',
+      councilBoard: 'Council Board'
+    },
+    singleTypePicker: {
+      title: 'Magtala ng Bayad Para Sa'
+    },
+    table: {
+      type: 'Uri',
+      combinedType: 'Pinagsama ({{count}})',
+      entity: 'Troop / Committee / Guild',
+      date: 'Petsa',
+      category: 'Kategorya',
+      paidBy: 'Nagbayad',
+      amount: 'Halaga',
+      printAndRecordCouncilShare: 'Print and Record Council Share Receipt',
+      reprintCouncilShare: 'I-reprint ang Council Share Receipt'
+    },
+    record: {
+      title: 'Magtala ng Bulk Payment',
+      districtLabel: 'District',
+      districtPlaceholder: 'Pumili ng district…',
+      noCandidates: 'Walang dapat bayaran sa district na ito para sa napiling receipt type.',
+      selectedCount: '{{count}} sa {{total}} ang napili',
+      selectAll: 'Piliin Lahat',
+      clearSelection: 'I-clear',
+      memberCount: '{{count}} miyembro',
+      troopMemberCount: '{{members}} miyembro + {{leaders}} leader',
+      iccgMemberCount: '{{girls}} girl + {{adults}} adult',
+      totalLabel: 'Kabuuan',
+      submitButton: 'Itala ang Bayad',
+      othersLabel: 'Iba pa',
+      referenceNote: '{{district}} — {{count}} entities',
+      toast: {
+        districtRequired: 'Pumili ng district',
+        entitiesRequired: 'Mag-check ng kahit isang Troop/Committee/Guild na babayaran',
+        singleEntityRequired:
+          'Isang Troop, Committee, o Guild lamang ang puwedeng piliin para sa Acknowledgment Receipt',
+        recorded: 'Naitala ang bayad'
+      }
     }
   },
   membershipStatusReport: {
@@ -2043,7 +1980,7 @@ const tl = {
       honoraryMember: 'Honorary Member',
       trefoilGuild: 'Trefoil Guild',
       careerWoman: 'Career Woman',
-      iccg: 'ICCG'
+      iccg: 'CGS'
     },
     toast: {
       exportedExcel: 'Na-export sa Excel',
@@ -2071,10 +2008,25 @@ const tl = {
     bankBranchCode: 'Bank Branch Code',
     remarks: 'Puna',
     preparedBy: 'Inihanda ni: {{name}}',
+    seriesLabel: 'Series',
+    nationalCopy: 'National Copy',
+    dateLabel: 'Petsa',
+    pageIndicator: 'Pahina {{page}} ng {{total}}',
+    personsRegisteringGroup: 'Bilang ng mga Nagpaparehistro',
+    adultMembersGroup: 'Adult Members',
+    youngGirlScoutsGroup: 'Young Girl Scouts',
+    preparedByLabel: 'Inihanda Ni:',
+    preparedByRole: 'Registration Processor / Cashier',
+    approvedByLabel: 'Inaprubahan Ni:',
+    approvedByRole: 'Council Executive',
+    notedByLabel: 'Nabatid Ni:',
+    notedByRole: 'Membership / Finance Division',
     saveButton: 'I-save ang Ulat',
     attachments: 'Mga Attachment',
     noAttachments: 'Wala pang naka-attach na file',
     uploadAttachment: 'Mag-attach ng File',
+    openAttachmentFailed:
+      'Hindi mabuksan ang file — tingnan ang koneksyon o i-download na lang ito.',
     deleteAttachmentTitle: 'Burahin ang Attachment',
     deleteAttachmentMessage:
       'Sigurado ka bang gusto mong burahin ang "{{name}}"? Permanenteng maaalis ang file na ito. Hindi na ito maibabalik pa.',
@@ -2251,7 +2203,8 @@ const tl = {
       oavf: 'OAVF / Career Woman',
       honoraryMember: 'Honorary Member',
       associateMember: 'Associate Member',
-      iccg: 'ICCG'
+      iccg: 'CGS',
+      councilBoard: 'Council Board'
     },
     table: {
       primary: 'Submission',
@@ -2284,10 +2237,17 @@ const tl = {
       title: 'Tanggalin ang Submission',
       message: 'Tanggalin ang "{{primary}}" na submission? Hindi na ito maibabalik.'
     },
+    confirmDeleteAccount: {
+      title: 'Tanggalin ang Member Account',
+      message:
+        'Tanggalin ang account ni "{{fullName}}"? Permanenteng matatanggal ang kanyang sign-in at hindi na ito maibabalik.'
+    },
     toast: {
       decided: 'Ang submission ay {{status}}',
       mergeFailed: 'Hindi ma-file ang submission na ito bilang totoong record',
-      deleted: 'Natanggal ang submission'
+      deleted: 'Natanggal ang submission',
+      accountDeleted: 'Natanggal ang member account',
+      accountDeleteFailed: 'Hindi matanggal ang member account'
     }
   },
   payroll: {
@@ -2542,7 +2502,8 @@ const tl = {
       endTime: 'Oras ng Tapos',
       location: 'Lokasyon',
       organizer: 'Organisador / Troop na Namamahala',
-      description: 'Deskripsyon'
+      description: 'Deskripsyon',
+      publicNotice: 'Lahat ng ipo-post dito ay makikita rin sa pampublikong website ng council.'
     },
     toast: {
       validationRequired: 'Kailangan ang pamagat at petsa ng simula',
@@ -2716,6 +2677,31 @@ const tl = {
       message: 'Mamarkahan bilang checked out si "{{name}}".'
     }
   },
+  badgeworkReports: {
+    title: 'Mga Badgework Report',
+    empty: 'Wala pang Badgework Report',
+    searchPlaceholder: 'Maghanap ayon sa distrito o nagsumite…',
+    detailTitle: 'Badgework Report',
+    table: {
+      report: 'Report',
+      covers: 'Saklaw'
+    },
+    approveHint:
+      'Kapag inaprubahan, makokopya ang mga numero ng report na ito sa Program Reports para sa {{report}}.',
+    modeTitle: 'May mga numero na sa Program Reports',
+    modeMessage:
+      'May mga numero na ang Program Reports para sa {{report}} sa {{codes}}. Idagdag ba ang mga numero ng report na ito, o palitan ang mga ito?',
+    add: 'Idagdag',
+    addHint:
+      'Para sa report ng isang troop o paaralan — nagsasama-sama ang mga report mula sa isang distrito.',
+    replace: 'Palitan',
+    replaceHint: 'Para sa report ng buong distrito, o isang itinamang report.',
+    continue: 'Magpatuloy',
+    recorded: 'May mga numero na sa Program Reports para sa distrito at buwang ito.',
+    nothingRecorded: 'Wala pang naitala para sa distrito at buwang ito.',
+    newDistrict:
+      'Bago ang {{district}} sa {{code}} — idadagdag ito bilang bagong hilera ng distrito kapag inaprubahan.'
+  },
   announcements: {
     title: 'Mga Anunsyo',
     newButton: 'Bagong Anunsyo',
@@ -2737,7 +2723,8 @@ const tl = {
       title: 'Pamagat',
       message: 'Mensahe',
       priority: 'Priyoridad',
-      pinned: 'I-pin sa itaas ng Dashboard highlight'
+      pinned: 'I-pin sa itaas ng Dashboard highlight',
+      publicNotice: 'Lahat ng ipo-post dito ay makikita rin sa pampublikong website ng council.'
     },
     toast: {
       validationRequired: 'Kailangan ang pamagat at mensahe',
@@ -2806,7 +2793,7 @@ const tl = {
       source: {
         heading: 'Source',
         hintIncome:
-          'Lahat ng income ay galing sa Membership & Fees (bawat Troops & Membership registration module, kasama na ang sariling per-member roster payments ng isang Troop), Rentals, o NES (Point of Sale) — i-link ang line na ito sa kung alin dito ang tunay na pinagmumulan. Ang "Vouchers / Cash Receipts" ay sumasaklaw sa bayad ng bawat registration module (Troop, Barangay/District Committee, Trefoil Guild, OAVF, ICCG, Honorary/Associate Member). Kapag may nadagdag kang rule dito, papalitan nito ang built-in default ng line na ito; kapag inalis lahat ng rule, babalik sa default.',
+          'Lahat ng income ay galing sa Membership & Fees (bawat Troops & Membership registration module, kasama na ang sariling per-member roster payments ng isang Troop), Rentals, o NES (Point of Sale) — i-link ang line na ito sa kung alin dito ang tunay na pinagmumulan. Ang "Vouchers / Cash Receipts" ay sumasaklaw sa bayad ng bawat registration module (Troop, Barangay/District Committee, Trefoil Guild, OAVF, CGS, Honorary/Associate Member). Kapag may nadagdag kang rule dito, papalitan nito ang built-in default ng line na ito; kapag inalis lahat ng rule, babalik sa default.',
         hintExpense:
           'I-link ang line na ito sa mga voucher o payroll field na aktwal na nagbabayad dito — kapaki-pakinabang kapag hindi eksaktong tugma ang GL Account text ng Check Voucher sa pangalan ng line na ito. Kapag may nadagdag kang rule dito, papalitan nito ang built-in default ng line na ito; kapag inalis lahat ng rule, babalik sa default.',
         addRule: 'Magdagdag ng Source',
@@ -2877,7 +2864,8 @@ const tl = {
     searchPlaceholder: 'Maghanap ng voucher…',
     type: {
       checkVoucher: 'Disbursement / Check Voucher',
-      journalVoucher: 'Journal Voucher'
+      journalVoucher: 'Journal Voucher',
+      pettyCash: 'Petty Cash (Disbursement)'
     },
     actions: {
       approve: 'Aprubahan'
@@ -2894,7 +2882,8 @@ const tl = {
       reimbursement: 'Reimbursement',
       empty: 'Walang nakitang voucher',
       exportTooltip: 'I-export ang voucher',
-      expenseSummaryTooltip: 'Pamahalaan ang Expense Summary'
+      expenseSummaryTooltip: 'Pamahalaan ang Expense Summary',
+      pettyCashSummaryTooltip: 'Pamahalaan ang Petty Cash Fund Expenses'
     },
     form: {
       voucherType: 'Uri ng Voucher',
@@ -2929,6 +2918,7 @@ const tl = {
       amountRefunded: 'Halagang Ni-refund',
       refundOrNumber: 'O.R. No. ng Refund',
       refundDate: 'Petsa ng Refund',
+      pettyCashItemsLabel: 'Mga Particulars (Petty Cash Fund Expenses)',
       cashAdvanceAutoLinesNote:
         'Awtomatikong bubuuin ang account lines mula sa Summary of Expenses kapag na-log na ang mga gastos — gamitin ang receipt icon sa Vouchers list matapos i-save ang voucher na ito.',
       autoCalculatedField: 'Awtomatikong kinukuwenta mula sa Summary of Expenses.',
@@ -2937,6 +2927,7 @@ const tl = {
     },
     toast: {
       missingFields: 'Kailangan ang payee at kahit isang account line na may halaga',
+      pettyCashMissingItems: 'Magdagdag ng kahit isang particulars na may halaga',
       unbalanced:
         'Hindi tugma ang kabuuang debit at credit (₱{{debit}} vs ₱{{credit}}) — dapat balanse muna bago ito ma-save',
       cashAdvanceSourceRequired:
@@ -2961,6 +2952,9 @@ const tl = {
   expenseSummary: {
     title: 'Expense Summary',
     subtitle: 'Detalyadong resibo backup para sa voucher {{number}}',
+    pettyCashTitle: 'Petty Cash Fund Expenses',
+    pettyCashSubtitle:
+      'Isang row bawat Petty Cash Voucher (PCV), nire-replenish ng voucher {{number}}',
     field: {
       budgetCategory: 'I-charge sa (Council Budget)',
       budgetCategoryPlaceholder: 'hal. 6. Trainings',
@@ -2970,14 +2964,23 @@ const tl = {
       orNumber: 'OR No.',
       category: 'Kategorya',
       categoryPlaceholder: 'hal. Meals and Snacks',
+      pettyCashCategoryPlaceholder: 'Pumili ng column',
+      pettyCashColumn: 'Column',
+      pettyCashParticularsPlaceholder: 'hal. Bondpaper',
+      pcvNumber: 'PCV No.',
       amount: 'Halaga'
     },
     addItem: 'Magdagdag ng Item',
+    addParticulars: 'Magdagdag ng Particulars',
+    addParticularsBelow: 'Magdagdag pa ng particulars sa PCV na ito',
     total: 'Kabuuan',
     exportButton: 'I-export',
     exportTooltip: 'I-export ang expense summary',
     toast: {
       saved: 'Na-save ang expense summary',
+      pettyCashSaved: 'Na-save ang Petty Cash Fund Expenses — na-update ang halaga ng voucher',
+      pettyCashMissingColumn:
+        'Pumili ng column (Maintenance - Linens, Transportation, Office Supplies o Miscellaneous) sa bawat particulars',
       excelGenerated: 'Nagawa na ang Excel file sa opisyal na format ng Council',
       pdfGenerated: 'Nagawa na ang PDF file',
       wordGenerated: 'Nagawa na ang Word document'
@@ -3116,7 +3119,6 @@ const tl = {
       acknowledgmentReceiptHint:
         'Nakatakdang breakdown ng Girl/Leader/Committee — para sa koleksyon ng registration fee.'
     },
-    receiptNumber: 'SI/AR Number',
     tin: 'TIN',
     address: 'Address',
     businessStyle: 'Business Style',
@@ -3126,9 +3128,13 @@ const tl = {
     descriptionColumn: 'Detalye',
     amountColumn: 'Halaga',
     toast: {
-      receiptNumberRequired: 'Mangyaring ilagay ang SI/AR number.',
       breakdownRequired: 'Magdagdag ng kahit isang halaga.',
       breakdownMismatch: 'Ang kabuuan ng breakdown ay dapat kapareho ng kabuuang halaga.',
+      printerBusy: 'May naka-pila pang print. Hintayin itong matapos bago mag-print ulit.',
+      printerOffline:
+        'Naka-off o hindi nakakonekta ang printer, kaya walang naipadala. Buksan ito at mag-print ulit.',
+      printStillQueued:
+        'Naka-pila pa rin ang print. Tingnan kung may papel ang printer; lalabas ito kapag handa na.',
       printFailed:
         'Na-record ang resibo, pero hindi na-print — tignan kung nakakonekta at naka-configure ang printer sa Settings'
     },
@@ -3137,8 +3143,9 @@ const tl = {
       reprintButton: 'I-reprint ang Council Share Receipt',
       title: 'I-print ang Council Share Receipt — {{label}}',
       hint: 'Pangalawa, panloob na resibo para sa sariling naretaing bahagi ng Council sa bayad na ito — nasakop na ng resibong inisyu sa itaas ang buong halagang nakolekta, kaya hindi na ito idadagdag ulit bilang income.',
-      lineLabel: 'Bahagi ng Council',
-      amountLabel: 'Bahagi ng Council',
+      separateFeesNote:
+        'Kasama rin dito ang Troop Fee at Thinking Day na binayaran sa parehong araw. Ito lang ang i-print para sa mga iyon: kapag na-print din ang hiwalay nilang Service Invoice, mapupunta sa dalawang resibo ang iisang halaga.',
+      amountLabel: 'Kabuuan',
       dateLabel: 'Petsa',
       payorLabel: 'Natanggap Mula Kay (nag-abot ng bahagi ng council)',
       cashierLabel: 'Tinanggap Ni (kumilala para sa Council)',
@@ -3215,6 +3222,9 @@ const tl = {
       draft: 'Hindi pa naka-save',
       rangeBadge: 'Saklaw na Petsa (view lang)',
       beginningBalance: 'Beginning Balance',
+      beginningBalanceStale:
+        'Posibleng luma na ang naka-save na halaga — recompute mula sa receipts: {{amount}}',
+      useRecomputed: 'Gamitin ito',
       addCashReceipts: 'Add: Cash Receipts',
       lessCashDeposit: 'Less: Cash Deposit',
       addLine: 'Magdagdag ng Linya',
@@ -3353,6 +3363,7 @@ const tl = {
       deleteButton: 'Tanggalin',
       table: {
         saleNumber: 'Sale #',
+        sku: 'SKU',
         date: 'Petsa',
         cashier: 'Cashier',
         items: 'Items',
@@ -3371,6 +3382,7 @@ const tl = {
       title: 'Cart ({{count}})',
       empty: 'Walang laman ang cart — mag-scan o mag-click ng produkto para idagdag.',
       memberSearchPlaceholder: 'Maghanap ng miyembro o mag-type ng pangalan…',
+      addressPlaceholder: 'Address (ipi-print sa Sales Invoice)',
       printReceipt: 'I-print ang resibo',
       subtotal: 'Subtotal',
       discount: 'Diskwento',
@@ -3383,7 +3395,7 @@ const tl = {
     },
     toast: {
       codeNotFound: 'Walang natagpuang produkto o miyembro para sa code na "{{code}}"',
-      memberScanned: 'Napili si {{name}} — {{rate}}% diskwento ang inilapat',
+      memberScanned: 'Napili si {{name}} — {{discount}} diskwento ang inilapat',
       cartEmpty: 'Walang laman ang cart',
       saleCompleted: 'Nakumpleto ang Benta {{saleNumber}} — {{amount}}',
       silentPrintFailed:
@@ -3433,7 +3445,6 @@ const tl = {
       image: 'Larawan',
       skuBarcode: 'SKU / Barcode',
       product: 'Produkto',
-      category: 'Kategorya',
       cost: 'Halaga ng Puhunan',
       price: 'Presyo',
       stock: 'Stock',
@@ -3443,8 +3454,6 @@ const tl = {
       image: 'Larawan ng Produkto',
       uploadImage: 'Mag-upload ng Larawan',
       skuBarcode: 'SKU / Barcode',
-      category: 'Kategorya',
-      selectCategory: 'Pumili ng kategorya…',
       description: 'Paglalarawan',
       unit: 'Yunit',
       productName: 'Pangalan ng Produkto',
@@ -3512,7 +3521,11 @@ const tl = {
       memberCode: 'Member Code',
       name: 'Pangalan',
       email: 'Email',
+      discountType: 'Uri ng Diskwento',
+      discountPercent: 'Porsyento',
+      discountFixed: 'Fixed na Halaga',
       discountRate: 'Discount Rate (%)',
+      discountAmount: 'Halaga ng Diskwento (₱)',
       numberOfCards: 'Bilang ng card'
     },
     modal: {
@@ -3526,7 +3539,7 @@ const tl = {
         'Maaaring i-scan ang barcode na ito sa Point of Sale para ilapat ang diskwento ng miyembro.'
     },
     card: {
-      discountLabel: '{{rate}}% Diskwento ng Miyembro'
+      discountLabel: '{{discount}} Diskwento ng Miyembro'
     },
     confirmDelete: {
       title: 'Burahin ang Miyembro',

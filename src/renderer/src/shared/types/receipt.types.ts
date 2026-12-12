@@ -29,6 +29,9 @@ export interface ReceiptBreakdownLine {
  *  payment's shared receipt) can reprint it later with nothing but `printReceipt(record)`. */
 export interface ReceiptRecord {
   receiptType: ReceiptKind
+  /** The system's own number for this receipt (see generateReceiptNumber), not the serial
+   *  printed on the booklet page. A voucher's receipt, and any recorded before that number
+   *  existed, hold the booklet serial as it was typed. */
   receiptNumber: string
   date: string
   /** Free-text shown on the "In payment for" line (Service Invoice only) — an invoice

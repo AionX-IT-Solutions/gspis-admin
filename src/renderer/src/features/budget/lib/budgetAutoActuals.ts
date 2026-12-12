@@ -5,17 +5,25 @@ import type { PayrollEntry } from '@/features/hr/types/hr.types'
 import type { CashReceipt } from '@/features/scrd/types/cashReceipts.types'
 import {
   getExpenseVouchers,
-  voucherCategory,
+  expenseVoucherDebitLines,
   hasCashAdvance,
   cashAdvanceLiquidationExpenseLines,
   linkedBudgetCategoryName
 } from '@/features/vouchers/lib/expenseVouchers'
 import { fiscalMonthIndex } from '@/shared/lib/fiscalYear'
+import { withCgsName } from '@/shared/lib/cgsName'
 import type { BudgetCategory } from '../types/budget.types'
 import type { BudgetSourceMapping } from '../types/budgetSourceMapping.types'
 
 function emptyMonths(): number[] {
   return Array(12).fill(0)
+}
+
+/** The Troop Registration council share was posted as 'Membership' before it became 'Council
+ *  Support Fund' (registrationCashReceipts.ts). A Source rule saved with 'Membership' ticked
+ *  meant those rows, so it keeps matching them. */
+function matchesLegacyMembership(wanted: string[], receipt: CashReceipt): boolean {
+  return receipt.sourceModule === 'troop-membership' && wanted.includes('Membership')
 }
 
 /** Strips the workbook's leading ordinal ("1. ", "23. ") and normalizes case/whitespace so a
@@ -120,9 +128,9 @@ export function computeBudgetAutoActuals(
           // Independent `if`s, not `else if` — a rule can combine more than one source kind
           // at once (see BudgetSourceRule.sourceTypes), so every kind it lists must run.
           if (rule.sourceTypes.includes('voucher')) {
-            const wanted = rule.voucherCategories ?? []
+            const wanted = (rule.voucherCategories ?? []).map(withCgsName)
             for (const r of sources.cashReceipts) {
-              if (!wanted.includes(r.category)) continue
+              if (!wanted.includes(r.category) && !matchesLegacyMembership(wanted, r)) continue
               const idx = fiscalMonthIndex(r.date, fiscalYear)
               if (idx !== null) months[idx] += r.amount
             }
@@ -164,16 +172,19 @@ export function computeBudgetAutoActuals(
             // ordinal/compound-item suffixes a cash-advance liquidation line adds — normalize
             // both sides before comparing.
             const wanted = (rule.voucherCategories ?? []).map((c) => normalizeCategoryName(c))
+            // One entry per expense category the voucher paid for — just its first GL
+            // account for a plain Check Voucher, one per summary column for a Petty Cash
+            // replenishment (see expenseVoucherDebitLines).
             for (const v of expenseVouchers) {
-              if (
-                !wanted.includes(
-                  normalizeCategoryName(linkedBudgetCategoryName(voucherCategory(v)))
-                )
-              ) {
-                continue
+              for (const line of expenseVoucherDebitLines(v)) {
+                if (
+                  !wanted.includes(normalizeCategoryName(linkedBudgetCategoryName(line.account)))
+                ) {
+                  continue
+                }
+                const idx = fiscalMonthIndex(v.date, fiscalYear)
+                if (idx !== null) months[idx] += line.amount
               }
-              const idx = fiscalMonthIndex(v.date, fiscalYear)
-              if (idx !== null) months[idx] += v.amount
             }
             for (const v of liquidationVouchers) {
               for (const line of cashAdvanceLiquidationExpenseLines(v)) {

@@ -9,8 +9,6 @@ import type { ReceiptBreakdownLine, ReceiptKind } from '@/shared/types/receipt.t
 interface ReceiptFieldsSectionProps {
   receiptType: ReceiptKind
   onReceiptTypeChange: (type: ReceiptKind) => void
-  receiptNumber: string
-  onReceiptNumberChange: (value: string) => void
   tin: string
   onTinChange: (value: string) => void
   address: string
@@ -46,8 +44,6 @@ interface ReceiptFieldsSectionProps {
  *  a second, redundant place to change a decision that's already been made). */
 export function ReceiptFieldsSection({
   receiptType,
-  receiptNumber,
-  onReceiptNumberChange,
   tin,
   onTinChange,
   address,
@@ -91,14 +87,6 @@ export function ReceiptFieldsSection({
       <div
         style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14, marginTop: 16 }}
       >
-        <FormField label={t('receipts.receiptNumber')} required>
-          <FieldInput
-            value={receiptNumber}
-            onChange={(e) => onReceiptNumberChange(e.target.value)}
-            placeholder="0001234"
-            autoFocus
-          />
-        </FormField>
         <FormField label={t('receipts.modeOfPayment')}>
           <FieldSelect
             value={modeOfPayment}
@@ -117,7 +105,10 @@ export function ReceiptFieldsSection({
         <FormField label={t('receipts.tin')}>
           <FieldInput value={tin} onChange={(e) => onTinChange(e.target.value)} />
         </FormField>
-        <FormField label={t('receipts.address')}>
+        <FormField
+          label={t('receipts.address')}
+          className={modeOfPayment === 'check' ? undefined : 'col-span-2'}
+        >
           <FieldInput value={address} onChange={(e) => onAddressChange(e.target.value)} />
         </FormField>
         <FormField label={t('receipts.businessStyle')} className="col-span-2">

@@ -33,11 +33,10 @@ export function PrintBookingReceiptModal({
     setCashierName,
     officialReceiptLines,
     receiptAmount,
+    printing,
     handleSubmit,
     receiptType,
     setReceiptType,
-    receiptNumber,
-    setReceiptNumber,
     tin,
     setTin,
     address,
@@ -73,10 +72,10 @@ export function PrintBookingReceiptModal({
       size="lg"
       footer={
         <>
-          <Button variant="secondary" size="sm" onClick={onClose}>
+          <Button variant="secondary" size="sm" onClick={onClose} disabled={printing}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" size="sm" onClick={handleSubmit}>
+          <Button variant="primary" size="sm" onClick={handleSubmit} loading={printing}>
             {t('rentals.bookingReceipt.recordAndPrint')}
           </Button>
         </>
@@ -108,8 +107,6 @@ export function PrintBookingReceiptModal({
       <ReceiptFieldsSection
         receiptType={receiptType}
         onReceiptTypeChange={setReceiptType}
-        receiptNumber={receiptNumber}
-        onReceiptNumberChange={setReceiptNumber}
         tin={tin}
         onTinChange={setTin}
         address={address}

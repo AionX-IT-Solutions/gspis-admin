@@ -20,7 +20,6 @@ export function useTrefoilGuildRegistrations() {
   const guilds = useTrefoilGuildStore((s) => s.guilds)
 
   const [search, setSearch] = useState('')
-  const [showGuildPicker, setShowGuildPicker] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<TrefoilGuildRegistration | null>(null)
 
   const guildById = useMemo(() => new Map(guilds.map((g) => [g.id, g])), [guilds])
@@ -36,13 +35,11 @@ export function useTrefoilGuildRegistrations() {
     })
   }, [registrations, search, guildById])
 
-  function openGuildPicker() {
-    setShowGuildPicker(true)
-  }
-
-  function startRegistrationForGuild(trefoilGuildId: string) {
-    setShowGuildPicker(false)
-    navigate(`/trefoil-guild-registration/new?trefoilGuildId=${trefoilGuildId}`)
+  // No picker step anymore — there's no standalone Guilds list to pick an existing Trefoil
+  // Guild from. The form itself is where a guild name gets typed/matched or created (see
+  // useTrefoilGuildRegistrationForm.ts), same as Barangay Committee's.
+  function startNewRegistration() {
+    navigate('/trefoil-guild-registration/new')
   }
 
   function handleConfirmDelete() {
@@ -59,10 +56,7 @@ export function useTrefoilGuildRegistrations() {
     setSearch,
     filteredRegistrations,
     guildById,
-    showGuildPicker,
-    setShowGuildPicker,
-    openGuildPicker,
-    startRegistrationForGuild,
+    startNewRegistration,
     deleteTarget,
     setDeleteTarget,
     handleConfirmDelete

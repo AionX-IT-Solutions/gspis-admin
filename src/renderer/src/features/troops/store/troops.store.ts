@@ -179,7 +179,7 @@ export const useTroopsStore = create<TroopsState>()((set, get) => ({
       action: 'troop_deleted',
       actorName: actorName(),
       entityType: 'troop',
-      summary: `Troop ${troop?.troopNumber ?? id} and its ${orphanedMembers.length} member(s), ${orphanedRegistrations.length} registration(s), and ${orphanedIccgRegistrations.length} ICCG filing(s) deleted.${hasPayments ? ' Force-deleted despite recorded member payments.' : ''}`
+      summary: `Troop ${troop?.troopNumber ?? id} and its ${orphanedMembers.length} member(s), ${orphanedRegistrations.length} registration(s), and ${orphanedIccgRegistrations.length} CGS filing(s) deleted.${hasPayments ? ' Force-deleted despite recorded member payments.' : ''}`
     })
   },
 
@@ -431,8 +431,13 @@ export const useTroopsStore = create<TroopsState>()((set, get) => ({
     return { removedFlatPayments }
   },
 
+  // Stamps every 'membership' MemberPayment AND 'leader_membership' FlatFeePayment sharing
+  // `bulkKey` — a single Record Bulk Payment transaction can carry both (Girls via
+  // ScoutMember.payments, Leader/Co-Leader via Troop.flatFeePayments — see
+  // useRecordBulkPaymentModal.ts), and they share one council-share receipt, same "one receipt
+  // per remittance" reasoning as updatePaymentGroup/deletePaymentGroup above.
   setMembershipCouncilShareReceipt: ({ troopId, bulkKey, receipt }) => {
-    const affectedIds = new Set(
+    const affectedMemberIds = new Set(
       get()
         .scoutMembers.filter(
           (m) =>
@@ -443,26 +448,50 @@ export const useTroopsStore = create<TroopsState>()((set, get) => ({
         )
         .map((m) => m.id)
     )
-    if (affectedIds.size === 0) return
-
-    set((s) => ({
-      scoutMembers: s.scoutMembers.map((m) =>
-        affectedIds.has(m.id)
-          ? {
-              ...m,
-              payments: (m.payments ?? []).map((p) =>
-                p.category === 'membership' && (p.bulkPaymentId ?? p.id) === bulkKey
-                  ? { ...p, councilShareReceipt: receipt }
-                  : p
-              )
-            }
-          : m
-      )
-    }))
-    const updatedMembers = get().scoutMembers.filter((m) => affectedIds.has(m.id))
-    for (const member of updatedMembers) persist('scoutMembers', member.id, member)
-
     const troop = get().troops.find((t) => t.id === troopId)
+    const hasLeaderFlatFee = (troop?.flatFeePayments ?? []).some(
+      (p) => p.category === 'leader_membership' && (p.bulkPaymentId ?? p.id) === bulkKey
+    )
+    if (affectedMemberIds.size === 0 && !hasLeaderFlatFee) return
+
+    if (affectedMemberIds.size > 0) {
+      set((s) => ({
+        scoutMembers: s.scoutMembers.map((m) =>
+          affectedMemberIds.has(m.id)
+            ? {
+                ...m,
+                payments: (m.payments ?? []).map((p) =>
+                  p.category === 'membership' && (p.bulkPaymentId ?? p.id) === bulkKey
+                    ? { ...p, councilShareReceipt: receipt }
+                    : p
+                )
+              }
+            : m
+        )
+      }))
+      const updatedMembers = get().scoutMembers.filter((m) => affectedMemberIds.has(m.id))
+      for (const member of updatedMembers) persist('scoutMembers', member.id, member)
+    }
+
+    if (hasLeaderFlatFee) {
+      set((s) => ({
+        troops: s.troops.map((t) =>
+          t.id === troopId
+            ? {
+                ...t,
+                flatFeePayments: (t.flatFeePayments ?? []).map((p) =>
+                  p.category === 'leader_membership' && (p.bulkPaymentId ?? p.id) === bulkKey
+                    ? { ...p, councilShareReceipt: receipt }
+                    : p
+                )
+              }
+            : t
+        )
+      }))
+      const updatedTroop = get().troops.find((t) => t.id === troopId)
+      if (updatedTroop) persist('troops', updatedTroop.id, updatedTroop)
+    }
+
     appendAuditLog({
       action: 'troop_council_share_receipt_printed',
       actorName: actorName(),

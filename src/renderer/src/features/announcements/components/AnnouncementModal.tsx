@@ -52,6 +52,9 @@ export function AnnouncementModal({
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <p style={{ fontSize: 12, color: 'var(--c-text-3)', margin: 0 }}>
+          {t('announcements.form.publicNotice')}
+        </p>
         <FormField label={t('announcements.form.title')} required>
           <FieldInput
             value={form.title}

@@ -3,6 +3,7 @@ import {
   Baby,
   Briefcase,
   Building2,
+  ClipboardList,
   Flower2,
   Handshake,
   Tent,
@@ -16,6 +17,7 @@ import { useOavfSubmissionsStore } from '../store/oavfSubmissions.store'
 import { useHonoraryMemberSubmissionsStore } from '../store/honoraryMemberSubmissions.store'
 import { useAssociateMemberSubmissionsStore } from '../store/associateMemberSubmissions.store'
 import { useIccgSubmissionsStore } from '../store/iccgSubmissions.store'
+import { useCouncilBoardSubmissionsStore } from '../store/councilBoardSubmissions.store'
 import type {
   LeaderSubmissionBase,
   LeaderSubmissionStatus
@@ -28,6 +30,7 @@ import type { LeaderOavfSubmission } from '../types/oavfSubmission.types'
 import type { LeaderHonoraryMemberSubmission } from '../types/honoraryMemberSubmission.types'
 import type { LeaderAssociateMemberSubmission } from '../types/associateMemberSubmission.types'
 import type { LeaderIccgSubmission } from '../types/iccgSubmission.types'
+import type { LeaderCouncilBoardSubmission } from '../types/councilBoardSubmission.types'
 import { mergeTroopSubmission } from '@/features/troops/lib/mergeTroopSubmission'
 import { mergeBarangayCommitteeSubmission } from '@/features/barangayCommittee/lib/mergeBarangayCommitteeSubmission'
 import { mergeDistrictCommitteeSubmission } from '@/features/districtCommittee/lib/mergeDistrictCommitteeSubmission'
@@ -36,6 +39,7 @@ import { mergeOavfSubmission } from '@/features/oavf/lib/mergeOavfSubmission'
 import { mergeHonoraryMemberSubmission } from '@/features/honoraryMember/lib/mergeHonoraryMemberSubmission'
 import { mergeAssociateMemberSubmission } from '@/features/associateMember/lib/mergeAssociateMemberSubmission'
 import { mergeIccgSubmission } from '@/features/iccgRegistration/lib/mergeIccgSubmission'
+import { mergeCouncilBoardSubmission } from '@/features/councilBoardRegistration/lib/mergeCouncilBoardSubmission'
 
 export interface DetailField {
   label: string
@@ -84,6 +88,24 @@ function joinTruthy(parts: (string | undefined)[]): string {
   return parts.filter(Boolean).join(' · ')
 }
 
+// Labels for the extra paper-form fields gspis-website sends (app-made submissions have none of
+// them, so every helper returns undefined and the review screen shows exactly what it did before).
+function registrationStatusLabel(status?: 'new' | 're-registered'): string | undefined {
+  if (status === 're-registered') return 'Re-registered'
+  if (status === 'new') return 'New'
+  return undefined
+}
+
+function rowStatusLabel(status?: 'new' | 're-reg'): string | undefined {
+  if (status === 're-reg') return 'Re-Reg'
+  if (status === 'new') return 'New'
+  return undefined
+}
+
+function signatureLine(name?: string, date?: string): string | undefined {
+  return joinTruthy([name, date]) || undefined
+}
+
 // One entry per Troops & Membership self-registration category, driving the tabs, each tab's
 // DataTable, and the config-driven detail modal on the Membership Submissions page. Every
 // category's decideSubmission/hydrate logic is identical (see createSubmissionsStore.ts) — only
@@ -110,13 +132,63 @@ export const MEMBERSHIP_CATEGORIES: MembershipCategoryConfig[] = [
       { label: 'Troop Address', get: (s: LeaderTroopSubmission) => s.troopAddress },
       { label: 'Troop Tel. No.', get: (s: LeaderTroopSubmission) => s.troopTelNo },
       { label: 'District', get: (s: LeaderTroopSubmission) => s.district },
-      { label: 'Sponsoring Group', get: (s: LeaderTroopSubmission) => s.sponsoringGroup }
+      { label: 'Sponsoring Group', get: (s: LeaderTroopSubmission) => s.sponsoringGroup },
+      { label: 'Age Level', get: (s: LeaderTroopSubmission) => s.ageLevel },
+      {
+        label: 'Troop Type',
+        get: (s: LeaderTroopSubmission) =>
+          s.troopType === 'community'
+            ? 'Community-based'
+            : s.troopType === 'school'
+              ? 'School-based'
+              : undefined
+      },
+      {
+        label: 'Troop Status',
+        get: (s: LeaderTroopSubmission) => registrationStatusLabel(s.troopStatus)
+      },
+      { label: 'Mailing Address', get: (s: LeaderTroopSubmission) => s.completeMailingAddress },
+      { label: 'Troop Birthday', get: (s: LeaderTroopSubmission) => s.troopBirthday },
+      { label: 'District Committee', get: (s: LeaderTroopSubmission) => s.districtCommitteeName },
+      { label: 'Barangay Committee', get: (s: LeaderTroopSubmission) => s.barangayCommitteeName },
+      { label: 'School Year', get: (s: LeaderTroopSubmission) => s.schoolYear },
+      { label: 'Date Applied', get: (s: LeaderTroopSubmission) => s.dateApplied },
+      {
+        label: 'Signed by',
+        get: (s: LeaderTroopSubmission) => signatureLine(s.signedByName, s.signedByDate)
+      },
+      {
+        label: 'Noted by',
+        get: (s: LeaderTroopSubmission) => signatureLine(s.notedByName, s.notedByDate)
+      }
     ],
-    getRosterCards: (s: LeaderTroopSubmission) =>
-      s.members.map((m) => ({
+    // Website filings carry the paper form's leaders table — listed first, then the girls.
+    getRosterCards: (s: LeaderTroopSubmission) => [
+      ...(s.leaders ?? [])
+        .filter((l) => l.name.trim())
+        .map((l) => ({
+          title: `${l.name} — ${l.position}`,
+          subtitle: joinTruthy([
+            l.trained ? 'Trained' : 'Not trained',
+            l.rboStatus === 'old' ? 'Old' : 'New',
+            l.birthdate,
+            l.beneficiary
+          ])
+        })),
+      ...s.members.map((m) => ({
         title: m.fullName,
-        subtitle: joinTruthy([m.birthdate, m.level, m.guardianName, m.guardianContact])
-      })),
+        subtitle: joinTruthy([
+          m.birthdate,
+          m.patrol,
+          m.gradeYear,
+          rowStatusLabel(m.regStatus),
+          m.beneficiary,
+          m.level,
+          m.guardianName,
+          m.guardianContact
+        ])
+      }))
+    ],
     merge: (s: LeaderTroopSubmission) => mergeTroopSubmission(s)
   },
   {
@@ -140,12 +212,25 @@ export const MEMBERSHIP_CATEGORIES: MembershipCategoryConfig[] = [
       { label: 'Region', get: (s: LeaderBarangayCommitteeSubmission) => s.region },
       { label: 'Council', get: (s: LeaderBarangayCommitteeSubmission) => s.council },
       { label: 'School Year', get: (s: LeaderBarangayCommitteeSubmission) => s.schoolYear },
-      { label: 'Date Applied', get: (s: LeaderBarangayCommitteeSubmission) => s.dateApplied }
+      { label: 'Date Applied', get: (s: LeaderBarangayCommitteeSubmission) => s.dateApplied },
+      {
+        label: 'Registration Status',
+        get: (s: LeaderBarangayCommitteeSubmission) => registrationStatusLabel(s.registrationStatus)
+      },
+      {
+        label: 'Signed by',
+        get: (s: LeaderBarangayCommitteeSubmission) => signatureLine(s.signedByName, s.signedByDate)
+      }
     ],
     getRosterCards: (s: LeaderBarangayCommitteeSubmission) =>
       s.members.map((m) => ({
         title: `${m.fullName} — ${m.position}`,
-        subtitle: joinTruthy([m.birthdate, m.groupRepresented])
+        subtitle: joinTruthy([
+          m.birthdate,
+          m.groupRepresented,
+          rowStatusLabel(m.regStatus),
+          m.beneficiary
+        ])
       })),
     merge: (s: LeaderBarangayCommitteeSubmission) => mergeBarangayCommitteeSubmission(s)
   },
@@ -166,12 +251,24 @@ export const MEMBERSHIP_CATEGORIES: MembershipCategoryConfig[] = [
       { label: 'Region', get: (s: LeaderDistrictCommitteeSubmission) => s.region },
       { label: 'Council', get: (s: LeaderDistrictCommitteeSubmission) => s.council },
       { label: 'School Year', get: (s: LeaderDistrictCommitteeSubmission) => s.schoolYear },
-      { label: 'Date Applied', get: (s: LeaderDistrictCommitteeSubmission) => s.dateApplied }
+      { label: 'Date Applied', get: (s: LeaderDistrictCommitteeSubmission) => s.dateApplied },
+      {
+        label: 'Registration Status',
+        get: (s: LeaderDistrictCommitteeSubmission) => registrationStatusLabel(s.registrationStatus)
+      },
+      {
+        label: 'Signed by',
+        get: (s: LeaderDistrictCommitteeSubmission) => signatureLine(s.signedByName, s.signedByDate)
+      },
+      {
+        label: 'Noted by',
+        get: (s: LeaderDistrictCommitteeSubmission) => signatureLine(s.notedByName, s.notedByDate)
+      }
     ],
     getRosterCards: (s: LeaderDistrictCommitteeSubmission) =>
       s.members.map((m) => ({
         title: `${m.fullName} — ${m.position}`,
-        subtitle: joinTruthy([m.birthdate, m.groupRepresented])
+        subtitle: joinTruthy([m.birthdate, m.groupRepresented, m.beneficiary])
       })),
     merge: (s: LeaderDistrictCommitteeSubmission) => mergeDistrictCommitteeSubmission(s)
   },
@@ -194,12 +291,20 @@ export const MEMBERSHIP_CATEGORIES: MembershipCategoryConfig[] = [
       { label: 'Region', get: (s: LeaderTrefoilGuildSubmission) => s.region },
       { label: 'Council', get: (s: LeaderTrefoilGuildSubmission) => s.council },
       { label: 'School Year', get: (s: LeaderTrefoilGuildSubmission) => s.schoolYear },
-      { label: 'Date Applied', get: (s: LeaderTrefoilGuildSubmission) => s.dateApplied }
+      { label: 'Date Applied', get: (s: LeaderTrefoilGuildSubmission) => s.dateApplied },
+      {
+        label: 'Registration Status',
+        get: (s: LeaderTrefoilGuildSubmission) => registrationStatusLabel(s.registrationStatus)
+      },
+      {
+        label: 'Signed by',
+        get: (s: LeaderTrefoilGuildSubmission) => signatureLine(s.signedByName, s.signedByDate)
+      }
     ],
     getRosterCards: (s: LeaderTrefoilGuildSubmission) =>
       s.members.map((m) => ({
         title: `${m.fullName} — ${m.position}`,
-        subtitle: joinTruthy([m.birthdate, m.beneficiary])
+        subtitle: joinTruthy([m.birthdate, rowStatusLabel(m.regStatus), m.beneficiary])
       })),
     merge: (s: LeaderTrefoilGuildSubmission) => mergeTrefoilGuildSubmission(s)
   },
@@ -366,13 +471,21 @@ export const MEMBERSHIP_CATEGORIES: MembershipCategoryConfig[] = [
     icon: Baby,
     hasRoster: true,
     useStore: useIccgSubmissionsStore,
-    getPrimaryLabel: (s: LeaderIccgSubmission) => s.school || 'Untitled ICCG filing',
+    getPrimaryLabel: (s: LeaderIccgSubmission) => s.school || 'Untitled CGS filing',
     getCount: (s: LeaderIccgSubmission) => s.girls.length + s.adults.length,
     detailFields: [
       { label: 'School', get: (s: LeaderIccgSubmission) => s.school },
       { label: 'Age Level', get: (s: LeaderIccgSubmission) => s.ageLevel },
       { label: 'School Year', get: (s: LeaderIccgSubmission) => s.schoolYear },
-      { label: 'Date Applied', get: (s: LeaderIccgSubmission) => s.dateApplied }
+      { label: 'Date Applied', get: (s: LeaderIccgSubmission) => s.dateApplied },
+      {
+        label: 'Signed by',
+        get: (s: LeaderIccgSubmission) => signatureLine(s.signedByName, s.signedByDate)
+      },
+      {
+        label: 'Noted by',
+        get: (s: LeaderIccgSubmission) => signatureLine(s.notedByName, s.notedByDate)
+      }
     ],
     getRosterCards: (s: LeaderIccgSubmission) => [
       ...s.girls.map((g) => ({
@@ -387,5 +500,50 @@ export const MEMBERSHIP_CATEGORIES: MembershipCategoryConfig[] = [
     merge: (s: LeaderIccgSubmission, troopId?: unknown) =>
       mergeIccgSubmission(s, troopId as string),
     requiresTroopPick: true
+  },
+  {
+    key: 'councilBoard',
+    collectionName: 'councilBoardSubmissions',
+    tabLabelKey: 'troopLeaderSubmissions.tabs.councilBoard',
+    icon: ClipboardList,
+    hasRoster: true,
+    useStore: useCouncilBoardSubmissionsStore,
+    getPrimaryLabel: (s: LeaderCouncilBoardSubmission) => s.councilName || 'Untitled filing',
+    getCount: (s: LeaderCouncilBoardSubmission) => s.board.length + s.staff.length,
+    detailFields: [
+      { label: 'Council Name', get: (s: LeaderCouncilBoardSubmission) => s.councilName },
+      { label: 'Region', get: (s: LeaderCouncilBoardSubmission) => s.region },
+      { label: 'Council Address', get: (s: LeaderCouncilBoardSubmission) => s.councilAddress },
+      { label: 'Email', get: (s: LeaderCouncilBoardSubmission) => s.email },
+      { label: 'Council Birthdate', get: (s: LeaderCouncilBoardSubmission) => s.councilBirthdate },
+      { label: 'Contact Number', get: (s: LeaderCouncilBoardSubmission) => s.contactNumber },
+      { label: 'School Year', get: (s: LeaderCouncilBoardSubmission) => s.schoolYear },
+      { label: 'Date Applied', get: (s: LeaderCouncilBoardSubmission) => s.dateApplied },
+      {
+        label: 'Registration Status',
+        get: (s: LeaderCouncilBoardSubmission) => registrationStatusLabel(s.registrationStatus)
+      }
+    ],
+    getRosterCards: (s: LeaderCouncilBoardSubmission) => [
+      ...s.board.map((m) => ({
+        title: `${m.name} — ${m.position}`,
+        subtitle: joinTruthy([
+          m.birthdate,
+          m.groupRepresented,
+          rowStatusLabel(m.regStatus),
+          m.beneficiary
+        ])
+      })),
+      ...s.staff.map((m) => ({
+        title: `${m.name} — Council Staff`,
+        subtitle: joinTruthy([
+          m.birthdate,
+          m.groupRepresented,
+          rowStatusLabel(m.regStatus),
+          m.beneficiary
+        ])
+      }))
+    ],
+    merge: (s: LeaderCouncilBoardSubmission) => mergeCouncilBoardSubmission(s)
   }
 ]

@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { TrendingDown, TrendingUp } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ReactNode } from 'react'
+import { isNegativeAmountText, NEGATIVE_AMOUNT_COLOR } from '@/shared/lib/negativeAmount'
 
 export interface StatCardProps {
   title: string
@@ -79,7 +80,7 @@ export function StatCard({ title, value, change, positive, note, icon, color }: 
             style={{
               fontSize: '24px',
               fontWeight: 700,
-              color: 'var(--text-primary)',
+              color: isNegativeAmountText(value) ? NEGATIVE_AMOUNT_COLOR : 'var(--text-primary)',
               lineHeight: 1,
               letterSpacing: '-0.02em',
               whiteSpace: 'nowrap'

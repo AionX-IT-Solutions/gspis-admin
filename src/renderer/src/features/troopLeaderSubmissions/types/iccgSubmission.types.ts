@@ -25,4 +25,11 @@ export interface LeaderIccgSubmission extends LeaderSubmissionBase {
   dateApplied?: string
   girls: LeaderIccgGirlMember[]
   adults: LeaderIccgAdultMember[]
+  // gspis-website only — the paper form's signature names. `signedByName` is the "Submitted by"
+  // (CGS Adult Leader) line, not `submittedByName`, which is the account holder.
+  signedByName?: string
+  signedByDate?: string
+  /** "Noted by" (School Principal). */
+  notedByName?: string
+  notedByDate?: string
 }

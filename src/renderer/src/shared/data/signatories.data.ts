@@ -14,6 +14,6 @@ export const signatories = {
 export const orgHeader = {
   orgName: 'Girl Scouts of the Philippines',
   region: 'Northern Luzon Region',
-  council: 'Ilocos Sur Council',
+  council: 'Ilocos Sur Girl Scout Council',
   city: 'Vigan City'
 }

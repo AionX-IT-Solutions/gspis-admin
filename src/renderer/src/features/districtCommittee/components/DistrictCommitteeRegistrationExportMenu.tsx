@@ -4,7 +4,6 @@ import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModa
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { useToast } from '@/app/hooks/useToast'
 import {
-  exportDistrictCommitteeRegistrationExcel,
   exportDistrictCommitteeRegistrationPdf,
   exportDistrictCommitteeRegistrationDocx,
   buildDistrictCommitteeRegistrationPdfDoc,
@@ -29,10 +28,6 @@ export function DistrictCommitteeRegistrationExportMenu({
         onView={async () => {
           preview.openPreview(await buildDistrictCommitteeRegistrationPdfDoc(registration))
         }}
-        onExportExcel={() => {
-          exportDistrictCommitteeRegistrationExcel(registration)
-          toast.success(t('districtCommitteeRegistration.toast.exportedExcel'))
-        }}
         onExportPdf={() => {
           exportDistrictCommitteeRegistrationPdf(registration)
           toast.success(t('districtCommitteeRegistration.toast.exportedPdf'))
@@ -47,10 +42,6 @@ export function DistrictCommitteeRegistrationExportMenu({
         onClose={preview.closePreview}
         url={preview.url}
         title={t('districtCommitteeRegistration.title')}
-        onDownloadExcel={() => {
-          exportDistrictCommitteeRegistrationExcel(registration)
-          toast.success(t('districtCommitteeRegistration.toast.exportedExcel'))
-        }}
         onDownloadPdf={() => {
           exportDistrictCommitteeRegistrationPdf(registration)
           toast.success(t('districtCommitteeRegistration.toast.exportedPdf'))

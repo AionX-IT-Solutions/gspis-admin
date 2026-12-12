@@ -24,13 +24,14 @@ function norm(value: string | undefined): string {
  *
  * Girls/adults are matched against that troop's existing ICCG roster by fullName + role (no
  * birthdate on this roster to match against) — matched → reused id; unmatched → new roster
- * entry. Fee totals are auto-computed from the standard ₱20/₱5 per-member rate
- * (emptyFee()) × headcount, same as Troop/BC/DC/TG.
+ * entry. Fee totals are auto-computed from the standard ₱20/₱5 per-member rate (emptyFee()) ×
+ * headcount, net of the ₱5 Council share (the deposit figure, not the gross fee) — same as
+ * useIccgRegistrationForm.ts's own identical auto-compute.
  */
 export function mergeIccgSubmission(submission: LeaderIccgSubmission, troopId: string): void {
   const troop = useTroopsStore.getState().troops.find((t) => t.id === troopId)
   if (!troop) {
-    throw new Error('No troop was selected — cannot file an ICCG registration without one.')
+    throw new Error('No troop was selected — cannot file a CGS registration without one.')
   }
   if (!submission.school.trim()) {
     throw new Error('Submission has no School name — cannot file a registration for it.')
@@ -74,9 +75,13 @@ export function mergeIccgSubmission(submission: LeaderIccgSubmission, troopId: s
     email: a.email
   }))
 
+  // amountGirls/amountAdults are the DEPOSIT figure (net of the Council's own ₱5/member
+  // share), not the gross ₱20/member fee — see useIccgRegistrationForm.ts's identical
+  // auto-compute for the full reasoning.
   const rate = emptyFee()
-  const amountGirls = girls.length * rate.feePerMemberTotal
-  const amountAdults = adults.length * rate.feePerMemberTotal
+  const depositRate = rate.feePerMemberTotal - rate.feePerMemberCouncilShare
+  const amountGirls = girls.length * depositRate
+  const amountAdults = adults.length * depositRate
   const fee = {
     ...rate,
     amountGirls,
@@ -93,7 +98,12 @@ export function mergeIccgSubmission(submission: LeaderIccgSubmission, troopId: s
     dateApplied: submission.dateApplied || today,
     girls,
     adults,
-    submittedByName: submission.submittedByName || troop.leaderName,
+    // gspis-website sends the paper form's own "Submitted by"/"Noted by" names; the app never
+    // did, so it keeps falling back to the account holder.
+    submittedByName: submission.signedByName || submission.submittedByName || troop.leaderName,
+    submittedByDate: submission.signedByDate,
+    notedByName: submission.notedByName,
+    notedByDate: submission.notedByDate,
     fee,
     createdAt: now,
     updatedAt: now

@@ -30,7 +30,7 @@ function Row({ label, value }: { label: string; value?: string }) {
   )
 }
 
-// Config-driven across all 8 Troops & Membership categories (see config/membershipCategories.ts)
+// Config-driven across all Troops & Membership categories (see config/membershipCategories.ts)
 // — header fields and the roster block (age-level+guardian, position+group, girls+adults, or no
 // roster at all) come entirely from the active category's config instead of being hardcoded per
 // field, the way the original Troop-only version of this modal was.

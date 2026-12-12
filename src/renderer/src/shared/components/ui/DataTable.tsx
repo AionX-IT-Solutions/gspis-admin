@@ -27,6 +27,9 @@ export interface Column<T> {
   width?: string
   align?: 'left' | 'center' | 'right'
   sortable?: boolean
+  /** Skips the default 240px cell cap so the column grows to fit its content, e.g. an
+   *  actions column whose buttons would otherwise be clipped off the start side. */
+  fitContent?: boolean
 }
 
 interface DataTableProps<T extends { id?: string }> {
@@ -470,7 +473,7 @@ export function DataTable<T extends { id?: string }>({
                           textOverflow: 'ellipsis',
                           whiteSpace: 'nowrap',
                           width: resizedWidth,
-                          maxWidth: resizedWidth ?? 240,
+                          maxWidth: resizedWidth ?? (col.fitContent ? undefined : 240),
                           borderRight:
                             ci < visibleColumns.length - 1 ? '1px solid var(--c-divider)' : 'none',
                           fontSize: 13

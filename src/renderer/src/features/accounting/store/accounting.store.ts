@@ -17,6 +17,22 @@ interface AccountingState {
   deleteVendor: (id: string) => void
 }
 
+/** gspis-app keeps vendors in its own shape (contact name, tags, notes, no balance or status),
+ *  so one added there opens here with the Vendors table's own defaults instead of blanks. Its
+ *  own fields stay on the record, so saving here doesn't erase them. */
+function normalizeVendor(vendor: Vendor & { contactName?: string }): Vendor {
+  return {
+    ...vendor,
+    company: vendor.company ?? vendor.contactName,
+    email: vendor.email ?? '',
+    phone: vendor.phone ?? '',
+    category: vendor.category ?? '',
+    balance: vendor.balance ?? 0,
+    status: vendor.status ?? 'active',
+    avatarColor: vendor.avatarColor ?? '#8B5CF6'
+  }
+}
+
 export const useAccountingStore = create<AccountingState>()((set, get) => ({
   vendors: [],
   accounts: [],
@@ -29,7 +45,7 @@ export const useAccountingStore = create<AccountingState>()((set, get) => ({
         hydrateCollection<Vendor>('vendors'),
         hydrateCollection<Account>('accounts')
       ])
-      set({ vendors, accounts, hydrated: true })
+      set({ vendors: vendors.map(normalizeVendor), accounts, hydrated: true })
     } catch (err) {
       reportHydrateFailure('[accounting.store] Failed to hydrate', err)
     }

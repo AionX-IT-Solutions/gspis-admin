@@ -20,7 +20,6 @@ export function useTroopRegistrations() {
   const troops = useTroopsStore((s) => s.troops)
 
   const [search, setSearch] = useState('')
-  const [showTroopPicker, setShowTroopPicker] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<TroopRegistration | null>(null)
 
   const troopById = useMemo(() => new Map(troops.map((tr) => [tr.id, tr])), [troops])
@@ -39,13 +38,11 @@ export function useTroopRegistrations() {
     })
   }, [registrations, search, troopById])
 
-  function openTroopPicker() {
-    setShowTroopPicker(true)
-  }
-
-  function startRegistrationForTroop(troopId: string) {
-    setShowTroopPicker(false)
-    navigate(`/troop-registration/new?troopId=${troopId}`)
+  // No picker step anymore — there's no standalone Troops list to pick an existing Troop
+  // from. The form itself is where a Troop # gets typed/matched or created (see
+  // useTroopRegistrationForm.ts).
+  function startNewRegistration() {
+    navigate('/troop-registration/new')
   }
 
   function handleConfirmDelete() {
@@ -62,10 +59,7 @@ export function useTroopRegistrations() {
     setSearch,
     filteredRegistrations,
     troopById,
-    showTroopPicker,
-    setShowTroopPicker,
-    openTroopPicker,
-    startRegistrationForTroop,
+    startNewRegistration,
     deleteTarget,
     setDeleteTarget,
     handleConfirmDelete

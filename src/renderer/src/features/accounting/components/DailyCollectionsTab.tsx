@@ -9,6 +9,8 @@ import { ExportMenu } from '@/shared/components/ui/ExportMenu'
 import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModal'
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import { downloadFile } from '@/shared/lib/storageSync'
+import { Amount } from '@/shared/components/ui/Amount'
+import { amountColor } from '@/shared/lib/negativeAmount'
 import { formatCurrency, formatDate } from '@/shared/lib/utils'
 import { bankDisplayName } from '@/features/scrd/store/banks.store'
 import { useDailyCollectionsTab } from '../hooks/useDailyCollectionsTab'
@@ -27,9 +29,6 @@ const categoryCols: {
     | 'refundOfCa'
     | 'troopFee'
     | 'thinkingDay'
-    | 'oavfFee'
-    | 'honoraryFee'
-    | 'associateMemberFee'
   label: string
 }[] = [
   { key: 'nes', label: 'NES' },
@@ -37,15 +36,12 @@ const categoryCols: {
   { key: 'dcFee', label: 'DC Fee' },
   { key: 'tgFee', label: 'TG Fee' },
   { key: 'csf', label: 'CSF' },
-  { key: 'iccg', label: 'ICCG' },
+  { key: 'iccg', label: 'CGS' },
   { key: 'memReg', label: 'Mem. Reg.' },
   { key: 'rentals', label: 'Rentals' },
   { key: 'refundOfCa', label: 'Refund of CA' },
   { key: 'troopFee', label: 'Troop Fee' },
-  { key: 'thinkingDay', label: 'Thinking Day' },
-  { key: 'oavfFee', label: 'OAVF Fee' },
-  { key: 'honoraryFee', label: 'Honorary Fee' },
-  { key: 'associateMemberFee', label: 'Assoc. Member Fee' }
+  { key: 'thinkingDay', label: 'Thinking Day' }
 ]
 
 const th: CSSProperties = {
@@ -78,6 +74,9 @@ export function DailyCollectionsTab() {
     isRange,
     beginningBalance,
     setBeginningBalance,
+    recomputedBeginningBalance,
+    beginningBalanceStale,
+    applyRecomputedBeginningBalance,
     autoReceiptRows,
     manualReceipts,
     addManualReceipt,
@@ -186,6 +185,46 @@ export function DailyCollectionsTab() {
           />
         </div>
 
+        {/* Flags when this day's saved Beginning Balance no longer matches a fresh recompute —
+            happens when a transaction dated before this day gets entered into the system after
+            this report was already saved, since nothing retroactively updates an already-saved
+            day's own stored value. */}
+        {beginningBalanceStale && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: 10,
+              marginTop: -12,
+              marginBottom: 18
+            }}
+          >
+            <span style={{ fontSize: 11.5, color: '#ef4444' }}>
+              {t('reports.dailyCollections.beginningBalanceStale', {
+                amount: formatCurrency(recomputedBeginningBalance ?? 0)
+              })}
+            </span>
+            {canManage && (
+              <button
+                onClick={applyRecomputedBeginningBalance}
+                style={{
+                  background: 'none',
+                  border: '1px solid #ef4444',
+                  borderRadius: 6,
+                  color: '#ef4444',
+                  fontSize: 11.5,
+                  fontWeight: 600,
+                  padding: '2px 8px',
+                  cursor: 'pointer'
+                }}
+              >
+                {t('reports.dailyCollections.useRecomputed')}
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Cash Receipts */}
         <p
           style={{
@@ -278,10 +317,7 @@ export function DailyCollectionsTab() {
                         l.rentals +
                         l.refundOfCa +
                         l.troopFee +
-                        l.thinkingDay +
-                        l.oavfFee +
-                        l.honoraryFee +
-                        l.associateMemberFee
+                        l.thinkingDay
                     )}
                   </td>
                   <td style={td}>
@@ -351,7 +387,9 @@ export function DailyCollectionsTab() {
             <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
               {t('reports.dailyCollections.totalCashOnHand')}
             </span>
-            <span style={{ fontSize: 14, fontWeight: 700 }}>{formatCurrency(totalCashOnHand)}</span>
+            <span style={{ fontSize: 14, fontWeight: 700 }}>
+              <Amount value={totalCashOnHand} />
+            </span>
           </div>
         </div>
 
@@ -536,7 +574,7 @@ export function DailyCollectionsTab() {
               style={{
                 fontSize: 14,
                 fontWeight: 700,
-                color: balanceUndeposited >= 0 ? '#10b981' : '#ef4444'
+                color: amountColor(balanceUndeposited, '#10b981')
               }}
             >
               {formatCurrency(balanceUndeposited)}

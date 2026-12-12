@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { ModeOfPayment } from '@/features/vouchers/types/vouchers.types'
 import type { ReceiptBreakdownLine, ReceiptKind } from '@/shared/types/receipt.types'
 import { MEMBERSHIP_FEE_CATEGORIES } from '@/shared/lib/receiptCategories'
+import { generateReceiptNumber } from '@/shared/lib/receiptNumber'
 
 export interface ReceiptFieldsSeed {
   address?: string
@@ -25,7 +26,9 @@ export function useReceiptFields(
   const [receiptType, setReceiptType] = useState<ReceiptKind>(
     initialReceiptType ?? 'service_invoice'
   )
-  const [receiptNumber, setReceiptNumber] = useState('')
+  const [receiptNumber, setReceiptNumber] = useState(() =>
+    generateReceiptNumber(initialReceiptType ?? 'service_invoice')
+  )
   const [tin, setTin] = useState('')
   const [address, setAddress] = useState(seed.address ?? '')
   const [businessStyle, setBusinessStyle] = useState(seed.businessStyle ?? '')
@@ -41,7 +44,7 @@ export function useReceiptFields(
 
   useEffect(() => {
     setReceiptType(initialReceiptType ?? 'service_invoice')
-    setReceiptNumber('')
+    setReceiptNumber(generateReceiptNumber(initialReceiptType ?? 'service_invoice'))
     setTin('')
     setAddress(seed.address ?? '')
     setBusinessStyle(seed.businessStyle ?? '')
@@ -103,7 +106,6 @@ export function useReceiptFields(
     receiptType,
     setReceiptType,
     receiptNumber,
-    setReceiptNumber,
     tin,
     setTin,
     address,

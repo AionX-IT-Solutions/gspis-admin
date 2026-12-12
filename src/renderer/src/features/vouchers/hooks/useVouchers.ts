@@ -5,6 +5,7 @@ import { useToast } from '@/app/hooks/useToast'
 import { usePermissions } from '@/app/hooks/usePermissions'
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { usePrinterDeviceName } from '@/shared/hooks/usePrinterDeviceName'
+import { printFailureKey, usePrintJob } from '@/shared/hooks/usePrintJob'
 import { printReceipt } from '@/shared/lib/receiptPrint'
 import { RECEIPT_KIND_LABELS, type ReceiptRecord } from '@/shared/types/receipt.types'
 import { useVouchersStore } from '../store/vouchers.store'
@@ -18,6 +19,14 @@ import {
   exportJournalVoucherDocx,
   buildJournalVoucherPdfDoc
 } from '../lib/voucherExcelExport'
+import { isPettyCashVoucher } from '../lib/expenseVouchers'
+import { useExpenseSummaryStore } from '@/features/expenseSummary/store/expenseSummary.store'
+import {
+  buildExpenseSummaryPdfDoc,
+  exportExpenseSummaryDocx,
+  exportExpenseSummaryExcel,
+  exportExpenseSummaryPdf
+} from '@/features/expenseSummary/lib/expenseSummaryExport'
 import type { Voucher, VoucherStatus } from '../types/vouchers.types'
 
 export function useVouchers() {
@@ -27,10 +36,12 @@ export function useVouchers() {
   const { hasPermission } = usePermissions()
   const canManage = hasPermission('manage:vouchers')
   const printerDeviceName = usePrinterDeviceName()
+  const { printingId, runPrint } = usePrintJob()
   const vouchers = useVouchersStore((s) => s.vouchers)
   const decideVoucher = useVouchersStore((s) => s.decideVoucher)
   const deleteVoucher = useVouchersStore((s) => s.deleteVoucher)
   const updateVoucher = useVouchersStore((s) => s.updateVoucher)
+  const summaries = useExpenseSummaryStore((s) => s.summaries)
 
   const [showDialog, setShowDialog] = useState(false)
   const [editTarget, setEditTarget] = useState<Voucher | null>(null)
@@ -95,34 +106,46 @@ export function useVouchers() {
     setAdvanceTarget(null)
   }
 
+  // A Petty Cash voucher's document is its Petty Cash Fund Expenses sheet — the Council's own
+  // paper for it — not the Disbursement Voucher form, so View/Export print that instead, from
+  // the particulars rows saved with it (the expenseSummaries record sharing its id).
+  function pettyCashItemsOf(v: Voucher) {
+    return summaries.find((s) => s.voucherId === v.id)?.items ?? []
+  }
+
   async function handleView(v: Voucher) {
     setPreviewVoucher(v)
-    const doc =
-      v.voucherType === 'check_voucher'
+    const doc = isPettyCashVoucher(v)
+      ? await buildExpenseSummaryPdfDoc(v, pettyCashItemsOf(v))
+      : v.voucherType === 'check_voucher'
         ? await buildDisbursementVoucherPdfDoc(v)
         : await buildJournalVoucherPdfDoc(v, relatedVoucherNumberOf(v))
     preview.openPreview(doc)
   }
 
   function handleExportExcel(v: Voucher) {
-    if (v.voucherType === 'check_voucher') exportDisbursementVoucher(v)
+    if (isPettyCashVoucher(v)) exportExpenseSummaryExcel(v, pettyCashItemsOf(v))
+    else if (v.voucherType === 'check_voucher') exportDisbursementVoucher(v)
     else exportJournalVoucher(v, relatedVoucherNumberOf(v))
     toast.success(t('vouchers.toast.excelGenerated'))
   }
 
   function handleExportPdf(v: Voucher) {
-    if (v.voucherType === 'check_voucher') exportDisbursementVoucherPdf(v)
+    if (isPettyCashVoucher(v)) exportExpenseSummaryPdf(v, pettyCashItemsOf(v))
+    else if (v.voucherType === 'check_voucher') exportDisbursementVoucherPdf(v)
     else exportJournalVoucherPdf(v, relatedVoucherNumberOf(v))
     toast.success(t('vouchers.toast.pdfGenerated'))
   }
 
   function handleExportWord(v: Voucher) {
-    if (v.voucherType === 'check_voucher') exportDisbursementVoucherDocx(v)
+    if (isPettyCashVoucher(v)) exportExpenseSummaryDocx(v, pettyCashItemsOf(v))
+    else if (v.voucherType === 'check_voucher') exportDisbursementVoucherDocx(v)
     else exportJournalVoucherDocx(v, relatedVoucherNumberOf(v))
     toast.success(t('vouchers.toast.wordGenerated'))
   }
 
-  // Prints a Service Invoice from any approved voucher's own recorded lines — a
+  // Prints a Service Invoice from any pending or approved voucher's own recorded lines
+  // (pending too, so the paper can go around for signatures before approval) — a
   // receipt-direction Journal Voucher (orNumber set, see NewVoucherModal) already carries
   // everything a Service Invoice needs (Dr Cash on Hand / Cr income category lines, the
   // physical receipt number), so those are used as-is. Any other voucher (a Check Voucher's
@@ -151,8 +174,8 @@ export function useVouchers() {
       lines,
       cashierName: v.approvedBy ?? v.createdBy
     }
-    const result = await printReceipt(receipt, printerDeviceName)
-    if (!result.ok) toast.error(t('receipts.toast.printFailed'))
+    const result = await runPrint(v.id, () => printReceipt(receipt, printerDeviceName))
+    if (!result.ok) toast.error(t(printFailureKey(result, 'receipts.toast.printFailed')))
     // Remembers which booklet this voucher's receipt came from so SCRD's Cash Receipts
     // Journal can show it later — only needed the first time (a reprint already has both).
     if (!v.orNumber || !v.receiptType) {
@@ -186,6 +209,7 @@ export function useVouchers() {
     handleExportWord,
     handleView,
     handlePrintReceipt,
+    printingId,
     preview,
     previewVoucher
   }

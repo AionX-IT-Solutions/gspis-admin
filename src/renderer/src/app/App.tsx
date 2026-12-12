@@ -113,17 +113,42 @@ const TrefoilGuildRegistrationForm = lazy(() =>
     default: m.TrefoilGuildRegistrationForm
   }))
 )
+const CouncilBoardRegistrations = lazy(() =>
+  import('@/features/councilBoardRegistration/pages/CouncilBoardRegistrations').then((m) => ({
+    default: m.CouncilBoardRegistrations
+  }))
+)
+const CouncilBoardRegistrationForm = lazy(() =>
+  import('@/features/councilBoardRegistration/pages/CouncilBoardRegistrationForm').then((m) => ({
+    default: m.CouncilBoardRegistrationForm
+  }))
+)
 const OavfRegistrations = lazy(() =>
   import('@/features/oavf/pages/OavfRegistrations').then((m) => ({ default: m.OavfRegistrations }))
+)
+const OavfRegistrationForm = lazy(() =>
+  import('@/features/oavf/pages/OavfRegistrationForm').then((m) => ({
+    default: m.OavfRegistrationForm
+  }))
 )
 const HonoraryMembers = lazy(() =>
   import('@/features/honoraryMember/pages/HonoraryMembers').then((m) => ({
     default: m.HonoraryMembers
   }))
 )
+const HonoraryMemberRegistrationForm = lazy(() =>
+  import('@/features/honoraryMember/pages/HonoraryMemberRegistrationForm').then((m) => ({
+    default: m.HonoraryMemberRegistrationForm
+  }))
+)
 const AssociateMembers = lazy(() =>
   import('@/features/associateMember/pages/AssociateMembers').then((m) => ({
     default: m.AssociateMembers
+  }))
+)
+const AssociateMemberRegistrationForm = lazy(() =>
+  import('@/features/associateMember/pages/AssociateMemberRegistrationForm').then((m) => ({
+    default: m.AssociateMemberRegistrationForm
   }))
 )
 const IccgRegistrations = lazy(() =>
@@ -135,6 +160,9 @@ const IccgRegistrationForm = lazy(() =>
   import('@/features/iccgRegistration/pages/IccgRegistrationForm').then((m) => ({
     default: m.IccgRegistrationForm
   }))
+)
+const Payments = lazy(() =>
+  import('@/features/payments/pages/Payments').then((m) => ({ default: m.Payments }))
 )
 const MembershipStatusReport = lazy(() =>
   import('@/features/membershipStatusReport/pages/MembershipStatusReport').then((m) => ({
@@ -195,6 +223,11 @@ const Goals = lazy(() => import('@/features/goals/pages/Goals').then((m) => ({ d
 const ProgramReports = lazy(() =>
   import('@/features/programReports/pages/ProgramReports').then((m) => ({
     default: m.ProgramReports
+  }))
+)
+const BadgeworkReports = lazy(() =>
+  import('@/features/programReports/pages/BadgeworkReports').then((m) => ({
+    default: m.BadgeworkReports
   }))
 )
 const TrainingReports = lazy(() =>
@@ -412,10 +445,34 @@ function AuthenticatedShell() {
                   }
                 />
                 <Route
+                  path="/council-board-registrations"
+                  element={
+                    <RequirePermission permission={MODULE_PERMISSIONS.councilBoardRegistration}>
+                      <CouncilBoardRegistrations />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="/council-board-registration/:id"
+                  element={
+                    <RequirePermission permission={MODULE_PERMISSIONS.councilBoardRegistration}>
+                      <CouncilBoardRegistrationForm />
+                    </RequirePermission>
+                  }
+                />
+                <Route
                   path="/oavf"
                   element={
                     <RequirePermission permission={MODULE_PERMISSIONS.oavf}>
                       <OavfRegistrations />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="/oavf-registration/:id"
+                  element={
+                    <RequirePermission permission={MODULE_PERMISSIONS.oavf}>
+                      <OavfRegistrationForm />
                     </RequirePermission>
                   }
                 />
@@ -428,10 +485,26 @@ function AuthenticatedShell() {
                   }
                 />
                 <Route
+                  path="/honorary-member-registration/:id"
+                  element={
+                    <RequirePermission permission={MODULE_PERMISSIONS.honoraryMember}>
+                      <HonoraryMemberRegistrationForm />
+                    </RequirePermission>
+                  }
+                />
+                <Route
                   path="/associate-members"
                   element={
                     <RequirePermission permission={MODULE_PERMISSIONS.associateMember}>
                       <AssociateMembers />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="/associate-member-registration/:id"
+                  element={
+                    <RequirePermission permission={MODULE_PERMISSIONS.associateMember}>
+                      <AssociateMemberRegistrationForm />
                     </RequirePermission>
                   }
                 />
@@ -448,6 +521,14 @@ function AuthenticatedShell() {
                   element={
                     <RequirePermission permission={MODULE_PERMISSIONS.iccgRegistration}>
                       <IccgRegistrationForm />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="/payments"
+                  element={
+                    <RequirePermission permission={MODULE_PERMISSIONS.troops}>
+                      <Payments />
                     </RequirePermission>
                   }
                 />
@@ -616,6 +697,14 @@ function AuthenticatedShell() {
                   element={
                     <RequirePermission permission={MODULE_PERMISSIONS.programReports}>
                       <ProgramReports />
+                    </RequirePermission>
+                  }
+                />
+                <Route
+                  path="/badgework-reports"
+                  element={
+                    <RequirePermission permission={MODULE_PERMISSIONS.programReports}>
+                      <BadgeworkReports />
                     </RequirePermission>
                   }
                 />

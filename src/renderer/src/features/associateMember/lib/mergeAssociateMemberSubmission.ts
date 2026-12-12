@@ -36,7 +36,7 @@ function asSex(value: string | undefined): AssociateMemberSex | '' {
  * fields left at 0 (Record Payment already supplies the standard ₱50/₱20 rate). `amfNumber`/
  * `series` (the physical AMF booklet's own control number) is never in the submission — it's
  * staff-assigned on paper, so it's left blank here for staff to fill in once, same as the
- * manual "New Registration" form already starts blank (useAssociateMemberRegistrationFormModal.ts).
+ * manual "New Registration" page already starts blank (useAssociateMemberRegistrationForm.ts).
  */
 export function mergeAssociateMemberSubmission(submission: LeaderAssociateMemberSubmission): void {
   if (!submission.firstName.trim() || !submission.lastName.trim()) {

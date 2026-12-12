@@ -20,9 +20,11 @@ import {
 import { TableToolbar } from '@/shared/components/ui/TableToolbar'
 import { StyledSwitch } from '@/features/settings/components/primitives'
 import { currencyColumn, actionsColumn } from '@/shared/lib/columnHelpers'
+import { NEGATIVE_AMOUNT_COLOR } from '@/shared/lib/negativeAmount'
 import { formatCurrency, formatDate } from '@/shared/lib/utils'
 import { usePOS } from '../hooks/usePOS'
-import type { PaymentMethod, Sale } from '../types/pos.types'
+import { memberDiscountLabel } from '../lib/memberDiscount'
+import { itemsBought, saleSkus, type PaymentMethod, type Sale } from '../types/pos.types'
 
 const pageVariants = {
   initial: { opacity: 0, y: 16 },
@@ -52,6 +54,8 @@ export function POS() {
     setSelectedMember,
     manualMemberName,
     setManualMemberName,
+    customerAddress,
+    setCustomerAddress,
     filteredMembers,
     paymentMethod,
     setPaymentMethod,
@@ -74,6 +78,7 @@ export function POS() {
     closeDeleteConfirm,
     handleConfirmDeleteSale,
     handlePrintReceipt,
+    printingSaleId,
     handleExportSalesReport,
     handleViewSalesReport,
     salesReportPreview
@@ -104,10 +109,20 @@ export function POS() {
     },
     { key: 'cashierName', header: t('pos.history.table.cashier') },
     {
+      key: 'sku',
+      header: t('pos.history.table.sku'),
+      sortable: false,
+      render: (r) => (
+        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12 }}>
+          {saleSkus(r).join(', ')}
+        </span>
+      )
+    },
+    {
       key: 'items',
       header: t('pos.history.table.items'),
       sortable: false,
-      render: (r) => t('pos.history.itemsCount', { count: r.items.length })
+      render: (r) => t('pos.history.itemsCount', { count: itemsBought(r) })
     },
     {
       key: 'paymentMethod',
@@ -139,11 +154,13 @@ export function POS() {
             size="sm"
             variant="ghost"
             leftIcon={<Printer size={12} />}
+            loading={printingSaleId === r.id}
+            disabled={printingSaleId !== null}
             onClick={() => handlePrintReceipt(r)}
           >
             {t('pos.history.printButton')}
           </Button>
-          {!r.voided && (
+          {!r.voided && !r.fromMobile && (
             <Button
               size="sm"
               variant="ghost"
@@ -153,15 +170,17 @@ export function POS() {
               {t('pos.history.voidButton')}
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            title={t('pos.history.deleteButton')}
-            onClick={() => openDeleteConfirm(r)}
-            style={{ color: '#f87171' }}
-          >
-            <Trash2 size={12} />
-          </Button>
+          {!r.fromMobile && (
+            <Button
+              size="sm"
+              variant="ghost"
+              title={t('pos.history.deleteButton')}
+              onClick={() => openDeleteConfirm(r)}
+              style={{ color: '#f87171' }}
+            >
+              <Trash2 size={12} />
+            </Button>
+          )}
         </div>
       ),
       t('pos.history.table.actions')
@@ -381,7 +400,7 @@ export function POS() {
                       <div>
                         <div style={{ fontWeight: 600 }}>{member.name}</div>
                         <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                          -{member.discountRate * 100}%
+                          -{memberDiscountLabel(member)}
                         </div>
                       </div>
                       <button
@@ -445,7 +464,7 @@ export function POS() {
                             >
                               <div style={{ fontWeight: 600 }}>{m.name}</div>
                               <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-                                -{m.discountRate * 100}%
+                                -{memberDiscountLabel(m)}
                               </div>
                             </div>
                           ))}
@@ -454,6 +473,12 @@ export function POS() {
                     </>
                   )}
                 </div>
+                <FieldInput
+                  value={customerAddress}
+                  onChange={(e) => setCustomerAddress(e.target.value)}
+                  placeholder={t('pos.cart.addressPlaceholder')}
+                  autoComplete="off"
+                />
                 <FieldSelect
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
@@ -495,7 +520,9 @@ export function POS() {
                   {discount > 0 && (
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span style={{ color: 'var(--text-muted)' }}>{t('pos.cart.discount')}</span>
-                      <span>-{formatCurrency(discount)}</span>
+                      <span style={{ color: NEGATIVE_AMOUNT_COLOR }}>
+                        -{formatCurrency(discount)}
+                      </span>
                     </div>
                   )}
                   <div
@@ -591,6 +618,8 @@ export function POS() {
               variant="primary"
               size="sm"
               leftIcon={<Printer size={13} />}
+              loading={printingSaleId === lastSale?.id}
+              disabled={printingSaleId !== null}
               onClick={() => lastSale && handlePrintReceipt(lastSale)}
             >
               {t('pos.modal.printReceipt')}

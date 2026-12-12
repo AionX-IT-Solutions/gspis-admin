@@ -17,7 +17,7 @@ function norm(value: string | undefined): string {
  * profile list, reused (a new Registration is filed under the same profile) or created.
  *
  * Unlike Troop/BC/DC/TG, the fee fields are deliberately left at 0 here, exactly matching what
- * the manual "New Registration" form already does (see useOavfRegistrationFormModal.ts) — this
+ * the manual "New Registration" page already does (see useOavfRegistrationForm.ts) — this
  * module only ever sets membershipFeeTotal/membershipFeeCouncilShare from "Record Payment"
  * (useRecordOavfPaymentModal.ts), which itself already defaults to the standard ₱100/₱25 rate
  * whenever the registration's own figure is unset. So the "auto-computed from standard rate"

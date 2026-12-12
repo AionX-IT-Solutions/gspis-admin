@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next'
 import { Modal } from '@/shared/components/ui/Modal'
 import { Button } from '@/shared/components/ui/Button'
 import { FormField, FieldInput, FieldSelect, FieldTextArea } from '@/shared/components/ui/FormField'
-import { useCategoriesStore } from '../store/categories.store'
 import { PRODUCT_UNITS } from '../lib/productUnits'
 import type { Product } from '../types/pos.types'
 
@@ -12,7 +11,6 @@ export interface ProductFormState {
   sku: string
   name: string
   description: string
-  categoryId: string
   unit: string
   costPrice: number
   sellingPrice: number
@@ -26,7 +24,6 @@ export function emptyProductForm(): ProductFormState {
     sku: '',
     name: '',
     description: '',
-    categoryId: '',
     unit: 'pcs',
     costPrice: 0,
     sellingPrice: 0,
@@ -64,7 +61,6 @@ export function ProductFormModal({
 }: ProductFormModalProps) {
   const { t } = useTranslation()
   const imageInputRef = useRef<HTMLInputElement>(null)
-  const categories = useCategoriesStore((s) => s.categories)
 
   return (
     <Modal
@@ -135,19 +131,11 @@ export function ProductFormModal({
             />
           </div>
         </FormField>
-        <FormField label={t('products.form.skuBarcode')} required>
+        <FormField label={t('products.form.skuBarcode')} required className="col-span-2">
           <FieldInput
             value={form.sku}
             onChange={(e) => setForm((f) => ({ ...f, sku: e.target.value }))}
             placeholder="GS-ITEM-001"
-          />
-        </FormField>
-        <FormField label={t('products.form.category')}>
-          <FieldSelect
-            value={form.categoryId}
-            onChange={(e) => setForm((f) => ({ ...f, categoryId: e.target.value }))}
-            placeholder={t('products.form.selectCategory')}
-            options={categories.map((c) => ({ value: c.id, label: c.name }))}
           />
         </FormField>
         <FormField label={t('products.form.productName')} required className="col-span-2">

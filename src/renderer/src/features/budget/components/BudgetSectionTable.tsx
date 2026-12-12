@@ -2,8 +2,14 @@ import type { CSSProperties } from 'react'
 import { Pencil, Trash2, Zap } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Tooltip } from '@/shared/components/ui/Tooltip'
+import { amountColor } from '@/shared/lib/negativeAmount'
 import { formatCurrency } from '@/shared/lib/utils'
-import { actualToDate, groupTotalLabel, type BudgetGroupSummary } from '../lib/budgetCalculations'
+import {
+  actualToDate,
+  budgetVariance,
+  groupTotalLabel,
+  type BudgetGroupSummary
+} from '../lib/budgetCalculations'
 import { PAYROLL_FIELD_OPTIONS, type AutoActualSourceKey } from '../lib/budgetAutoActuals'
 import type { BudgetCategory, BudgetSection } from '../types/budget.types'
 import type {
@@ -49,10 +55,20 @@ const amountStyle: CSSProperties = {
   fontVariantNumeric: 'tabular-nums'
 }
 
-function varianceColor(variance: number, section: BudgetSection): string {
-  const favorable = section === 'income' ? variance >= 0 : variance <= 0
+/** Non-negative variance is favorable (green); negative amounts use the shared red. */
+function varianceColor(variance: number): string {
   if (variance === 0) return 'var(--text-muted)'
-  return favorable ? '#34d399' : '#f87171'
+  if (variance > 0) return '#34d399'
+  return amountColor(variance) ?? 'var(--text-primary)'
+}
+
+/** An amount cell: red when the amount is negative. */
+function amountCellStyle(value: number, bold = false): CSSProperties {
+  return {
+    ...amountStyle,
+    ...(bold ? { fontWeight: 700 } : null),
+    color: amountColor(value, 'var(--text-primary)')
+  }
 }
 
 /** One source kind's own piece of a rule's description (e.g. "Rentals: hall") — a rule can
@@ -138,7 +154,7 @@ export function BudgetSectionTable({
               {sg.subGroup && <p style={subGroupHeadingStyle}>{sg.subGroup}</p>}
               {sg.items.map((item) => {
                 const actual = actualToDate(item)
-                const variance = actual - item.budgetedAmount
+                const variance = budgetVariance(section, item.budgetedAmount, actual)
                 const sourceKey = autoActualSourceByCategory?.get(item.id)
                 const sourceMapping = sourceKey ? getSourceMapping?.(item.name) : undefined
                 const sourceTooltip = sourceMapping
@@ -173,9 +189,11 @@ export function BudgetSectionTable({
                         </Tooltip>
                       )}
                     </span>
-                    <span style={amountStyle}>{formatCurrency(item.budgetedAmount)}</span>
-                    <span style={amountStyle}>{formatCurrency(actual)}</span>
-                    <span style={{ ...amountStyle, color: varianceColor(variance, section) }}>
+                    <span style={amountCellStyle(item.budgetedAmount)}>
+                      {formatCurrency(item.budgetedAmount)}
+                    </span>
+                    <span style={amountCellStyle(actual)}>{formatCurrency(actual)}</span>
+                    <span style={{ ...amountStyle, color: varianceColor(variance) }}>
                       {formatCurrency(variance)}
                     </span>
                     {canManage ? (
@@ -252,20 +270,20 @@ export function BudgetSectionTable({
                 <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
                   {t('budget.table.subtotal')}
                 </span>
-                <span style={{ ...amountStyle, fontWeight: 700 }}>
+                <span style={amountCellStyle(sg.totalBudgeted, true)}>
                   {formatCurrency(sg.totalBudgeted)}
                 </span>
-                <span style={{ ...amountStyle, fontWeight: 700 }}>
+                <span style={amountCellStyle(sg.totalActual, true)}>
                   {formatCurrency(sg.totalActual)}
                 </span>
                 <span
                   style={{
                     ...amountStyle,
                     fontWeight: 700,
-                    color: varianceColor(sg.totalActual - sg.totalBudgeted, section)
+                    color: varianceColor(budgetVariance(section, sg.totalBudgeted, sg.totalActual))
                   }}
                 >
-                  {formatCurrency(sg.totalActual - sg.totalBudgeted)}
+                  {formatCurrency(budgetVariance(section, sg.totalBudgeted, sg.totalActual))}
                 </span>
                 <span />
               </div>
@@ -286,20 +304,22 @@ export function BudgetSectionTable({
               {groupTotalLabel(section, group.group) ??
                 t('budget.table.groupTotal', { group: group.group })}
             </span>
-            <span style={{ ...amountStyle, fontWeight: 700 }}>
+            <span style={amountCellStyle(group.totalBudgeted, true)}>
               {formatCurrency(group.totalBudgeted)}
             </span>
-            <span style={{ ...amountStyle, fontWeight: 700 }}>
+            <span style={amountCellStyle(group.totalActual, true)}>
               {formatCurrency(group.totalActual)}
             </span>
             <span
               style={{
                 ...amountStyle,
                 fontWeight: 700,
-                color: varianceColor(group.totalActual - group.totalBudgeted, section)
+                color: varianceColor(
+                  budgetVariance(section, group.totalBudgeted, group.totalActual)
+                )
               }}
             >
-              {formatCurrency(group.totalActual - group.totalBudgeted)}
+              {formatCurrency(budgetVariance(section, group.totalBudgeted, group.totalActual))}
             </span>
             <span />
           </div>

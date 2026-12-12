@@ -4,7 +4,6 @@ import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModa
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { useToast } from '@/app/hooks/useToast'
 import {
-  exportTrefoilGuildRegistrationExcel,
   exportTrefoilGuildRegistrationPdf,
   exportTrefoilGuildRegistrationDocx,
   buildTrefoilGuildRegistrationPdfDoc,
@@ -29,10 +28,6 @@ export function TrefoilGuildRegistrationExportMenu({
         onView={async () => {
           preview.openPreview(await buildTrefoilGuildRegistrationPdfDoc(registration))
         }}
-        onExportExcel={() => {
-          exportTrefoilGuildRegistrationExcel(registration)
-          toast.success(t('trefoilGuildRegistration.toast.exportedExcel'))
-        }}
         onExportPdf={() => {
           exportTrefoilGuildRegistrationPdf(registration)
           toast.success(t('trefoilGuildRegistration.toast.exportedPdf'))
@@ -47,10 +42,6 @@ export function TrefoilGuildRegistrationExportMenu({
         onClose={preview.closePreview}
         url={preview.url}
         title={t('trefoilGuildRegistration.title')}
-        onDownloadExcel={() => {
-          exportTrefoilGuildRegistrationExcel(registration)
-          toast.success(t('trefoilGuildRegistration.toast.exportedExcel'))
-        }}
         onDownloadPdf={() => {
           exportTrefoilGuildRegistrationPdf(registration)
           toast.success(t('trefoilGuildRegistration.toast.exportedPdf'))

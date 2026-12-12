@@ -22,6 +22,10 @@ interface UpdateStaffUserDirectInput {
   customRoleId?: string | null
 }
 
+interface DeleteStaffUserInput {
+  uid: string
+}
+
 // Account creation and role changes need the Admin SDK (custom claims can only be set
 // server-side), so they run as Cloud Functions the signed-in admin calls directly —
 // no local service account key, no terminal command, works on every machine.
@@ -33,6 +37,10 @@ const updateStaffUserCallable = httpsCallable<
   UpdateStaffUserDirectInput,
   { ok: true; uid: string }
 >(functions, 'updateStaffUser')
+const deleteStaffUserCallable = httpsCallable<DeleteStaffUserInput, { ok: true; uid: string }>(
+  functions,
+  'deleteStaffUser'
+)
 
 function toResult(err: unknown, fallback: string): StaffAdminResult {
   if (err instanceof FunctionsError) return { ok: false, error: err.message }
@@ -58,6 +66,17 @@ export async function updateStaffUserDirect(
     return data
   } catch (err) {
     return toResult(err, 'Failed to update user account.')
+  }
+}
+
+/** Hard-deletes a staff/leader account (Firebase Auth + its Firestore doc) — needs the
+ *  Admin SDK same as create/update above, so it's a Cloud Function too. */
+export async function deleteStaffUserDirect(uid: string): Promise<StaffAdminResult> {
+  try {
+    const { data } = await deleteStaffUserCallable({ uid })
+    return data
+  } catch (err) {
+    return toResult(err, 'Failed to delete user account.')
   }
 }
 

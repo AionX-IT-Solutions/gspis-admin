@@ -36,20 +36,7 @@ const PEOPLE_COLUMNS: (keyof DistrictRow['people'])[] = [
   'hm',
   'cw'
 ]
-const SUB_HEADERS_UNITS = [
-  'TW',
-  'ST',
-  'JR',
-  'SR',
-  'CDT',
-  'BC',
-  'DC',
-  'AM',
-  'HM',
-  'TG',
-  'CW',
-  'ICCG'
-]
+const SUB_HEADERS_UNITS = ['TW', 'ST', 'JR', 'SR', 'CDT', 'BC', 'DC', 'AM', 'HM', 'TG', 'CW', 'CGS']
 const SUB_HEADERS_PEOPLE = [
   'TW',
   'ST',
@@ -57,7 +44,7 @@ const SUB_HEADERS_PEOPLE = [
   'SR',
   'CDT',
   'TG',
-  'ICCG',
+  'CGS',
   'BC',
   'TL',
   'DC',

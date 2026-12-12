@@ -5,7 +5,7 @@ import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { useVouchersStore } from '@/features/vouchers/store/vouchers.store'
 import {
   getExpenseVouchers,
-  voucherCategory,
+  expenseVoucherDebitLines,
   hasCashAdvance,
   cashAdvanceReimbursement
 } from '@/features/vouchers/lib/expenseVouchers'
@@ -77,14 +77,17 @@ export function useIncomeStatementTab(periodLabel: string) {
       r.manualReceipts.forEach((line) => {
         addIncome('BC Fee', line.bcFee)
         addIncome('CSF', line.csf)
-        addIncome('ICCG', line.iccg)
+        addIncome('CGS', line.iccg)
       })
     )
 
     const expenseByCategory = new Map<string, number>()
+    // A Petty Cash replenishment splits across its summary's categories (see
+    // expenseVoucherDebitLines); any other voucher stays under its first GL account.
     expenses.forEach((e) => {
-      const category = voucherCategory(e)
-      expenseByCategory.set(category, (expenseByCategory.get(category) ?? 0) + e.amount)
+      for (const { account, amount } of expenseVoucherDebitLines(e)) {
+        expenseByCategory.set(account, (expenseByCategory.get(account) ?? 0) + amount)
+      }
     })
     cashAdvanceReimbursementRows.forEach(({ amount }) => {
       expenseByCategory.set(

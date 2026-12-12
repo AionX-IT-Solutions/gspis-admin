@@ -19,7 +19,11 @@ import { RefreshButton } from '@/shared/components/ui/RefreshButton'
 import { formatCurrency, formatDate } from '@/shared/lib/utils'
 import { ExpenseSummaryModal } from '@/features/expenseSummary/components/ExpenseSummaryModal'
 import { useExpenseSummaryModal } from '@/features/expenseSummary/hooks/useExpenseSummaryModal'
-import { hasCashAdvance, cashAdvanceReimbursement } from '../lib/expenseVouchers'
+import {
+  hasCashAdvance,
+  cashAdvanceReimbursement,
+  isPettyCashVoucher
+} from '../lib/expenseVouchers'
 import type { Voucher, VoucherStatus, VoucherType } from '../types/vouchers.types'
 import { NewVoucherModal } from '../components/NewVoucherModal'
 import { useVouchers } from '../hooks/useVouchers'
@@ -71,6 +75,7 @@ export function Vouchers() {
     handleExportWord,
     handleView,
     handlePrintReceipt,
+    printingId,
     preview,
     previewVoucher
   } = useVouchers()
@@ -82,7 +87,10 @@ export function Vouchers() {
     {
       key: 'voucherType',
       header: t('vouchers.table.type'),
-      render: (r) => t(`vouchers.type.${TYPE_KEY[r.voucherType]}`)
+      render: (r) =>
+        isPettyCashVoucher(r)
+          ? t('vouchers.type.pettyCash')
+          : t(`vouchers.type.${TYPE_KEY[r.voucherType]}`)
     },
     { key: 'payee', header: t('vouchers.table.payee') },
     { key: 'particulars', header: t('vouchers.table.particulars') },
@@ -140,6 +148,7 @@ export function Vouchers() {
       header: t('common.actions'),
       sortable: false,
       align: 'right',
+      fitContent: true,
       render: (r) => (
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
           <ExportMenu
@@ -155,20 +164,25 @@ export function Vouchers() {
               size="sm"
               variant="ghost"
               onClick={() => expenseSummary.open(r)}
-              title={t('vouchers.table.expenseSummaryTooltip')}
+              title={
+                isPettyCashVoucher(r)
+                  ? t('vouchers.table.pettyCashSummaryTooltip')
+                  : t('vouchers.table.expenseSummaryTooltip')
+              }
             >
               <Receipt size={13} />
             </Button>
           )}
-          {r.status === 'approved' && (
+          {r.status !== 'cancelled' && (
             <Button
               size="sm"
               variant="ghost"
+              leftIcon={<Printer size={13} />}
+              loading={printingId === r.id}
+              disabled={printingId !== null}
               onClick={() => handlePrintReceipt(r)}
               title={r.orNumber ? t('receipts.reprintButton') : t('receipts.printButton')}
-            >
-              <Printer size={13} />
-            </Button>
+            />
           )}
           {canManage && r.status === 'pending' && (
             <Button
@@ -284,10 +298,12 @@ export function Vouchers() {
         voucher={expenseSummary.target}
         items={expenseSummary.items}
         canManage={expenseSummary.canManage}
+        isPettyCash={expenseSummary.isPettyCash}
         budgetCategory={expenseSummary.budgetCategory}
         onBudgetCategoryChange={expenseSummary.setBudgetCategory}
         onClose={expenseSummary.close}
         onAdd={expenseSummary.addItem}
+        onAddBelow={expenseSummary.addItemBelow}
         onRemove={expenseSummary.removeItem}
         onUpdate={expenseSummary.updateItem}
         onSave={expenseSummary.handleSave}

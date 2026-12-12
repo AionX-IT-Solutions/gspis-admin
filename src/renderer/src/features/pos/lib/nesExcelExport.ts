@@ -106,9 +106,9 @@ export async function exportMonthlySalesReport(
     sheet.getCell(r, 2).value = name
     sheet.getCell(r, 3).value = data.qty
     sheet.getCell(r, 4).value = data.price
-    sheet.getCell(r, 4).numFmt = '#,##0.00'
+    sheet.getCell(r, 4).numFmt = '#,##0.00;[Red]-#,##0.00'
     sheet.getCell(r, 5).value = data.amount
-    sheet.getCell(r, 5).numFmt = '#,##0.00'
+    sheet.getCell(r, 5).numFmt = '#,##0.00;[Red]-#,##0.00'
     totalQty += data.qty
     totalAmount += data.amount
     r++
@@ -120,7 +120,7 @@ export async function exportMonthlySalesReport(
   sheet.getCell(r, 3).value = totalQty
   sheet.getCell(r, 3).font = { bold: true }
   sheet.getCell(r, 5).value = totalAmount
-  sheet.getCell(r, 5).numFmt = '#,##0.00'
+  sheet.getCell(r, 5).numFmt = '#,##0.00;[Red]-#,##0.00'
   sheet.getCell(r, 5).font = { bold: true }
 
   r += 3
@@ -303,32 +303,32 @@ export async function exportNesIncomeStatement(params: {
   r++
   sheet.getCell(r, 4).value = 'Beginning Inventory'
   sheet.getCell(r, 7).value = params.beginningInventory
-  sheet.getCell(r, 7).numFmt = '#,##0.00'
+  sheet.getCell(r, 7).numFmt = '#,##0.00;[Red]-#,##0.00'
   r++
   sheet.getCell(r, 4).value = 'Add: Purchases'
   sheet.getCell(r, 7).value = params.purchases
-  sheet.getCell(r, 7).numFmt = '#,##0.00'
+  sheet.getCell(r, 7).numFmt = '#,##0.00;[Red]-#,##0.00'
   r++
   sheet.getCell(r, 4).value = 'Total Goods Available for Sale'
   sheet.getCell(r, 7).value = totalAvailable
-  sheet.getCell(r, 7).numFmt = '#,##0.00'
+  sheet.getCell(r, 7).numFmt = '#,##0.00;[Red]-#,##0.00'
   r++
   sheet.getCell(r, 4).value = 'Less: Ending Inventory'
   sheet.getCell(r, 7).value = params.endingInventory
-  sheet.getCell(r, 7).numFmt = '#,##0.00'
+  sheet.getCell(r, 7).numFmt = '#,##0.00;[Red]-#,##0.00'
   r++
   sheet.getCell(r, 4).value = 'Cost of Goods Sold'
   sheet.getCell(r, 7).value = cogs
-  sheet.getCell(r, 7).numFmt = '#,##0.00'
+  sheet.getCell(r, 7).numFmt = '#,##0.00;[Red]-#,##0.00'
   r += 2
   sheet.getCell(r, 4).value = 'Less: Cash Sales'
   sheet.getCell(r, 7).value = params.cashSales
-  sheet.getCell(r, 7).numFmt = '#,##0.00'
+  sheet.getCell(r, 7).numFmt = '#,##0.00;[Red]-#,##0.00'
   r += 2
   sheet.getCell(r, 3).value = 'Net Income'
   sheet.getCell(r, 3).font = { bold: true }
   sheet.getCell(r, 7).value = netIncome
-  sheet.getCell(r, 7).numFmt = '#,##0.00'
+  sheet.getCell(r, 7).numFmt = '#,##0.00;[Red]-#,##0.00'
   sheet.getCell(r, 7).font = { bold: true }
 
   r += 3
@@ -666,7 +666,7 @@ export async function exportMonthlyInventoryReport(
     sheet.getCell(r, 10).value = m.salesValue
     sheet.getCell(r, 11).value = m.cogs
     sheet.getCell(r, 12).value = m.endingValue
-    for (let c = 6; c <= 12; c++) sheet.getCell(r, c).numFmt = '#,##0.00'
+    for (let c = 6; c <= 12; c++) sheet.getCell(r, c).numFmt = '#,##0.00;[Red]-#,##0.00'
 
     totals.begQty += m.beginningQty
     totals.purQty += m.purchasesQty
@@ -700,7 +700,7 @@ export async function exportMonthlyInventoryReport(
     const cell = sheet.getCell(r, 2 + i)
     cell.value = val
     cell.font = { bold: true }
-    if (i >= 6) cell.numFmt = '#,##0.00'
+    if (i >= 6) cell.numFmt = '#,##0.00;[Red]-#,##0.00'
   })
   for (let c = 1; c <= 12; c++) {
     sheet.getCell(r, c).border = { ...sheet.getCell(r, c).border, bottom: { style: 'double' } }

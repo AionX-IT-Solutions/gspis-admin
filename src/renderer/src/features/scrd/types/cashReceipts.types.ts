@@ -5,7 +5,7 @@
 // approved Journal Voucher's own credit account line text (see getReceiptRowsFromVouchers in
 // vouchers/lib/receiptVouchers.ts), or one of the 9 registration modules' own direct-read Cash
 // Receipt rows (see scrd/lib/registrationCashReceipts.ts — BC/DC/TG Group Fee, ICCG/OAVF/
-// Honorary/Associate Member Fee, Troop's own Membership/Troop Fees/Thinking Day Fund). A manual
+// Honorary/Associate Member Fee, Troop's own Council Support Fund/Troop Fees/Thinking Day Fund). A manual
 // Journal Voucher can still be entered under any other free-text category — one outside this
 // list just falls into SCRD's general "Other Operations" bucket instead of a named section,
 // and won't feed a specific Budget income line's auto-actuals.
@@ -17,7 +17,7 @@ export type CashReceiptCategory =
   | 'BC Group Fee'
   | 'TG Group Fee'
   | 'DC Group Fee'
-  | 'ICCG Registration Fee'
+  | 'CGS Registration Fee'
   | 'OAVF/Career Woman Membership Fee'
   | 'Honorary Member Fee'
   | 'Associate Member Fee'
@@ -38,7 +38,7 @@ export const CASH_RECEIPT_CATEGORIES: CashReceiptCategory[] = [
   'BC Group Fee',
   'TG Group Fee',
   'DC Group Fee',
-  'ICCG Registration Fee',
+  'CGS Registration Fee',
   'OAVF/Career Woman Membership Fee',
   'Honorary Member Fee',
   'Associate Member Fee',
@@ -65,4 +65,11 @@ export interface CashReceipt {
    *  booking, a cash-advance reimbursement, or a voucher recorded without ever printing/
    *  choosing a receipt for it). */
   receiptType?: string
+  /** Which builder produced this row (e.g. 'troop-flat-fee', 'honorary-member', 'voucher') —
+   *  used only to scope the Cash Receipts Journal's "same reference number = same physical
+   *  receipt" display grouping (see JournalTab.tsx) to rows that could plausibly share one real
+   *  receipt. Receipt/reference numbers are staff-typed, not system-enforced-unique, so two
+   *  unrelated modules' rows can coincidentally collide on the same typed number; without this,
+   *  that coincidence silently merges them into one journal line with a combined amount/category. */
+  sourceModule: string
 }

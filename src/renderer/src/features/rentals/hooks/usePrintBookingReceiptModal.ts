@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '@/app/hooks/useToast'
 import { useReceiptFields } from '@/shared/hooks/useReceiptFields'
 import { usePrinterDeviceName } from '@/shared/hooks/usePrinterDeviceName'
+import { printFailureKey, usePrintJob } from '@/shared/hooks/usePrintJob'
 import { printReceipt } from '@/shared/lib/receiptPrint'
 import { formatDate } from '@/shared/lib/utils'
 import type { ReceiptBreakdownLine, ReceiptKind, ReceiptRecord } from '@/shared/types/receipt.types'
@@ -27,6 +28,7 @@ export function usePrintBookingReceiptModal(
   const { t } = useTranslation()
   const toast = useToast()
   const printerDeviceName = usePrinterDeviceName()
+  const { printingId, runPrint } = usePrintJob()
   const receiptFields = useReceiptFields({}, booking?.id ?? null, initialReceiptType)
 
   const [date, setDate] = useState(todayInputDate())
@@ -56,12 +58,8 @@ export function usePrintBookingReceiptModal(
     ? [{ label: referenceNote ?? booking.spaceName, amount: receiptAmount }]
     : []
 
-  function handleSubmit() {
+  async function handleSubmit() {
     if (!booking) return
-    if (!receiptFields.receiptNumber.trim()) {
-      toast.error(t('receipts.toast.receiptNumberRequired'))
-      return
-    }
     if (!payorName.trim()) {
       toast.error(t('rentals.bookingReceipt.toast.payorRequired'))
       return
@@ -84,7 +82,7 @@ export function usePrintBookingReceiptModal(
 
     const receipt: ReceiptRecord = {
       receiptType: receiptFields.receiptType,
-      receiptNumber: receiptFields.receiptNumber.trim(),
+      receiptNumber: booking.receipt?.receiptNumber ?? receiptFields.receiptNumber,
       date: new Date(date).toISOString(),
       referenceNote,
       payorName: payorName.trim(),
@@ -96,11 +94,10 @@ export function usePrintBookingReceiptModal(
       cashierName: cashierName.trim() || 'Cashier'
     }
 
-    printReceipt(receipt, printerDeviceName).then((result) => {
-      if (!result.ok) toast.error(t('receipts.toast.printFailed'))
-    })
-
+    // Recorded before printing, so nothing that happens at the printer can lose the receipt.
     onPrinted(receipt)
+    const result = await runPrint(booking.id, () => printReceipt(receipt, printerDeviceName))
+    if (!result.ok) toast.error(t(printFailureKey(result, 'receipts.toast.printFailed')))
     onClose()
   }
 
@@ -114,6 +111,7 @@ export function usePrintBookingReceiptModal(
     setCashierName,
     officialReceiptLines,
     receiptAmount,
+    printing: printingId !== null,
     handleSubmit,
     ...receiptFields
   }

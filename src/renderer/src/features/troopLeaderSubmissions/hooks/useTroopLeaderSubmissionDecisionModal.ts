@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/app/hooks/useToast'
 import { usePermissions } from '@/app/hooks/usePermissions'
+import type { Permission } from '@/app/lib/permissions'
 import type { LeaderSubmissionStatus } from '../types/leaderSubmissionBase.types'
 import type { TroopLeaderSubmissionDecisionTarget } from '../components/TroopLeaderSubmissionDecisionModal'
 
@@ -16,7 +17,9 @@ export function useTroopLeaderSubmissionDecisionModal(
     notes?: string,
     extra?: unknown
   ) => boolean,
-  onClose: () => void
+  onClose: () => void,
+  /** Who may decide — Membership Submissions by default; Badgework Reports pass Program Reports'. */
+  managePermission: Permission = 'manage:troopLeaderSubmissions'
 ) {
   const { t } = useTranslation()
   const toast = useToast()
@@ -24,7 +27,7 @@ export function useTroopLeaderSubmissionDecisionModal(
   const [decisionNotes, setDecisionNotes] = useState('')
 
   function handleDecide() {
-    if (!decision || !hasPermission('manage:troopLeaderSubmissions')) return
+    if (!decision || !hasPermission(managePermission)) return
     // Approving can fail (merge() throws — see useMembershipSubmissions.ts), which already
     // surfaced its own error toast; leave the modal open with the notes intact so staff can
     // fix the underlying data and retry instead of losing what they typed.

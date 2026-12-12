@@ -30,7 +30,6 @@ import { RestockModal } from '../components/RestockModal'
 import { ProductReportsMenu } from '../components/ProductReportsMenu'
 import { useProducts } from '../hooks/useProducts'
 import { usePOSStore } from '../store/pos.store'
-import { useCategoriesStore } from '../store/categories.store'
 
 const pageVariants = {
   initial: { opacity: 0, y: 16 },
@@ -80,7 +79,6 @@ export function Products() {
     handleRestock
   } = useProducts()
   const hydrate = usePOSStore((s) => s.hydrate)
-  const categories = useCategoriesStore((s) => s.categories)
 
   const columns: Column<Product>[] = [
     {
@@ -122,12 +120,6 @@ export function Products() {
       )
     },
     { key: 'name', header: t('products.table.product') },
-    {
-      key: 'categoryId',
-      header: t('products.table.category'),
-      sortable: false,
-      render: (r) => <>{categories.find((c) => c.id === r.categoryId)?.name ?? '—'}</>
-    },
     currencyColumn<Product>({ key: 'costPrice', header: t('products.table.cost') }),
     currencyColumn<Product>({ key: 'sellingPrice', header: t('products.table.price') }),
     {

@@ -1,5 +1,6 @@
 import { ipcMain, BrowserWindow, app, dialog, shell, Notification } from 'electron'
-import { writeFile } from 'node:fs/promises'
+import { writeFile, mkdir } from 'node:fs/promises'
+import { join, basename } from 'node:path'
 import log from 'electron-log'
 import { autoUpdater } from 'electron-updater'
 import {
@@ -68,6 +69,20 @@ export function registerIpcHandlers(): void {
     }
   )
 
+  // Opens a remote file in the OS's default app (Word, Excel, …) — for attachment
+  // types the in-app <iframe> preview can't render. Saved to a temp folder first
+  // since shell.openPath needs a local file.
+  ipcMain.handle(IPC_CHANNELS.FILE_OPEN, async (_, { url, filename }: FileDownloadRequest) => {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`Failed to download file: ${res.status}`)
+    const dir = join(app.getPath('temp'), 'gspis-attachments')
+    await mkdir(dir, { recursive: true })
+    const filePath = join(dir, basename(filename))
+    await writeFile(filePath, Buffer.from(await res.arrayBuffer()))
+    const error = await shell.openPath(filePath)
+    if (error) throw new Error(error)
+  })
+
   // ── Zoom ─────────────────────────────────────────────────────────────────────
   ipcMain.handle(IPC_CHANNELS.ZOOM_SET, (event, factor: number) => {
     const clamped = Math.max(0.5, Math.min(2.0, factor))
@@ -112,6 +127,10 @@ export function registerIpcHandlers(): void {
   ipcMain.handle(IPC_CHANNELS.HIKVISION_GET_STATUS, () => hikvisionService.getStatus())
   ipcMain.handle(IPC_CHANNELS.HIKVISION_SEARCH_EVENTS, (_, range: HikvisionEventSearchRange) =>
     hikvisionService.searchAttendanceEvents(range)
+  )
+  ipcMain.handle(IPC_CHANNELS.HIKVISION_CATCH_UP, () => hikvisionService.catchUpMissedEvents())
+  ipcMain.handle(IPC_CHANNELS.HIKVISION_COMMIT_SYNC, (_, syncedThrough: string) =>
+    hikvisionService.commitEventSync(syncedThrough)
   )
   ipcMain.handle(IPC_CHANNELS.HIKVISION_ENROLL_FACE, (_, payload: HikvisionEnrollFacePayload) =>
     hikvisionService.enrollFace(payload)

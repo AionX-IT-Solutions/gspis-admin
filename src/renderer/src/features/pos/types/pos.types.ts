@@ -6,12 +6,11 @@ export interface Product {
   barcode: string
   name: string
   description: string
-  /** References a doc in the shared, read-only `categories` collection —
-   * gspi-app's Product.categoryId. Desktop has no category-management UI;
-   * the picker in ProductFormModal just lists whatever that collection has. */
+  /** gspi-app's Product.categoryId, from the shared `categories` collection.
+   * Desktop doesn't offer categories: a product added here saves none, and
+   * editing one leaves whatever gspi-app gave it. */
   categoryId: string
-  /** Denormalized from the selected category's color, matching gspi-app's
-   * Product.color (used there for category-tinted UI chips). */
+  /** gspi-app's Product.color (its category-tinted chips) — see categoryId. */
   color: string
   costPrice: number
   sellingPrice: number
@@ -27,12 +26,19 @@ export interface Product {
   updatedAt: string
 }
 
+export type MemberDiscountType = 'percent' | 'fixed'
+
 export interface Member {
   id: string
   code: string
   name: string
   email?: string
+  /** Fraction off the sale, for a percentage discount. */
   discountRate: number
+  /** Unset on members saved before fixed discounts existed — those are percentage. */
+  discountType?: MemberDiscountType
+  /** Pesos off the whole sale, for a fixed discount. */
+  discountAmount?: number
 }
 
 export interface CartLine {
@@ -65,6 +71,8 @@ export interface Sale {
   items: SaleItem[]
   memberId?: string
   memberName?: string
+  /** Typed at the register for the Sales Invoice's Address blank. */
+  customerAddress?: string
   discountAmount: number
   subtotal: number
   totalAmount: number
@@ -73,6 +81,27 @@ export interface Sale {
   voided?: boolean
   voidedAt?: string
   voidReason?: string
+  /** Rung up on gspis-app; read-only here (see lib/mobileSale.ts). */
+  fromMobile?: boolean
+}
+
+/** A gspis-app purchase order the vendor delivered: stock came in and cash went out, the same as
+ *  a restock recorded here. */
+export interface ReceivedPurchaseOrder {
+  id: string
+  status: string
+  total: number
+  receivedAt?: string
+}
+
+/** How many pieces were bought, not how many different products: 2 of one product is 2. */
+export function itemsBought(sale: Pick<Sale, 'items'>): number {
+  return sale.items.reduce((sum, item) => sum + item.quantity, 0)
+}
+
+/** Each SKU in a sale once — a sale can hold several products. */
+export function saleSkus(sale: Pick<Sale, 'items'>): string[] {
+  return [...new Set(sale.items.map((item) => item.sku))]
 }
 
 export interface Purchase {

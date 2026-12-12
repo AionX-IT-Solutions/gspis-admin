@@ -57,6 +57,13 @@ service firebase.storage {
       allow read, write: if hasAnyRole(['super_admin', 'admin', 'hr', 'manager']);
     }
 
+    // Product photos from gspis-app's inventory form — same role set as the `products`
+    // Firestore collection. Without this every upload was refused.
+    match /productImages/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if hasAnyRole(['super_admin', 'admin', 'cashier', 'inventory_clerk', 'accountant']);
+    }
+
     match /{allPaths=**} {
       allow read, write: if false;
     }

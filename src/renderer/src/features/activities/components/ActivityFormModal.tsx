@@ -87,6 +87,9 @@ export function ActivityFormModal({
       }
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        <p style={{ fontSize: 12, color: 'var(--c-text-3)', margin: 0 }}>
+          {t('activities.form.publicNotice')}
+        </p>
         <FormField label={t('activities.form.title')} required>
           <FieldInput
             value={form.title}

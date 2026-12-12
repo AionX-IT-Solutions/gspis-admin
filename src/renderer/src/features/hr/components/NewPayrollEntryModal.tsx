@@ -3,6 +3,7 @@ import { Modal } from '@/shared/components/ui/Modal'
 import { Button } from '@/shared/components/ui/Button'
 import { Card } from '@/shared/components/ui/Card'
 import { FormField, FieldInput, FieldSelect } from '@/shared/components/ui/FormField'
+import { Amount } from '@/shared/components/ui/Amount'
 import { formatCurrency } from '@/shared/lib/utils'
 import { useNewPayrollEntryModal } from '../hooks/useNewPayrollEntryModal'
 import type { PayrollEntry } from '../types/hr.types'
@@ -284,7 +285,7 @@ export function NewPayrollEntryModal({
           }}
         >
           <span>{t('payroll.preview.netPay')}</span>
-          <span>{formatCurrency(netPreview.net)}</span>
+          <Amount value={netPreview.net} />
         </div>
       </Card>
     </Modal>

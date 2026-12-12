@@ -27,6 +27,13 @@ export interface Voucher {
   amount: number
   accountLines: VoucherAccountLine[]
   status: VoucherStatus
+  // Check Voucher only — a Petty Cash Fund replenishment. Still an ordinary disbursement
+  // (same DV numbering, DV form, and getExpenseVouchers), but its debit lines are never
+  // hand-typed: they're one per expense category, summed from the itemized Petty Cash Fund
+  // Expenses summary (one row per PCV — see derivePettyCashLines and the expenseSummaries
+  // record sharing this voucher's id). A flag rather than a third VoucherType so every
+  // check_voucher-only reader (including gspis-app's) still counts it as a disbursement.
+  pettyCash?: boolean
   createdBy: string
   approvedBy?: string
   createdAt: string

@@ -48,6 +48,35 @@ export function emptyRemittance(): RegistrationRemittance {
   }
 }
 
+/** Per-member rates the Council Action Remittance's three lines are computed from — ₱36.35
+ *  Members fee + ₱9.05 Program Development Fund + ₱4.60 Mutual Assistance Fund, together the
+ *  ₱50.00 per member (`memberFeePerMember`) the Payments module collects. */
+export const MEMBER_FEE_PER_MEMBER = 36.35
+export const PROGRAM_DEVELOPMENT_FUND_PER_MEMBER = 9.05
+export const MUTUAL_ASSISTANCE_FUND_PER_MEMBER = 4.6
+
+const round2 = (n: number): number => Math.round(n * 100) / 100
+
+/** `base` with its Members fee, Program Development Fund, and Mutual Assistance Fund lines
+ *  computed for `headcount` members (never typed in), and Total Remittance (A+B+C) to match. */
+export function remittanceForHeadcount(
+  base: RegistrationRemittance,
+  headcount: number
+): RegistrationRemittance {
+  const memberFeeTotal = round2(headcount * MEMBER_FEE_PER_MEMBER)
+  const programDevelopmentFund = round2(headcount * PROGRAM_DEVELOPMENT_FUND_PER_MEMBER)
+  const mutualAssistanceFundContribution = round2(headcount * MUTUAL_ASSISTANCE_FUND_PER_MEMBER)
+  return {
+    ...base,
+    memberFeeTotal,
+    programDevelopmentFund,
+    mutualAssistanceFundContribution,
+    totalRemittance: round2(
+      memberFeeTotal + programDevelopmentFund + mutualAssistanceFundContribution
+    )
+  }
+}
+
 export interface CardsIssued {
   adultsFrom?: string
   adultsTo?: string
@@ -56,6 +85,12 @@ export interface CardsIssued {
 export interface DistrictCommitteeRegistration {
   id: string
   districtCommitteeId: string
+  /** The physical booklet page's own "N°" control number — blank on an unused page, but
+   *  editable here since Council staff do write one in once a copy is actually filed, same
+   *  convention as Troop Registration's own `formNo`. */
+  controlNo?: string
+  /** The booklet's own print-run year ("Series 2019" on the physical form). */
+  series?: string
   /** e.g. "2026-2027". */
   schoolYear: string
   dateApplied: string

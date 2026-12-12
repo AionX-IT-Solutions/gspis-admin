@@ -192,6 +192,13 @@ export interface ProgramReportLogEntry {
   values: Record<string, string | number>
 }
 
+/** One column of a log entry. gspis-app once saved `description` and `quantity` on the entry
+ *  itself with no `values`, which is also what DEFAULT_LOG_FIELDS names, so those still show. */
+export function logEntryValue(entry: ProgramReportLogEntry, key: string): string | number {
+  const legacy = entry as unknown as Record<string, string | number | undefined>
+  return entry.values?.[key] ?? legacy[key] ?? ''
+}
+
 /** One line item's monthly progress, keyed the same as Goals' PROGRAM_MONTHS
  *  (index 0 = July). Only the field(s) matching `shape`/`scope` are ever populated:
  *  council-scoped 'count' -> monthlyCounts, 'ageLevelBreakdown' -> monthlyBreakdowns,

@@ -1,10 +1,12 @@
 import { motion } from 'framer-motion'
 import { FileText } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '@/shared/components/ui/PageHeader'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui/Tabs'
 import { RefreshButton } from '@/shared/components/ui/RefreshButton'
 import { useSkeletonLoading } from '@/shared/hooks/useSkeletonLoading'
+import { formatDate, todayLocalIso } from '@/shared/lib/utils'
 import { useScrdComputations } from '../hooks/useScrdComputations'
 import { JournalTab } from '../components/JournalTab'
 import { SummaryTab } from '../components/SummaryTab'
@@ -14,6 +16,7 @@ import { useVouchersStore } from '@/features/vouchers/store/vouchers.store'
 import { usePOSStore } from '@/features/pos/store/pos.store'
 import { useRentalsStore } from '@/features/rentals/store/rentals.store'
 import { useDailyCollectionsStore } from '@/features/accounting/store/dailyCollections.store'
+import { filterJournalRowsByDateRange } from '../lib/journalDateRange'
 import {
   exportCashReceiptsJournal,
   exportCashReceiptsJournalPdf,
@@ -39,6 +42,9 @@ export function SCRD() {
   const { t } = useTranslation()
   const loading = useSkeletonLoading()
   const data = useScrdComputations()
+  const today = todayLocalIso()
+  const [dateFrom, setDateFrom] = useState(() => `${today.slice(0, 7)}-01`)
+  const [dateTo, setDateTo] = useState(today)
   const hydrateCashReceipts = useCashReceiptsStore((s) => s.hydrate)
   const hydrateBanks = useBanksStore((s) => s.hydrate)
   const hydrateVouchers = useVouchersStore((s) => s.hydrate)
@@ -47,6 +53,27 @@ export function SCRD() {
   const hydrateDailyCollections = useDailyCollectionsStore((s) => s.hydrate)
 
   const bankAccountNames = data.banks.map(bankDisplayName)
+  const receiptRows = useMemo(
+    () => filterJournalRowsByDateRange(data.receiptRows, dateFrom, dateTo),
+    [data.receiptRows, dateFrom, dateTo]
+  )
+  const disbursementRows = useMemo(
+    () => filterJournalRowsByDateRange(data.disbursementRows, dateFrom, dateTo),
+    [data.disbursementRows, dateFrom, dateTo]
+  )
+  const periodLabel = `${formatDate(`${dateFrom}T12:00:00`)} – ${formatDate(`${dateTo}T12:00:00`)}`
+
+  function changeDateFrom(value: string) {
+    if (!value) return
+    setDateFrom(value)
+    if (value > dateTo) setDateTo(value)
+  }
+
+  function changeDateTo(value: string) {
+    if (!value) return
+    setDateTo(value)
+    if (value < dateFrom) setDateFrom(value)
+  }
 
   async function handleRefresh() {
     await Promise.all([
@@ -84,10 +111,14 @@ export function SCRD() {
 
         <TabsContent value="receipts" className="pt-4">
           <JournalTab
-            rows={data.receiptRows}
+            rows={receiptRows}
             loading={loading}
             emptyMessage={t('scrd.emptyReceipts')}
-            monthLabel={data.monthLabel}
+            monthLabel={periodLabel}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateFromChange={changeDateFrom}
+            onDateToChange={changeDateTo}
             onView={(rows, monthLabel) =>
               buildCashReceiptsJournalPdfDoc(rows, monthLabel, bankAccountNames)
             }
@@ -110,10 +141,14 @@ export function SCRD() {
 
         <TabsContent value="disbursements" className="pt-4">
           <JournalTab
-            rows={data.disbursementRows}
+            rows={disbursementRows}
             loading={loading}
             emptyMessage={t('scrd.emptyDisbursements')}
-            monthLabel={data.monthLabel}
+            monthLabel={periodLabel}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateFromChange={changeDateFrom}
+            onDateToChange={changeDateTo}
             onView={(rows, monthLabel) =>
               buildCashDisbursementJournalPdfDoc(rows, monthLabel, bankAccountNames)
             }

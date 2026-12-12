@@ -365,14 +365,14 @@ export async function exportPtdgApplication(app: PtdgApplication) {
     for (const item of items) {
       sheet.getCell(r, 2).value = item.particulars
       sheet.getCell(r, 5).value = item.amount
-      sheet.getCell(r, 5).numFmt = '#,##0.00'
+      sheet.getCell(r, 5).numFmt = '#,##0.00;[Red]-#,##0.00'
       sheet.getCell(r, 5).alignment = { horizontal: 'right' }
       r++
     }
     sheet.getCell(r, 2).value = totalLabel
     sheet.getCell(r, 2).font = { bold: true }
     sheet.getCell(r, 5).value = items.reduce((sum, l) => sum + l.amount, 0)
-    sheet.getCell(r, 5).numFmt = '#,##0.00'
+    sheet.getCell(r, 5).numFmt = '#,##0.00;[Red]-#,##0.00'
     sheet.getCell(r, 5).font = { bold: true }
     sheet.getCell(r, 5).alignment = { horizontal: 'right' }
     r += 2

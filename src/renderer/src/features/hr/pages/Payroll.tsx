@@ -17,6 +17,7 @@ import { TableToolbar } from '@/shared/components/ui/TableToolbar'
 import { FieldSelect } from '@/shared/components/ui/FormField'
 import { ExportMenu } from '@/shared/components/ui/ExportMenu'
 import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModal'
+import { Amount } from '@/shared/components/ui/Amount'
 import { formatCurrency, formatDate } from '@/shared/lib/utils'
 import type { PayrollStatus } from '../types/hr.types'
 import { PayrollExportMenu } from '../components/PayrollExportMenu'
@@ -120,7 +121,11 @@ export function Payroll() {
       key: 'netSalary',
       header: t('payroll.table.netPay'),
       align: 'right',
-      render: (r) => <b>{formatCurrency(r.netSalary)}</b>
+      render: (r) => (
+        <b>
+          <Amount value={r.netSalary} />
+        </b>
+      )
     },
     {
       key: 'status',

@@ -79,6 +79,10 @@ export interface BudgetSectionTotals {
   variance: number
 }
 
+export function budgetVariance(section: BudgetSection, budgeted: number, actual: number): number {
+  return section === 'expense' ? budgeted - actual : actual - budgeted
+}
+
 export function sectionTotals(
   categories: BudgetCategory[],
   section: BudgetSection
@@ -86,5 +90,9 @@ export function sectionTotals(
   const items = categories.filter((c) => c.section === section)
   const totalBudgeted = items.reduce((s, c) => s + c.budgetedAmount, 0)
   const totalActual = items.reduce((s, c) => s + actualToDate(c), 0)
-  return { totalBudgeted, totalActual, variance: totalActual - totalBudgeted }
+  return {
+    totalBudgeted,
+    totalActual,
+    variance: budgetVariance(section, totalBudgeted, totalActual)
+  }
 }

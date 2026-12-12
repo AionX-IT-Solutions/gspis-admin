@@ -49,7 +49,7 @@ export const useIccgRegistrationStore = create<IccgRegistrationState>()((set, ge
       action: 'iccg_registration_created',
       actorName: actorName(),
       entityType: 'iccg_registration',
-      summary: `ICCG Registration filed for ${registration.school} (Troop ${troopLabel(registration.troopId)}, ${registration.schoolYear}).`
+      summary: `CGS Registration filed for ${registration.school} (Troop ${troopLabel(registration.troopId)}, ${registration.schoolYear}).`
     })
   },
 
@@ -63,7 +63,7 @@ export const useIccgRegistrationStore = create<IccgRegistrationState>()((set, ge
       action: 'iccg_registration_updated',
       actorName: actorName(),
       entityType: 'iccg_registration',
-      summary: `ICCG Registration for ${registration?.school ?? id} updated.`
+      summary: `CGS Registration for ${registration?.school ?? id} updated.`
     })
   },
 
@@ -81,7 +81,7 @@ export const useIccgRegistrationStore = create<IccgRegistrationState>()((set, ge
       action: 'iccg_registration_deleted',
       actorName: actorName(),
       entityType: 'iccg_registration',
-      summary: `ICCG Registration for ${registration?.school ?? id} (${registration?.schoolYear ?? ''}) deleted.`
+      summary: `CGS Registration for ${registration?.school ?? id} (${registration?.schoolYear ?? ''}) deleted.`
     })
   }
 }))

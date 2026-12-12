@@ -26,21 +26,31 @@ export interface IccgAdultMember {
 export interface IccgFee {
   /** The form's own "No. of Girls: ___  P ___" line — the headcount is never stored here
    *  since it's always derivable from `girls.length` (same reasoning as
-   *  features/trefoilGuild's RegistrationMember re-reg/new counts). */
+   *  features/trefoilGuild's RegistrationMember re-reg/new counts). Always headcount ×
+   *  (feePerMemberTotal - feePerMemberCouncilShare) below — the DEPOSIT portion (₱15/member),
+   *  not the full ₱20/member fee — matching this box's own AR No./Date Deposited/DCCR No.
+   *  fields, which track what gets walked to the bank, not what the troop was charged. */
   amountGirls: number
   amountAdults: number
-  /** amountGirls + amountAdults — the form's own "Total" box. */
+  /** amountGirls + amountAdults — the form's own "Total" box, and what the Membership Daily
+   *  Collection Report reads as this troop's Total Amount Deposited (see
+   *  membershipCollectionRows.ts's applyIccgRegistrationDeposits). */
   total: number
   // The GSP Membership Fee is ₱20 per member — most of that (₱15) is forwarded to National
   // HQ, not the Council's own income. These two rates say how much of each peso actually
-  // stays with the Council (₱5 of every ₱20) — kept as editable fields rather than a
-  // hardcoded ratio since National's split can change. See councilRetainedIccgFeeShare()
-  // below for how they're applied; only the resulting share (not the full amount remitted)
-  // is what posts to the Council Budget/Cash Receipts — same "council share" pattern as
-  // features/troopRegistration's own GSP Membership Fee.
+  // stays with the Council (₱5 of every ₱20); only the resulting share (not the full amount
+  // remitted) is what posts to the Council Budget/Cash Receipts — same "council share"
+  // pattern as features/troopRegistration's own GSP Membership Fee. Not editable from the
+  // registration page (no equivalent blank on the printed form either) — only the Payments
+  // module's own bulk-payment flow reads/suggests these (see
+  // useRecordCombinedBulkPaymentModal.ts), same as every other council-share-gated module's
+  // own rate never showing on its registration page.
   feePerMemberTotal: number
   feePerMemberCouncilShare: number
   arNo?: string
+  /** The AR's own issue date, printed right beside "AR No." on the same line — distinct from
+   *  dateOfDeposit below (a later date, once that cash actually reaches the bank). */
+  arDate?: string
   dateOfDeposit?: string
   dccrNo?: string
 }
@@ -53,15 +63,6 @@ export function emptyFee(): IccgFee {
     feePerMemberTotal: 20,
     feePerMemberCouncilShare: 5
   }
-}
-
-/** The portion of the total Girls + Adults amount that's actually the Council's own income
- *  (the rest is a pure pass-through forwarded to National HQ) — e.g. total ₱2,000 ×
- *  (₱5 council share / ₱20 per-member total) = ₱500 retained. Zero when the per-member total
- *  rate is unset/zero (avoids a divide-by-zero) rather than throwing. */
-export function councilRetainedIccgFeeShare(fee: IccgFee): number {
-  if (fee.feePerMemberTotal <= 0) return 0
-  return fee.total * (fee.feePerMemberCouncilShare / fee.feePerMemberTotal)
 }
 
 export interface IccgRegistration {
@@ -83,8 +84,10 @@ export interface IccgRegistration {
   /** School Principal. */
   notedByName?: string
   notedByDate?: string
-  /** Registration Processor. */
+  /** GSP Council Registration Processor — signed on the Fee box itself (bottom-right of the
+   *  printed form), not grouped with Submitted/Noted/Approved By's own signature stack. */
   processedByName?: string
+  processedByDate?: string
   /** Council Executive. */
   approvedByName?: string
   fee: IccgFee

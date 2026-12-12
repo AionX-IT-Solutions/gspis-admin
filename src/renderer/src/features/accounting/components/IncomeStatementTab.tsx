@@ -3,6 +3,7 @@ import { Card } from '@/shared/components/ui/Card'
 import { TrendChart } from '@/shared/components/ui/TrendChart'
 import { ExportMenu } from '@/shared/components/ui/ExportMenu'
 import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModal'
+import { amountColor, isNegativeAmount } from '@/shared/lib/negativeAmount'
 import { formatCurrency } from '@/shared/lib/utils'
 import { ReportRow } from './ReportRow'
 import { useIncomeStatementTab } from '../hooks/useIncomeStatementTab'
@@ -136,8 +137,10 @@ export function IncomeStatementTab({ periodLabel }: IncomeStatementTabProps) {
             justifyContent: 'space-between',
             padding: '12px 14px',
             borderRadius: 10,
-            background: pnl.netIncome >= 0 ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
-            border: `1px solid ${pnl.netIncome >= 0 ? 'rgba(16,185,129,0.25)' : 'rgba(239,68,68,0.25)'}`
+            background: isNegativeAmount(pnl.netIncome)
+              ? 'rgba(239,68,68,0.1)'
+              : 'rgba(16,185,129,0.1)',
+            border: `1px solid ${isNegativeAmount(pnl.netIncome) ? 'rgba(239,68,68,0.25)' : 'rgba(16,185,129,0.25)'}`
           }}
         >
           <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
@@ -147,7 +150,7 @@ export function IncomeStatementTab({ periodLabel }: IncomeStatementTabProps) {
             style={{
               fontSize: 14,
               fontWeight: 700,
-              color: pnl.netIncome >= 0 ? '#10b981' : '#ef4444'
+              color: amountColor(pnl.netIncome, '#10b981')
             }}
           >
             {formatCurrency(pnl.netIncome)}

@@ -18,6 +18,7 @@ import { addWorksheetLogo } from '@/shared/lib/excelReport'
 import { formatDate } from '@/shared/lib/utils'
 import { Paragraph, TextRun, type Table } from 'docx'
 import {
+  logEntryValue,
   DEFAULT_AGE_LEVELS,
   DEFAULT_CATEGORY_BREAKDOWN_CATEGORIES,
   DEFAULT_LOG_FIELDS,
@@ -88,7 +89,11 @@ function blockForItem(
   if (item.scope === 'district')
     columns.push({ label: item.districtLabel ?? 'District', value: (e) => e.district ?? '' })
   for (const f of fields)
-    columns.push({ label: f.label, groupLabel: f.groupLabel, value: (e) => e.values[f.key] ?? '' })
+    columns.push({
+      label: f.label,
+      groupLabel: f.groupLabel,
+      value: (e) => logEntryValue(e, f.key)
+    })
   if (!item.hideDateColumn) {
     const dateColumn: LogColumn = {
       label: item.dateLabel ?? 'Date',

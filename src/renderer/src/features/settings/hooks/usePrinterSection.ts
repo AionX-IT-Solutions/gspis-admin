@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/app/hooks/useToast'
-import type { PrinterConfig, PrinterInfo } from '../../../../../shared/printing-types'
+import { printFailureKey } from '@/shared/hooks/usePrintJob'
+import { printAlignmentTest } from '@/shared/lib/preprintedForms'
+import {
+  DEFAULT_FORM_CALIBRATION,
+  type FormCalibration,
+  type PreprintedForm,
+  type PrinterConfig,
+  type PrinterInfo
+} from '../../../../../shared/printing-types'
 
 // No fixed narrow width here — this printer now prints full accountable-form documents
 // (Sales Invoice, Service Invoice, Acknowledgment Receipt), not an 80mm thermal roll, so the
@@ -22,9 +30,15 @@ export function usePrinterSection() {
   const { t } = useTranslation()
   const toast = useToast()
   const [printers, setPrinters] = useState<PrinterInfo[]>([])
-  const [config, setConfig] = useState<PrinterConfig>({ deviceName: null, autoPrintReceipt: true })
+  const [config, setConfig] = useState<PrinterConfig>({
+    deviceName: null,
+    autoPrintReceipt: true,
+    preprintedReceipts: true,
+    formCalibration: DEFAULT_FORM_CALIBRATION
+  })
   const [loading, setLoading] = useState(true)
-  const [testing, setTesting] = useState(false)
+  // Which test print is running: a booklet's, or the plain receipt's.
+  const [testing, setTesting] = useState<PreprintedForm | 'receipt' | null>(null)
 
   useEffect(() => {
     Promise.all([
@@ -33,7 +47,11 @@ export function usePrinterSection() {
     ])
       .then(([printerList, savedConfig]) => {
         setPrinters(printerList)
-        setConfig(savedConfig)
+        // A main process still running from before formCalibration existed sends none.
+        setConfig({
+          ...savedConfig,
+          formCalibration: savedConfig.formCalibration ?? DEFAULT_FORM_CALIBRATION
+        })
       })
       .finally(() => setLoading(false))
     // Config is only ever read once on mount — saves happen imperatively below.
@@ -52,9 +70,40 @@ export function usePrinterSection() {
     window.api?.printer.saveConfig({ autoPrintReceipt })
   }
 
+  function setPreprintedReceipts(preprintedReceipts: boolean) {
+    setConfig((c) => ({ ...c, preprintedReceipts }))
+    window.api?.printer.saveConfig({ preprintedReceipts })
+  }
+
+  // Per booklet — each is its own size and shape, so each feeds into the printer differently.
+  function setCalibration(form: PreprintedForm, field: keyof FormCalibration, value: number) {
+    const formCalibration = {
+      ...config.formCalibration,
+      [form]: { ...config.formCalibration[form], [field]: Number.isFinite(value) ? value : 0 }
+    }
+    setConfig((c) => ({ ...c, formCalibration }))
+    window.api?.printer.saveConfig({ formCalibration })
+  }
+
+  async function handleAlignmentTest(form: PreprintedForm) {
+    setTesting(form)
+    try {
+      const result = await printAlignmentTest(form, config.deviceName)
+      if (result.ok) toast.success(t('settings.receiptPrinter.testSuccess'))
+      else
+        toast.error(
+          t(printFailureKey(result, 'settings.receiptPrinter.testFailure'), {
+            error: result.error || 'unknown error'
+          })
+        )
+    } finally {
+      setTesting(null)
+    }
+  }
+
   async function handleTestPrint() {
     if (!window.api?.printer) return
-    setTesting(true)
+    setTesting('receipt')
     try {
       const result = await window.api.printer.silentPrint({
         html: TEST_RECEIPT_HTML,
@@ -63,12 +112,25 @@ export function usePrinterSection() {
       if (result.ok) toast.success(t('settings.receiptPrinter.testSuccess'))
       else
         toast.error(
-          t('settings.receiptPrinter.testFailure', { error: result.error || 'unknown error' })
+          t(printFailureKey(result, 'settings.receiptPrinter.testFailure'), {
+            error: result.error || 'unknown error'
+          })
         )
     } finally {
-      setTesting(false)
+      setTesting(null)
     }
   }
 
-  return { printers, config, loading, testing, setDeviceName, setAutoPrintReceipt, handleTestPrint }
+  return {
+    printers,
+    config,
+    loading,
+    testing,
+    setDeviceName,
+    setAutoPrintReceipt,
+    setPreprintedReceipts,
+    setCalibration,
+    handleTestPrint,
+    handleAlignmentTest
+  }
 }

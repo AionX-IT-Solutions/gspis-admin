@@ -33,8 +33,8 @@ function asSex(value: string | undefined): HonoraryMemberSex | '' {
 /**
  * See features/oavf/lib/mergeOavfSubmission.ts for the full rationale — identical pattern for
  * Honorary Member: match-or-create the profile by full name, file a new Registration with fee
- * fields left at 0 (matching useHonoraryMemberRegistrationFormModal.ts's own manual-create
- * default) since Record Payment already supplies the standard ₱150/₱60 rate the first time it's
+ * fields left at 0 (matching the manual "New Registration" page's own default, see
+ * useHonoraryMemberRegistrationForm.ts) since Record Payment already supplies the standard ₱150/₱60 rate the first time it's
  * opened on an unpaid registration.
  */
 export function mergeHonoraryMemberSubmission(submission: LeaderHonoraryMemberSubmission): void {

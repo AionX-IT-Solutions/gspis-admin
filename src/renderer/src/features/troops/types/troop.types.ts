@@ -78,8 +78,18 @@ export interface Troop {
 // Camping Fees do — the paper Troop Registration Form's Troop Fee and Thinking Day Fee are
 // each one flat amount per troop, not "amount × member count". Kept on the Troop itself
 // (mirroring ScoutMember.payments' shape) rather than forced into MemberPayment, which has
-// no sensible "which member" to attach a troop-wide fee to.
-export type FlatFeeCategory = 'troop_fee' | 'thinking_day'
+// no sensible "which member" to attach a troop-wide fee to. leader_membership is the same
+// shape for a different reason — the Troop Leader/Co-Leader's own GSP Membership Fee share
+// (per the Registration's own Girls/Leader/Co-Leader headcount × rate), recorded here rather
+// than through MemberPayment since Leaders aren't ScoutMembers. Its GROSS amount is
+// deliberately excluded from the Daily Collections/Cash Receipts journals (see
+// membershipCollectionRows.ts/registrationCashReceipts.ts's fromTroopFlatFeePayments), which
+// already count that same money via the filed Registration's own headcount — but its
+// COUNCIL-SHARE portion does feed findRecordedMembershipPayment/findReceiptedCouncilShare
+// right alongside 'membership' MemberPayments (see registrationPaymentStatus.ts), so the
+// Payment tab's Paid status, the Print Council Share Receipt amount, and SCRD's own
+// council-share income line all include it.
+export type FlatFeeCategory = 'troop_fee' | 'thinking_day' | 'leader_membership'
 
 export interface FlatFeePayment {
   id: string
@@ -102,6 +112,13 @@ export interface FlatFeePayment {
    *  receipt per remittance) so the Payment tab can reprint it from any of them. Unset when
    *  printing wasn't used for this payment. */
   receipt?: ReceiptRecord
+  /** Only ever set on a 'leader_membership' payment — same SECOND, internal Council-share
+   *  receipt as MemberPayment.councilShareReceipt, stamped identically onto every entry
+   *  sharing `bulkPaymentId` (see troops.store.ts's setMembershipCouncilShareReceipt, which
+   *  stamps both this and any 'membership' MemberPayments from the same transaction
+   *  together — one council-share receipt per remittance, regardless of which structure its
+   *  lines live in). */
+  councilShareReceipt?: ReceiptRecord
 }
 
 // Matches the Council Budget's own income-line breakdown (see budgetAutoActuals.ts's
@@ -122,8 +139,8 @@ export interface MemberPayment {
    *  into one MemberPayment per covered member, all sharing this id. The Payment tab
    *  (features/troops/pages/Troops.tsx) groups by it to show one row per remittance
    *  instead of one per member. Unset on a payment recorded the older one-at-a-time way
-   *  (features/troops/hooks/useRecordMemberPaymentModal.ts) — it just shows as its own
-   *  single-member group there. */
+   *  (a Record Member Payment form since removed) — it just shows as its own single-member
+   *  group there. */
   bulkPaymentId?: string
   /** Who actually handed over the money — defaults to the Troop Leader's name at the time
    *  of recording (bulk payments), editable. Unset on older individually-recorded payments. */

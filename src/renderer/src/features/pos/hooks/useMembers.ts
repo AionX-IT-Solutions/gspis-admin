@@ -5,10 +5,18 @@ import { usePOSStore } from '../store/pos.store'
 import { useToast } from '@/app/hooks/useToast'
 import { usePermissions } from '@/app/hooks/usePermissions'
 import { openLoyaltyCardPrintWindow } from '../lib/barcode'
-import type { Member } from '../types/pos.types'
+import { memberDiscountLabel, memberDiscountPercent } from '../lib/memberDiscount'
+import type { Member, MemberDiscountType } from '../types/pos.types'
 
 function emptyForm() {
-  return { code: '', name: '', email: '', discountRate: 5 }
+  return {
+    code: '',
+    name: '',
+    email: '',
+    discountType: 'percent' as MemberDiscountType,
+    // A percentage or an amount in pesos, whichever discountType says.
+    discountValue: 5
+  }
 }
 
 export function useMembers() {
@@ -53,7 +61,11 @@ export function useMembers() {
       code: member.code,
       name: member.name,
       email: member.email ?? '',
-      discountRate: member.discountRate * 100
+      discountType: member.discountType ?? 'percent',
+      discountValue:
+        member.discountType === 'fixed'
+          ? (member.discountAmount ?? 0)
+          : memberDiscountPercent(member)
     })
     setShowForm(true)
   }
@@ -64,7 +76,7 @@ export function useMembers() {
       code: printTarget.code,
       name: printTarget.name,
       discountLabel: t('members.card.discountLabel', {
-        rate: (printTarget.discountRate * 100).toFixed(0)
+        discount: memberDiscountLabel(printTarget)
       })
     }))
     openLoyaltyCardPrintWindow(cards)
@@ -77,11 +89,14 @@ export function useMembers() {
       toast.error(t('members.toast.codeNameRequired'))
       return
     }
+    const fixed = form.discountType === 'fixed'
     const patch = {
       code: form.code.trim(),
       name: form.name.trim(),
       email: form.email.trim() || undefined,
-      discountRate: form.discountRate / 100
+      discountType: form.discountType,
+      discountRate: fixed ? 0 : form.discountValue / 100,
+      discountAmount: fixed ? form.discountValue : 0
     }
     if (editTarget) {
       updateMember(editTarget.id, patch)

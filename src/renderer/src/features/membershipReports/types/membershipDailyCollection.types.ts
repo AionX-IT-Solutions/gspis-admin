@@ -8,12 +8,28 @@
 
 /** Which single column on the paper form's "Number of Persons Registering" block a row's
  *  headcount belongs to — Adult Members (Council Board/District Committee/Barangay
- *  Committee/Troop Leader/Co-Leader/Trefoil Guild) or Young Girl Scouts (by age level). A row
- *  whose fee doesn't correspond to any of these (ICCG, OAVF/Career Woman, Honorary Member,
- *  Associate Member, Troop/Committee flat Group Fees) has no `personTag` at all — it still
- *  counts toward the row's own Amount and the report's Total Cash Collection, same as
- *  Accounting's own "doesn't fit a fixed column" categories (see useDailyCollectionsTab.ts). */
-export type PersonTag = 'CB' | 'DC' | 'BC' | 'TL' | 'CL' | 'TG' | 'TW' | 'ST' | 'JR' | 'SR' | 'CDT'
+ *  Committee/Troop Leader/Co-Leader/Trefoil Guild/Honorary Member/Associate Member/Career
+ *  Woman (OAVF)/CG — ICCG's Catholic Guiding adults) or Young Girl Scouts (by age level; ICCG
+ *  girls go by their troop's level). A row whose fee doesn't correspond to any of these
+ *  (Troop/Committee flat Group Fees) has no `personTag` at all — it still counts toward the
+ *  row's own Amount and the report's Total Cash Collection, same as Accounting's own "doesn't
+ *  fit a fixed column" categories (see useDailyCollectionsTab.ts). */
+export type PersonTag =
+  | 'CB'
+  | 'DC'
+  | 'BC'
+  | 'TL'
+  | 'CL'
+  | 'TG'
+  | 'HM'
+  | 'AM'
+  | 'CW'
+  | 'CG'
+  | 'TW'
+  | 'ST'
+  | 'JR'
+  | 'SR'
+  | 'CDT'
 
 /** One auto-generated row — a single payment/remittance event read live from a registration
  *  module's own records (never persisted itself; only the manual rows and per-row overrides
@@ -45,6 +61,26 @@ export interface MembershipCollectionRow {
    *  one line, "isang resibo, isang entry" — same rule SCRD's own Cash Receipts Journal
    *  applies (see JournalTab.tsx's groupedRows). */
   referenceNumber?: string
+  /** Set on Troop rows only, so per-troop figures (like the filed Total Remittance below) can
+   *  be attached to exactly one of a troop's rows instead of every one of them. */
+  troopId?: string
+  /** Same idea as `troopId`, for District/Barangay Committee and Trefoil Guild rows — see
+   *  lib/membershipCollectionRows.ts's applyDistrictCommitteeRemittanceDeposits/
+   *  applyBarangayCommitteeRemittanceDeposits/applyTrefoilGuildRemittanceDeposits. */
+  districtCommitteeId?: string
+  barangayCommitteeId?: string
+  trefoilGuildId?: string
+  /** The report's "Total Amount Deposited" for this row — read-only. For Troop/District
+   *  Committee/Barangay Committee/Trefoil Guild rows, the filed Registration Form's own Total
+   *  Remittance (see lib/membershipCollectionRows.ts's applyTroopRemittanceDeposits and its
+   *  DC/BC/TG counterparts). OAVF/Honorary Member/Associate Member rows have no separate remittance
+   *  box to pull from (a single-applicant AR, not a bulk committee filing), so they deposit the
+   *  fee minus the Council's own retained share (see lib/membershipCollectionRows.ts's
+   *  nationalShare). */
+  depositedAmount?: number
+  /** Same idea for "Date Deposited" — the filed registration's own Date of Deposit, until a
+   *  hand-entered RowOverride replaces it. */
+  dateDeposited?: string
 }
 
 /** A hand-added line for cash collected that hasn't (yet) gone through any automated
@@ -74,6 +110,16 @@ export interface ManualMembershipReceiptLine {
  *  keyed by that row's own stable `id` in MembershipDailyCollectionReport.rowOverrides. Kept
  *  separate from the row itself since the row is computed live, never stored. */
 export interface RowOverride {
+  /** Lets staff correct an auto-computed row's payor (e.g. a Troop's leader-fee row defaults
+   *  to a generic "Troop Leader"-style label) without touching the underlying payment record
+   *  it was derived from. */
+  payor?: string
+  /** Same idea as `payor` — lets staff correct an auto-computed row's district (e.g. a blank
+   *  or wrong district on the source Troop/Committee record) without touching that record. */
+  district?: string
+  /** @deprecated Vestigial — Total Amount Deposited is read-only on an auto row now (always the
+   *  troop's filed Total Remittance), so nothing sets or reads this anymore; reports saved
+   *  before that change may still carry it. */
   depositedAmount?: number
   dateDeposited?: string
   remarks?: string
@@ -101,7 +147,25 @@ export interface MembershipDailyCollectionReport {
   rowOverrides: Record<string, RowOverride>
   bankBranchCode?: string
   remarks?: string
+  /** The physical booklet page's own "N°" control number — blank on an unused page, but
+   *  editable here since Council staff do write one in once a copy is actually filed, same
+   *  convention as Troop Registration's own `formNo`. */
+  controlNo?: string
+  /** The booklet's own print-run year ("Series 2022" on the physical form) — changes only
+   *  when a new booklet is printed, not per report, but still editable since which booklet is
+   *  in use at any given time isn't something this app tracks on its own. */
+  series?: string
+  /** Registration Processor/Cashier — blank until someone types a name in, same "nobody's
+   *  confirmed this yet" treatment as `approvedByName`/`notedByName` below (not auto-filled
+   *  from whoever's logged in, since the person saving the report isn't necessarily the one
+   *  who processed the day's collections). */
   preparedBy: string
+  /** Council Executive — the paper form's own "Approved By" signature line, blank until
+   *  someone types a name in, same treatment as `preparedBy`. */
+  approvedByName?: string
+  /** Membership / Finance Division — the paper form's own "Noted By" signature line, same
+   *  "blank until typed in" treatment as `approvedByName`. */
+  notedByName?: string
   attachments: MembershipReportAttachment[]
   createdAt: string
   updatedAt: string
@@ -114,9 +178,21 @@ export const PERSON_TAG_COLUMNS: { key: PersonTag; label: string; group: 'adult'
   { key: 'TL', label: 'TL', group: 'adult' },
   { key: 'CL', label: 'CL', group: 'adult' },
   { key: 'TG', label: 'TG', group: 'adult' },
+  { key: 'HM', label: 'HM', group: 'adult' },
+  { key: 'AM', label: 'AM', group: 'adult' },
+  { key: 'CW', label: 'CW', group: 'adult' },
+  { key: 'CG', label: 'CG', group: 'adult' },
   { key: 'TW', label: 'TW', group: 'girl' },
   { key: 'ST', label: 'ST', group: 'girl' },
   { key: 'JR', label: 'JR', group: 'girl' },
   { key: 'SR', label: 'SR', group: 'girl' },
   { key: 'CDT', label: 'CDT', group: 'girl' }
 ]
+
+// The physical booklet page has exactly 20 pre-numbered rows, printed whether or not they're
+// ever filled in — rows beyond a day's actual entries still print their blank numbered line, and
+// a day whose entries exceed 20 starts a fresh page (own 1-20 numbering again), same as
+// grabbing a second booklet page would in real life. Shared by the on-screen replica
+// (MembershipReports.tsx) and all three export formats so every one of them pads/splits pages
+// identically — see useMembershipDailyCollectionReport.ts's `pages`.
+export const MEMBERSHIP_REPORT_PAGE_SIZE = 20

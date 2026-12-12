@@ -41,6 +41,11 @@ export interface JournalRow {
    *  Sales Invoice) — see CashReceipt.receiptType. Unset for disbursements and any receipt
    *  with no associated booklet (rentals, cash-advance reimbursements). */
   receiptType?: string
+  /** Per-category split of `amount`, set when JournalTab.tsx merges several rows from one
+   *  physical receipt (e.g. Troop Fees + Thinking Day Fund) into a single line — the pivot
+   *  below places each part under its own category column instead of one combined
+   *  "A, B" column. Unset on an unmerged row: its whole amount goes under `category`. */
+  categoryAmounts?: Record<string, number>
 }
 
 // Pivots a flat list of journal entries into the Council's real wide-ledger
@@ -59,17 +64,19 @@ function journalPivotData(
   bankAccountNames: string[],
   bankFirst = false
 ) {
-  const categories = Array.from(new Set(rows.map((r) => r.category))).sort()
+  const splitOf = (row: JournalRow) => row.categoryAmounts ?? { [row.category]: row.amount }
+  const categories = Array.from(new Set(rows.flatMap((r) => Object.keys(splitOf(r))))).sort()
   const categoryTotals = new Array(categories.length).fill(0)
   const bankTotals = new Array(bankAccountNames.length).fill(0)
 
   const body: (string | number)[][] = rows.map((row) => {
-    const catIdx = categories.indexOf(row.category)
+    const split = splitOf(row)
     const bankIdx = bankAccountNames.indexOf(row.bankAccount)
-    const catCells: (string | number)[] = categories.map((_, i) => {
-      if (i !== catIdx) return ''
-      categoryTotals[i] += row.amount
-      return row.amount
+    const catCells: (string | number)[] = categories.map((category, i) => {
+      const value = split[category]
+      if (value === undefined) return ''
+      categoryTotals[i] += value
+      return value
     })
     const bankCells: (string | number)[] = bankAccountNames.map((_, i) => {
       if (i !== bankIdx) return ''
@@ -135,7 +142,7 @@ async function writeJournalSheet(
       const cell = sheet.getCell(r, i + 1)
       if (i >= fixedCols.length && value !== '') {
         cell.value = value as number
-        cell.numFmt = '#,##0.00'
+        cell.numFmt = '#,##0.00;[Red]-#,##0.00'
       } else {
         cell.value = value
       }
@@ -149,7 +156,7 @@ async function writeJournalSheet(
     const cell = sheet.getCell(r, i + 1)
     if (i >= fixedCols.length && value !== '') {
       cell.value = value as number
-      cell.numFmt = '#,##0.00'
+      cell.numFmt = '#,##0.00;[Red]-#,##0.00'
     } else {
       cell.value = value
     }
@@ -566,7 +573,7 @@ export async function exportSCRDSummary(params: SCRDSummaryParams) {
     if (isHeading) sheet.getCell(r, col).font = { bold: true }
     if (amount !== '') {
       sheet.getCell(r, 4).value = amount as number
-      sheet.getCell(r, 4).numFmt = '#,##0.00'
+      sheet.getCell(r, 4).numFmt = '#,##0.00;[Red]-#,##0.00'
       if (isHeading) sheet.getCell(r, 4).font = { bold: true }
     }
     if (idx === rows.length - 1) applyDoubleRule(sheet, r, 1, 4)

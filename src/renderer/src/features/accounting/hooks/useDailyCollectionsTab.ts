@@ -43,10 +43,7 @@ function newManualLine(): ManualReceiptLine {
     rentals: 0,
     refundOfCa: 0,
     troopFee: 0,
-    thinkingDay: 0,
-    oavfFee: 0,
-    honoraryFee: 0,
-    associateMemberFee: 0
+    thinkingDay: 0
   }
 }
 
@@ -78,9 +75,6 @@ function manualLineToRow(l: ManualReceiptLine): DailyCollectionReceiptRow {
     refundOfCa: l.refundOfCa,
     troopFee: l.troopFee,
     thinkingDay: l.thinkingDay,
-    oavfFee: l.oavfFee,
-    honoraryFee: l.honoraryFee,
-    associateMemberFee: l.associateMemberFee,
     amount:
       l.nes +
       l.bcFee +
@@ -92,10 +86,7 @@ function manualLineToRow(l: ManualReceiptLine): DailyCollectionReceiptRow {
       l.rentals +
       l.refundOfCa +
       l.troopFee +
-      l.thinkingDay +
-      l.oavfFee +
-      l.honoraryFee +
-      l.associateMemberFee
+      l.thinkingDay
   }
 }
 
@@ -111,9 +102,6 @@ const emptyReceiptTotals = {
   refundOfCa: 0,
   troopFee: 0,
   thinkingDay: 0,
-  oavfFee: 0,
-  honoraryFee: 0,
-  associateMemberFee: 0,
   amount: 0
 }
 
@@ -138,7 +126,8 @@ export function useDailyCollectionsTab() {
   const troopRegistrations = useTroopRegistrationStore((s) => s.registrations)
   // The same merged (vouchers + all 9 registration modules' direct-read fee/payment records)
   // source SCRD/Council Budget/Income Statement already pull from — see useCashReceiptRows.ts.
-  // 'Membership' (Troops) is excluded below wherever this is consumed: this report already has
+  // The Troop Registration council-share rows (sourceModule 'troop-membership', category
+  // 'Council Support Fund') are excluded below wherever this is consumed: this report already has
   // its own dedicated, per-payment scoutMembers loop for that slice (the Mem. Reg. column),
   // which predates this shared hook and has finer (per-payment, not per-registration-aggregate)
   // date granularity than useCashReceiptRows' single summarized row — merging both would double
@@ -208,26 +197,49 @@ export function useDailyCollectionsTab() {
         }
       }
     }
+    for (const t of troops) {
+      for (const payment of t.flatFeePayments ?? []) {
+        // Same gated-on-its-own-council-share-receipt treatment as 'membership' MemberPayments
+        // above — see FlatFeeCategory's own comment on why 'leader_membership' shares that
+        // same council-share tracking.
+        if (payment.amount <= 0 || payment.category !== 'leader_membership') continue
+        if (
+          !payment.councilShareReceipt ||
+          !datePredicate(toInputDate(payment.councilShareReceipt.date))
+        ) {
+          continue
+        }
+        total += membershipPaymentCouncilShare(payment, t.id, troopRegistrations)
+      }
+    }
     for (const r of cashReceipts) {
       // Already counted above via the scoutMembers loop — see the note on `cashReceipts` itself.
-      if (r.category === 'Membership') continue
+      if (r.sourceModule === 'troop-membership' || r.category === 'Membership') continue
       if (!datePredicate(toInputDate(r.date))) continue
       total += r.amount
     }
     return total
   }
 
-  // The true running undeposited balance as of the start of `date` — the closest saved
-  // report's own beginning balance plus every day's receipts minus deposits since, including
-  // gap days nobody opened a report for. Falls back to that day's own saved beginning balance
-  // when a report already exists for it.
-  function beginningBalanceAsOf(date: string): number {
-    const saved = reports.find((r) => r.date === date)
-    if (saved) return saved.beginningBalance
+  // Walks back to the nearest EARLIER saved report and rolls forward — never shortcuts on
+  // `date`'s own saved beginningBalance, even when one exists. Used two ways: as the fallback
+  // half of beginningBalanceAsOf below (when `date` has no save of its own yet), and standalone
+  // to detect drift (see recomputedBeginningBalance) — a day's own saved beginningBalance can go
+  // stale when a transaction dated before it gets entered into the system afterward, since
+  // nothing retroactively updates an already-saved day's own stored value.
+  function computeFromAnchor(date: string): number {
     const anchor = reports
       .filter((r) => r.date < date)
       .sort((a, b) => (a.date < b.date ? 1 : -1))[0]
-    if (!anchor) return 0
+    // No report has EVER been saved before `date` — not the same as "nothing happened before
+    // it". Auto-sourced receipts (Payments/POS/Rentals) exist independently of whether anyone
+    // opened and saved a Daily Collections report for their date, so a flat 0 here was silently
+    // dropping every one of them. Manual receipts/deposits can't exist in this unanchored
+    // stretch regardless (both only ever live inside a saved report), so summing auto receipts
+    // alone is the complete, correct answer for "no anchor yet".
+    if (!anchor) {
+      return Math.max(0, Math.round(autoReceiptsTotalWhere((d) => d < date) * 100) / 100)
+    }
     const anchorManualTotal = anchor.manualReceipts.reduce(
       (s, l) =>
         s +
@@ -241,10 +253,7 @@ export function useDailyCollectionsTab() {
         l.rentals +
         l.refundOfCa +
         l.troopFee +
-        l.thinkingDay +
-        l.oavfFee +
-        l.honoraryFee +
-        l.associateMemberFee,
+        l.thinkingDay,
       0
     )
     const anchorDepositTotal = anchor.deposits.reduce((s, d) => s + d.amount, 0)
@@ -257,6 +266,16 @@ export function useDailyCollectionsTab() {
       anchorDepositTotal +
       gapAutoTotal
     return Math.max(0, Math.round(running * 100) / 100)
+  }
+
+  // The true running undeposited balance as of the start of `date` — the closest saved
+  // report's own beginning balance plus every day's receipts minus deposits since, including
+  // gap days nobody opened a report for. Falls back to that day's own saved beginning balance
+  // when a report already exists for it.
+  function beginningBalanceAsOf(date: string): number {
+    const saved = reports.find((r) => r.date === date)
+    if (saved) return saved.beginningBalance
+    return computeFromAnchor(date)
   }
 
   // Loads the saved report for dateFrom, or seeds a blank one carrying forward the running
@@ -306,9 +325,6 @@ export function useDailyCollectionsTab() {
         refundOfCa: 0,
         troopFee: 0,
         thinkingDay: 0,
-        oavfFee: 0,
-        honoraryFee: 0,
-        associateMemberFee: 0,
         amount: s.totalAmount
       })
     }
@@ -331,33 +347,80 @@ export function useDailyCollectionsTab() {
         refundOfCa: 0,
         troopFee: 0,
         thinkingDay: 0,
-        oavfFee: 0,
-        honoraryFee: 0,
-        associateMemberFee: 0,
         amount
       })
+    }
+
+    // Membership Fee's council-retained share — grouped by bulkPaymentId so one Record Bulk
+    // Payment (covering however many members, and/or the Troop Leader's own leader_membership
+    // share when paid in the same transaction) shows as ONE row, "isang resibo, isang entry"
+    // like every other row in this report, instead of one row per covered member. Training/
+    // Camping Fees don't share this concern (no council-share split, no per-member fan-out to
+    // re-combine), so they keep their own simple per-payment row below, unchanged. Only counted
+    // once its own second, internal "Council Share Receipt" has been printed (see
+    // PrintCouncilShareReceiptModal) — bucketed under THAT receipt's own date/number, not the
+    // original Troop-level collection date, matching registrationCashReceipts.ts's
+    // fromTroopRegistrations.
+    interface MembershipGroup {
+      paidByName?: string
+      leaderName?: string
+      troopNumber: string
+      receiptNumber?: string
+      amount: number
+    }
+    const membershipGroups = new Map<string, MembershipGroup>()
+    function addToMembershipGroup(
+      key: string,
+      payment: { paidByName?: string; councilShareReceipt?: { receiptNumber: string } },
+      troop: { troopNumber: string; leaderName: string } | undefined,
+      creditedAmount: number
+    ) {
+      const existing = membershipGroups.get(key)
+      if (existing) {
+        existing.amount += creditedAmount
+        existing.paidByName ??= payment.paidByName
+        existing.receiptNumber ??= payment.councilShareReceipt?.receiptNumber
+      } else {
+        membershipGroups.set(key, {
+          paidByName: payment.paidByName,
+          leaderName: troop?.leaderName,
+          troopNumber: troop?.troopNumber ?? '',
+          receiptNumber: payment.councilShareReceipt?.receiptNumber,
+          amount: creditedAmount
+        })
+      }
     }
 
     for (const m of scoutMembers) {
       for (const payment of m.payments ?? []) {
         if (payment.amount <= 0) continue
-        // Membership Fee has a National HQ pass-through split (most of what's collected isn't
-        // Council income), AND its Council-retained share isn't recognized as Council cash at
-        // all until its second, internal "Council Share Receipt" has been printed (see
-        // PrintCouncilShareReceiptModal) — bucketed under THAT receipt's own date, not the
-        // original Troop-level collection date, matching registrationCashReceipts.ts's
-        // fromTroopRegistrations. Training/Camping Fees have no such split or gate, so they
-        // stay at face value, bucketed by their own collection date.
-        let creditedAmount: number
         if (payment.category === 'membership') {
-          if (!payment.councilShareReceipt) continue
-          if (!inRange(toInputDate(payment.councilShareReceipt.date))) continue
-          creditedAmount = membershipPaymentCouncilShare(payment, m.troopId, troopRegistrations)
-        } else {
-          if (!inRange(payment.date)) continue
-          creditedAmount = payment.amount
+          // Membership Fee has a National HQ pass-through split (most of what's collected
+          // isn't Council income) — only its council-retained ratio counts here, matching
+          // registrationCashReceipts.ts's fromTroopRegistrations.
+          if (
+            !payment.councilShareReceipt ||
+            !inRange(toInputDate(payment.councilShareReceipt.date))
+          ) {
+            continue
+          }
+          const creditedAmount = membershipPaymentCouncilShare(
+            payment,
+            m.troopId,
+            troopRegistrations
+          )
+          if (creditedAmount <= 0) continue
+          addToMembershipGroup(
+            payment.bulkPaymentId ?? `single-${payment.id}`,
+            payment,
+            troops.find((tr) => tr.id === m.troopId),
+            creditedAmount
+          )
+          continue
         }
-        if (creditedAmount <= 0) continue
+        // Training/Camping Fees have no council-share split, so they stay at face value, as
+        // their own per-member row (unlike Membership Fee, there's no remittance to combine).
+        if (!inRange(payment.date)) continue
         rows.push({
           siNo: troops.find((tr) => tr.id === m.troopId)?.troopNumber ?? '',
           receivedFrom: m.fullName,
@@ -367,43 +430,91 @@ export function useDailyCollectionsTab() {
           tgFee: 0,
           csf: 0,
           iccg: 0,
-          memReg: creditedAmount,
+          memReg: payment.amount,
           rentals: 0,
           refundOfCa: 0,
           troopFee: 0,
           thinkingDay: 0,
-          oavfFee: 0,
-          honoraryFee: 0,
-          associateMemberFee: 0,
-          amount: creditedAmount
+          amount: payment.amount
         })
       }
+    }
+
+    // 'leader_membership' FlatFeePayments — same council-share-receipt gate as 'membership'
+    // MemberPayments above, folded into the same bulkPaymentId group when the Troop Leader's
+    // own share was paid alongside the per-member lines (its only appearance in this report —
+    // Troop Fee/Thinking Day Fee's cashReceipts-sourced rows below skip it, see
+    // fromTroopFlatFeePayments).
+    for (const t of troops) {
+      for (const payment of t.flatFeePayments ?? []) {
+        if (payment.amount <= 0 || payment.category !== 'leader_membership') continue
+        if (
+          !payment.councilShareReceipt ||
+          !inRange(toInputDate(payment.councilShareReceipt.date))
+        ) {
+          continue
+        }
+        const creditedAmount = membershipPaymentCouncilShare(payment, t.id, troopRegistrations)
+        if (creditedAmount <= 0) continue
+        addToMembershipGroup(
+          payment.bulkPaymentId ?? `single-${payment.id}`,
+          payment,
+          t,
+          creditedAmount
+        )
+      }
+    }
+
+    for (const g of membershipGroups.values()) {
+      rows.push({
+        siNo: g.receiptNumber ?? g.troopNumber,
+        receivedFrom: g.paidByName || g.leaderName || '',
+        nes: 0,
+        bcFee: 0,
+        dcFee: 0,
+        tgFee: 0,
+        csf: 0,
+        iccg: 0,
+        memReg: g.amount,
+        rentals: 0,
+        refundOfCa: 0,
+        troopFee: 0,
+        thinkingDay: 0,
+        amount: g.amount
+      })
     }
 
     // Every other real income source (Troop Fee/Thinking Day Fee, BC/DC/TG Group Fee, ICCG/
     // OAVF/Honorary/Associate Member fees, Cash Advance Refunds, any manually posted Journal
     // Voucher credit) — read from the same merged cashReceipts source SCRD/Council Budget/
-    // Income Statement already use (see the `cashReceipts` declaration above). 'Membership'
-    // (Troops) is skipped here — already counted via the scoutMembers loop above (Mem. Reg.). Most
+    // Income Statement already use (see the `cashReceipts` declaration above). The Troop
+    // Registration council-share rows are skipped here — already counted via the scoutMembers loop
+    // above (Mem. Reg.), and their 'Council Support Fund' category would otherwise land in CSF. Most
     // of the rest match one of the paper form's own fixed columns (see CashReceiptCategory in
     // scrd/types/cashReceipts.types.ts for the exact account text each registration module posts)
     // and land there, same as Mem. Reg./Rentals do above for their own auto sources; everything
     // else (Training/Camping Fees, Interest Income, Other Operations — not tied to a single
     // registration module) doesn't fit any fixed column, so it's counted in the row's own total
     // (still real cash — see Total Cash Collection) without a column of its own.
+    //
+    // OAVF/Honorary/Associate Member fees don't get their own columns (unlike BC/DC/TG Fee) —
+    // this report folds all three into Mem. Reg. alongside Troops' own membership fee, instead
+    // of a dedicated column each.
     for (const r of cashReceipts) {
-      if (r.category === 'Membership' || !inRange(toInputDate(r.date))) continue
+      if (r.sourceModule === 'troop-membership' || r.category === 'Membership') continue
+      if (!inRange(toInputDate(r.date))) continue
       const isRefundOfCa = r.category === 'Cash Advance Refund'
       const isBcFee = r.category === 'BC Group Fee'
       const isDcFee = r.category === 'DC Group Fee'
       const isTgFee = r.category === 'TG Group Fee'
       const isCsf = r.category === 'Council Support Fund'
-      const isIccg = r.category === 'ICCG Registration Fee'
+      const isIccg = r.category === 'CGS Registration Fee'
       const isTroopFee = r.category === 'Troop Fees'
       const isThinkingDay = r.category === 'Thinking Day Fund'
-      const isOavfFee = r.category === 'OAVF/Career Woman Membership Fee'
-      const isHonoraryFee = r.category === 'Honorary Member Fee'
-      const isAssociateMemberFee = r.category === 'Associate Member Fee'
+      const isMemRegFee =
+        r.category === 'OAVF/Career Woman Membership Fee' ||
+        r.category === 'Honorary Member Fee' ||
+        r.category === 'Associate Member Fee'
       rows.push({
         siNo: r.referenceNumber ?? '',
         receivedFrom: r.payor,
@@ -413,14 +524,11 @@ export function useDailyCollectionsTab() {
         tgFee: isTgFee ? r.amount : 0,
         csf: isCsf ? r.amount : 0,
         iccg: isIccg ? r.amount : 0,
-        memReg: 0,
+        memReg: isMemRegFee ? r.amount : 0,
         rentals: 0,
         refundOfCa: isRefundOfCa ? r.amount : 0,
         troopFee: isTroopFee ? r.amount : 0,
         thinkingDay: isThinkingDay ? r.amount : 0,
-        oavfFee: isOavfFee ? r.amount : 0,
-        honoraryFee: isHonoraryFee ? r.amount : 0,
-        associateMemberFee: isAssociateMemberFee ? r.amount : 0,
         amount: r.amount
       })
     }
@@ -481,9 +589,6 @@ export function useDailyCollectionsTab() {
           refundOfCa: t.refundOfCa + r.refundOfCa,
           troopFee: t.troopFee + r.troopFee,
           thinkingDay: t.thinkingDay + r.thinkingDay,
-          oavfFee: t.oavfFee + r.oavfFee,
-          honoraryFee: t.honoraryFee + r.honoraryFee,
-          associateMemberFee: t.associateMemberFee + r.associateMemberFee,
           amount: t.amount + r.amount
         }),
         { ...emptyReceiptTotals }
@@ -503,6 +608,21 @@ export function useDailyCollectionsTab() {
     ? rangeReports.flatMap((r) => r.attachments)
     : (existingReport?.attachments ?? [])
   const effectiveBeginningBalance = isRange ? beginningBalanceAsOf(dateFrom) : beginningBalance
+
+  // Only meaningful in single-day mode, where `beginningBalance` is a saved/editable snapshot —
+  // compares it against a fresh anchor-chain recompute that ignores that snapshot entirely, to
+  // surface exactly the drift that happens when a transaction dated before `dateFrom` gets
+  // entered into the system after this day's report was already saved (see computeFromAnchor's
+  // own comment). Rounded to cents before comparing so float drift doesn't produce a false flag.
+  const recomputedBeginningBalance = isRange ? null : computeFromAnchor(dateFrom)
+  const beginningBalanceStale =
+    !isRange &&
+    recomputedBeginningBalance !== null &&
+    Math.round(beginningBalance * 100) !== Math.round(recomputedBeginningBalance * 100)
+  function applyRecomputedBeginningBalance() {
+    if (recomputedBeginningBalance === null) return
+    setBeginningBalance(recomputedBeginningBalance)
+  }
 
   const totalCashCollection = receiptTotals.amount
   const totalCashOnHand = effectiveBeginningBalance + totalCashCollection
@@ -661,6 +781,9 @@ export function useDailyCollectionsTab() {
     isRange,
     beginningBalance: effectiveBeginningBalance,
     setBeginningBalance,
+    recomputedBeginningBalance,
+    beginningBalanceStale,
+    applyRecomputedBeginningBalance,
     autoReceiptRows,
     manualReceipts,
     addManualReceipt,

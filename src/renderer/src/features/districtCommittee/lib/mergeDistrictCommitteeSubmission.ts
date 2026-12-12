@@ -6,6 +6,7 @@ import { useDistrictCommitteeStore } from '../store/districtCommittee.store'
 import { useDistrictCommitteeRegistrationStore } from '../store/districtCommitteeRegistration.store'
 import {
   emptyRemittance,
+  remittanceForHeadcount,
   type RegistrationMember,
   type DistrictCommitteeRegistration
 } from '../types/districtCommitteeRegistration.types'
@@ -84,6 +85,7 @@ export function mergeDistrictCommitteeSubmission(
       updateMember(match.id, {
         position: sm.position || match.position,
         groupRepresented: sm.groupRepresented || match.groupRepresented,
+        beneficiary: sm.beneficiary || match.beneficiary,
         lastRegistrationStatus: 're-reg',
         isActive: true
       })
@@ -94,7 +96,7 @@ export function mergeDistrictCommitteeSubmission(
         birthdate: sm.birthdate,
         groupRepresented: sm.groupRepresented,
         regStatus: 're-reg',
-        beneficiary: match.beneficiary
+        beneficiary: sm.beneficiary || match.beneficiary
       })
     } else {
       newCount++
@@ -106,6 +108,7 @@ export function mergeDistrictCommitteeSubmission(
         fullName: sm.fullName,
         birthdate: sm.birthdate,
         groupRepresented: sm.groupRepresented,
+        beneficiary: sm.beneficiary,
         isActive: true,
         payments: [],
         lastRegistrationStatus: 'new'
@@ -117,7 +120,8 @@ export function mergeDistrictCommitteeSubmission(
         fullName: sm.fullName,
         birthdate: sm.birthdate,
         groupRepresented: sm.groupRepresented,
-        regStatus: 'new'
+        regStatus: 'new',
+        beneficiary: sm.beneficiary
       })
     }
   }
@@ -128,24 +132,22 @@ export function mergeDistrictCommitteeSubmission(
   const dfa = submission.members.find((m) => /dfa|field adviser/i.test(m.position))
   const commissioner = submission.members.find((m) => /commissioner|chair/i.test(m.position))
 
-  const rate = emptyRemittance()
-  const memberFeeTotal = (newCount + reRegCount) * rate.memberFeePerMember
-  const remittance = {
-    ...rate,
-    memberFeeTotal,
-    totalRemittance:
-      memberFeeTotal + rate.programDevelopmentFund + rate.mutualAssistanceFundContribution
-  }
+  // Same per-member computation the registration form itself uses (remittanceForHeadcount).
+  const remittance = remittanceForHeadcount(emptyRemittance(), newCount + reRegCount)
 
   const registration: DistrictCommitteeRegistration = {
     id: crypto.randomUUID(),
     districtCommitteeId: committee.id,
     schoolYear: membershipYear,
     dateApplied: today,
-    registrationStatus: existingCommittee ? 're-registered' : 'new',
+    registrationStatus:
+      submission.registrationStatus ?? (existingCommittee ? 're-registered' : 'new'),
     members: registrationMembers,
-    submittedByName: dfa?.fullName || submission.submittedByName,
-    notedByName: commissioner?.fullName,
+    // gspis-website sends the paper form's own signatures; the app never did.
+    submittedByName: submission.signedByName || dfa?.fullName || submission.submittedByName,
+    submittedByDate: submission.signedByDate,
+    notedByName: submission.notedByName || commissioner?.fullName,
+    notedByDate: submission.notedByDate,
     remittance,
     dcGroupFee: DC_GROUP_FEE_DEFAULT,
     cardsIssued: {},

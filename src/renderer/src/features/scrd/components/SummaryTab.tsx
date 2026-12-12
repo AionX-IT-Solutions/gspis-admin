@@ -8,6 +8,7 @@ import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModa
 import { Button } from '@/shared/components/ui/Button'
 import { FieldInput } from '@/shared/components/ui/FormField'
 import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
+import { Amount } from '@/shared/components/ui/Amount'
 import { formatCurrency } from '@/shared/lib/utils'
 import { useToast } from '@/app/hooks/useToast'
 import { usePermissions } from '@/app/hooks/usePermissions'
@@ -70,7 +71,11 @@ export function SummaryTab(data: ScrdComputations) {
       key: 'closing',
       header: t('scrd.summary.closing'),
       align: 'right',
-      render: (r) => <b>{formatCurrency(r.closing)}</b>
+      render: (r) => (
+        <b>
+          <Amount value={r.closing} />
+        </b>
+      )
     }
   ]
 
@@ -231,7 +236,9 @@ export function SummaryTab(data: ScrdComputations) {
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {t('scrd.summary.beginningBalance')}
           </p>
-          <p style={{ fontSize: 18, fontWeight: 700 }}>{formatCurrency(data.beginningBalance)}</p>
+          <p style={{ fontSize: 18, fontWeight: 700 }}>
+            <Amount value={data.beginningBalance} />
+          </p>
         </Card>
         <Card padding="14px">
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
@@ -253,7 +260,9 @@ export function SummaryTab(data: ScrdComputations) {
           <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
             {t('scrd.summary.endingBalance')}
           </p>
-          <p style={{ fontSize: 18, fontWeight: 700 }}>{formatCurrency(data.endingBalance)}</p>
+          <p style={{ fontSize: 18, fontWeight: 700 }}>
+            <Amount value={data.endingBalance} />
+          </p>
         </Card>
       </div>
 

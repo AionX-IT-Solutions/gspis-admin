@@ -6,11 +6,12 @@ import { usePermissions } from '@/app/hooks/usePermissions'
 import { useOrgSettingsStore } from '@/app/store/orgSettings.store'
 import { useTroopsStore } from '@/features/troops/store/troops.store'
 import { getMembershipYearLabel } from '@/features/troops/lib/membershipYear'
+import { useTroopRegistrationStore } from '@/features/troopRegistration/store/troopRegistration.store'
+import type { TroopRegistration } from '@/features/troopRegistration/types/troopRegistration.types'
 import { todayLocalIso } from '@/shared/lib/utils'
 import { useIccgRegistrationStore } from '../store/iccgRegistration.store'
 import { useIccgMemberStore } from '../store/iccgMember.store'
 import {
-  councilRetainedIccgFeeShare,
   emptyFee,
   type IccgAdultMember,
   type IccgFee,
@@ -30,6 +31,39 @@ function emptyGirlRow(): GirlFormRow {
 }
 function emptyAdultRow(): AdultFormRow {
   return { rowId: crypto.randomUUID(), fullName: '', email: '' }
+}
+
+// The printed form has exactly 40 numbered girl rows and 2 numbered adult rows — these are the
+// DEFAULT counts shown, not a hard cap: a troop with more than 40 active girls keeps every one
+// of them (extra numbered rows beyond 40), it just never pads below that printed minimum. Same
+// "pad to a minimum, never truncate real data" shape as District Committee's own
+// withFixedPositionRows, minus DC's fixed-position concept (every ICCG row is a uniform blank).
+const GIRL_ROW_COUNT = 40
+const ADULT_ROW_COUNT = 2
+
+function withFixedGirlRows(girls: GirlFormRow[]): GirlFormRow[] {
+  const blanks = Array.from({ length: Math.max(0, GIRL_ROW_COUNT - girls.length) }, emptyGirlRow)
+  return [...girls, ...blanks]
+}
+function withFixedAdultRows(adults: AdultFormRow[]): AdultFormRow[] {
+  const blanks = Array.from({ length: Math.max(0, ADULT_ROW_COUNT - adults.length) }, emptyAdultRow)
+  return [...adults, ...blanks]
+}
+
+function norm(value: string | undefined): string {
+  return (value ?? '').trim().toLowerCase()
+}
+
+// Same "most recently filed wins" rule as every other module's own copy of this helper (see
+// membershipCollectionRows.ts) — the troop's current Troop Leader/Co-Leader names live on its
+// latest filed Troop Registration, not on the Troop record itself.
+function findLatestTroopRegistration(
+  registrations: TroopRegistration[],
+  troopId: string
+): TroopRegistration | undefined {
+  return [...registrations]
+    .filter((r) => r.troopId === troopId)
+    .sort((a, b) => b.dateApplied.localeCompare(a.dateApplied))[0]
 }
 
 export function useIccgRegistrationForm() {
@@ -54,6 +88,8 @@ export function useIccgRegistrationForm() {
   const iccgMembers = useIccgMemberStore((s) => s.members)
   const startMonth = useOrgSettingsStore((s) => s.membershipYearStartMonth)
   const troops = useTroopsStore((s) => s.troops)
+  const scoutMembers = useTroopsStore((s) => s.scoutMembers)
+  const troopRegistrations = useTroopRegistrationStore((s) => s.registrations)
 
   const troopIdParam = searchParams.get('troopId') ?? ''
   const troopId = isNew ? troopIdParam : (existing?.troopId ?? '')
@@ -73,6 +109,7 @@ export function useIccgRegistrationForm() {
   const [notedByName, setNotedByName] = useState('')
   const [notedByDate, setNotedByDate] = useState('')
   const [processedByName, setProcessedByName] = useState('')
+  const [processedByDate, setProcessedByDate] = useState('')
   const [approvedByName, setApprovedByName] = useState('')
   const [fee, setFee] = useState<IccgFee>(emptyFee())
 
@@ -88,13 +125,16 @@ export function useIccgRegistrationForm() {
       setDateApplied(existing.dateApplied)
       setFormNo(existing.formNo ?? '')
       setSeriesYear(existing.seriesYear ?? '')
-      setGirls(existing.girls.map((g) => ({ ...g, rowId: crypto.randomUUID() })))
-      setAdults(existing.adults.map((a) => ({ ...a, rowId: crypto.randomUUID() })))
+      setGirls(withFixedGirlRows(existing.girls.map((g) => ({ ...g, rowId: crypto.randomUUID() }))))
+      setAdults(
+        withFixedAdultRows(existing.adults.map((a) => ({ ...a, rowId: crypto.randomUUID() })))
+      )
       setSubmittedByName(existing.submittedByName)
       setSubmittedByDate(existing.submittedByDate ?? '')
       setNotedByName(existing.notedByName ?? '')
       setNotedByDate(existing.notedByDate ?? '')
       setProcessedByName(existing.processedByName ?? '')
+      setProcessedByDate(existing.processedByDate ?? '')
       setApprovedByName(existing.approvedByName ?? '')
       setFee(existing.fee)
       setSeeded(true)
@@ -102,68 +142,99 @@ export function useIccgRegistrationForm() {
       setSchool(troop.sponsoringGroup ?? '')
       setSchoolYear(getMembershipYearLabel(startMonth))
       setDateApplied(todayLocalIso())
-      const roster = iccgMembers.filter((m) => m.troopId === troop.id && m.isActive)
-      const girlRoster = roster.filter((m) => m.role === 'girl')
-      const adultRoster = roster.filter((m) => m.role === 'adult')
+
+      // Girls/adults seed from the troop's OWN current roster — its scoutMembers, and its
+      // latest filed Troop Registration's Leader/Co-Leader — not ICCG's own roster, which is
+      // always empty on a troop's first filing. Each one is still resolved against any
+      // existing ICCG roster entry by name first, so a returning troop's already-established
+      // CGS members keep their own memberId instead of getting duplicated on save (same "form
+      // IS the lookup" match-or-create pattern mergeIccgSubmission.ts already uses).
+      const existingIccgRoster = iccgMembers.filter((m) => m.troopId === troop.id && m.isActive)
+      const findIccgMatch = (fullName: string, role: 'girl' | 'adult') =>
+        existingIccgRoster.find((m) => m.role === role && norm(m.fullName) === norm(fullName))
+
+      const troopGirls = scoutMembers.filter((m) => m.troopId === troop.id && m.isActive)
       setGirls(
-        girlRoster.length > 0
-          ? girlRoster.map((m) => ({
+        withFixedGirlRows(
+          troopGirls.map((m) => {
+            const match = findIccgMatch(m.fullName, 'girl')
+            return {
               rowId: crypto.randomUUID(),
-              memberId: m.id,
+              memberId: match?.id,
               fullName: m.fullName,
-              gradeYear: m.gradeYear,
-              email: m.email
-            }))
-          : [emptyGirlRow()]
+              gradeYear: match?.gradeYear ?? m.gradeYear,
+              email: match?.email
+            }
+          })
+        )
       )
+
+      const latestTroopReg = findLatestTroopRegistration(troopRegistrations, troop.id)
+      const troopLeaders = (latestTroopReg?.leaders ?? []).filter((l) => l.name.trim())
       setAdults(
-        adultRoster.length > 0
-          ? adultRoster.map((m) => ({
+        withFixedAdultRows(
+          troopLeaders.map((l) => {
+            const match = findIccgMatch(l.name, 'adult')
+            return {
               rowId: crypto.randomUUID(),
-              memberId: m.id,
-              fullName: m.fullName,
-              email: m.email
-            }))
-          : [emptyAdultRow(), emptyAdultRow()]
+              memberId: match?.id,
+              fullName: l.name.trim(),
+              email: match?.email
+            }
+          })
+        )
       )
       setSubmittedByName(troop.leaderName)
       setSeeded(true)
     }
-  }, [seeded, isNew, existing, troop, startMonth, iccgMembers])
+  }, [seeded, isNew, existing, troop, startMonth, iccgMembers, scoutMembers, troopRegistrations])
 
-  // ── Girls ──
-  function addGirlRow() {
-    setGirls((prev) => [...prev, emptyGirlRow()])
-  }
-  function removeGirlRow(rowId: string) {
-    setGirls((prev) => prev.filter((g) => g.rowId !== rowId))
-  }
+  // No per-row delete (or an "Add" button for the normal case) — this is a fixed 40/2-row page
+  // (see GIRL_ROW_COUNT/ADULT_ROW_COUNT above), not an open-ended roster, so there's nothing to
+  // remove and the usual 40/2 rows need no explicit "Add" either. addExtraGirlRow/
+  // addExtraAdultRow exist only for the rare troop that genuinely has more than 40 active
+  // girls (or needs a 3rd+ adult) — appends exactly one more blank row beyond the printed
+  // minimum, surfaced as a small link below the table rather than a per-row control, matching
+  // the paper form's own "blank rows aren't deletable, they're just unused" convention.
   function updateGirlRow(rowId: string, patch: Partial<GirlFormRow>) {
     setGirls((prev) => prev.map((g) => (g.rowId === rowId ? { ...g, ...patch } : g)))
   }
-
-  // ── Adults ──
-  function addAdultRow() {
-    setAdults((prev) => [...prev, emptyAdultRow()])
-  }
-  function removeAdultRow(rowId: string) {
-    setAdults((prev) => prev.filter((a) => a.rowId !== rowId))
+  function addExtraGirlRow() {
+    setGirls((prev) => [...prev, emptyGirlRow()])
   }
   function updateAdultRow(rowId: string, patch: Partial<AdultFormRow>) {
     setAdults((prev) => prev.map((a) => (a.rowId === rowId ? { ...a, ...patch } : a)))
   }
+  function addExtraAdultRow() {
+    setAdults((prev) => [...prev, emptyAdultRow()])
+  }
 
   // ── Fee ──
   function updateFee(patch: Partial<IccgFee>) {
-    setFee((prev) => {
-      const next = { ...prev, ...patch }
-      return { ...next, total: next.amountGirls + next.amountAdults }
-    })
+    setFee((prev) => ({ ...prev, ...patch }))
   }
 
   const girlsCount = useMemo(() => girls.filter((g) => g.fullName.trim()).length, [girls])
   const adultsCount = useMemo(() => adults.filter((a) => a.fullName.trim()).length, [adults])
-  const councilShare = councilRetainedIccgFeeShare(fee)
+
+  // amountGirls/amountAdults/total are never hand-typed — always headcount × the per-member
+  // rate NET of the Council's own retained share (feePerMemberTotal - feePerMemberCouncilShare,
+  // e.g. ₱20 - ₱5 = ₱15/member), same auto-compute mergeIccgSubmission.ts does for a mobile-app
+  // filing. This box's own AR No./Date Deposited/DCCR No. fields confirm it's a DEPOSIT record,
+  // not a "fee charged" one — the Council keeps its ₱5 share immediately (recognized separately
+  // via the Payments module's own bulk-payment flow), so only the remaining ₱15/member is what
+  // actually gets walked to the bank and deposited, which is what this box's Total prints and
+  // what the Membership Daily Collection Report reads as that troop's Total Amount Deposited
+  // (see membershipCollectionRows.ts's applyIccgRegistrationDeposits).
+  useEffect(() => {
+    setFee((prev) => {
+      const depositRate = prev.feePerMemberTotal - prev.feePerMemberCouncilShare
+      const amountGirls = girlsCount * depositRate
+      const amountAdults = adultsCount * depositRate
+      if (prev.amountGirls === amountGirls && prev.amountAdults === amountAdults) return prev
+      return { ...prev, amountGirls, amountAdults, total: amountGirls + amountAdults }
+    })
+  }, [girlsCount, adultsCount])
 
   function handleSave() {
     if (!canManage || !troop) return
@@ -235,6 +306,7 @@ export function useIccgRegistrationForm() {
       notedByName: notedByName.trim() || undefined,
       notedByDate: notedByDate || undefined,
       processedByName: processedByName.trim() || undefined,
+      processedByDate: processedByDate || undefined,
       approvedByName: approvedByName.trim() || undefined,
       fee
     }
@@ -257,7 +329,7 @@ export function useIccgRegistrationForm() {
       toast.success(t('iccgRegistration.toast.updated'))
     }
 
-    navigate('/iccg-registrations?tab=registrations')
+    navigate('/iccg-registrations')
   }
 
   return {
@@ -277,13 +349,11 @@ export function useIccgRegistrationForm() {
     seriesYear,
     setSeriesYear,
     girls,
-    addGirlRow,
-    removeGirlRow,
     updateGirlRow,
+    addExtraGirlRow,
     adults,
-    addAdultRow,
-    removeAdultRow,
     updateAdultRow,
+    addExtraAdultRow,
     girlsCount,
     adultsCount,
     submittedByName,
@@ -296,11 +366,12 @@ export function useIccgRegistrationForm() {
     setNotedByDate,
     processedByName,
     setProcessedByName,
+    processedByDate,
+    setProcessedByDate,
     approvedByName,
     setApprovedByName,
     fee,
     updateFee,
-    councilShare,
     handleSave
   }
 }

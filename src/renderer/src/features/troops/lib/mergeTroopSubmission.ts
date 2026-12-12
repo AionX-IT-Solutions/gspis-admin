@@ -3,6 +3,7 @@ import { todayLocalIso } from '@/shared/lib/utils'
 import { useTroopRegistrationStore } from '@/features/troopRegistration/store/troopRegistration.store'
 import {
   emptyRemittance,
+  membershipFeeBreakdownTotal,
   type RegistrationLeader,
   type RegistrationMember,
   type TroopRegistration
@@ -52,6 +53,12 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
     ? troops.find((t) => norm(t.troopNumber) === troopNumberKey)
     : undefined
 
+  // gspis-website sends the paper form's whole REGISTRATION OF LEADERS table; the mobile app
+  // only ever sent the two names. Blank rows are unfilled lines, not leaders.
+  const submittedLeaders = (submission.leaders ?? []).filter((l) => l.name.trim())
+  const troopLeaderRow = submittedLeaders.find((l) => l.position === 'Troop Leader')
+  const coLeaderRow = submittedLeaders.find((l) => l.position === 'Co-Leader')
+
   let troop: Troop
   if (existingTroop) {
     troop = {
@@ -65,7 +72,20 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
       troopAddress: submission.troopAddress || existingTroop.troopAddress,
       troopTelNo: submission.troopTelNo || existingTroop.troopTelNo,
       district: submission.district || existingTroop.district,
-      sponsoringGroup: submission.sponsoringGroup || existingTroop.sponsoringGroup
+      sponsoringGroup: submission.sponsoringGroup || existingTroop.sponsoringGroup,
+      districtCommitteeName:
+        submission.districtCommitteeName || existingTroop.districtCommitteeName,
+      barangayCommitteeName:
+        submission.barangayCommitteeName || existingTroop.barangayCommitteeName,
+      completeMailingAddress:
+        submission.completeMailingAddress || existingTroop.completeMailingAddress,
+      troopBirthday: submission.troopBirthday || existingTroop.troopBirthday,
+      troopType: submission.troopType ?? existingTroop.troopType,
+      leaderRboStatus: troopLeaderRow?.rboStatus ?? existingTroop.leaderRboStatus,
+      leaderBeneficiary: troopLeaderRow?.beneficiary || existingTroop.leaderBeneficiary,
+      assistantLeaderRboStatus: coLeaderRow?.rboStatus ?? existingTroop.assistantLeaderRboStatus,
+      assistantLeaderBeneficiary:
+        coLeaderRow?.beneficiary || existingTroop.assistantLeaderBeneficiary
     }
     updateTroop(troop.id, troop)
   } else {
@@ -83,7 +103,16 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
       troopAddress: submission.troopAddress,
       troopTelNo: submission.troopTelNo,
       district: submission.district,
-      sponsoringGroup: submission.sponsoringGroup
+      sponsoringGroup: submission.sponsoringGroup,
+      districtCommitteeName: submission.districtCommitteeName,
+      barangayCommitteeName: submission.barangayCommitteeName,
+      completeMailingAddress: submission.completeMailingAddress,
+      troopBirthday: submission.troopBirthday,
+      troopType: submission.troopType,
+      leaderRboStatus: troopLeaderRow?.rboStatus,
+      leaderBeneficiary: troopLeaderRow?.beneficiary,
+      assistantLeaderRboStatus: coLeaderRow?.rboStatus,
+      assistantLeaderBeneficiary: coLeaderRow?.beneficiary
     }
     addTroop(troop)
   }
@@ -98,12 +127,17 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
       (m) => norm(m.fullName) === norm(sm.fullName) && m.birthdate === sm.birthdate
     )
     if (match) {
+      // A roster record is proof this girl was registered before — 're-reg' regardless of
+      // which box the applicant ticked.
       reRegCount++
       updateScoutMember(match.id, {
         level: sm.level || match.level,
         guardianName: sm.guardianName || match.guardianName,
         guardianContact: sm.guardianContact || match.guardianContact,
         address: sm.address || match.address,
+        patrol: sm.patrol || match.patrol,
+        gradeYear: sm.gradeYear || match.gradeYear,
+        beneficiary: sm.beneficiary || match.beneficiary,
         lastRegistrationStatus: 're-reg',
         membershipYear,
         renewedAt: today,
@@ -111,15 +145,19 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
       })
       registrationMembers.push({
         scoutMemberId: match.id,
-        patrol: match.patrol ?? '',
+        patrol: sm.patrol || match.patrol || '',
         fullName: sm.fullName,
         birthdate: sm.birthdate,
-        gradeYear: match.gradeYear,
+        gradeYear: sm.gradeYear || match.gradeYear,
         regStatus: 're-reg',
-        beneficiary: match.beneficiary
+        beneficiary: sm.beneficiary || match.beneficiary
       })
     } else {
-      newCount++
+      // No roster record to contradict it, so the applicant's own Re-Reg/New tick stands
+      // (a member registered on paper before this system existed is still a re-reg).
+      const regStatus = sm.regStatus ?? 'new'
+      if (regStatus === 're-reg') reRegCount++
+      else newCount++
       const newMemberId = crypto.randomUUID()
       const newMember: ScoutMember = {
         id: newMemberId,
@@ -130,50 +168,53 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
         guardianName: sm.guardianName,
         guardianContact: sm.guardianContact,
         address: sm.address,
+        patrol: sm.patrol,
+        gradeYear: sm.gradeYear,
+        beneficiary: sm.beneficiary,
         membershipYear,
         renewedAt: today,
         payments: [],
         isActive: true,
-        lastRegistrationStatus: 'new'
+        lastRegistrationStatus: regStatus
       }
       addScoutMember(newMember)
       registrationMembers.push({
         scoutMemberId: newMemberId,
-        patrol: '',
+        patrol: sm.patrol || '',
         fullName: sm.fullName,
         birthdate: sm.birthdate,
-        regStatus: 'new'
+        gradeYear: sm.gradeYear,
+        regStatus,
+        beneficiary: sm.beneficiary
       })
     }
   }
 
-  const leaders: RegistrationLeader[] = [
-    { position: 'Troop Leader', name: submission.leaderName, trained: false, rboStatus: 'new' },
-    ...(submission.assistantLeaderName?.trim()
-      ? [
-          {
-            position: 'Co-Leader',
-            name: submission.assistantLeaderName,
-            trained: false,
-            rboStatus: 'new' as const
-          }
-        ]
-      : [])
-  ]
+  const leaders: RegistrationLeader[] = submittedLeaders.length
+    ? submittedLeaders
+    : [
+        { position: 'Troop Leader', name: submission.leaderName, trained: false, rboStatus: 'new' },
+        ...(submission.assistantLeaderName?.trim()
+          ? [
+              {
+                position: 'Co-Leader',
+                name: submission.assistantLeaderName,
+                trained: false,
+                rboStatus: 'new' as const
+              }
+            ]
+          : [])
+      ]
 
-  const rate = emptyRemittance()
+  // membershipFeeGirlsNew/ReReg are a HEADCOUNT (see membershipFeeBreakdownTotal), not a peso
+  // amount — totalRemittance below turns that into the real pesos.
   const remittance = {
-    ...rate,
-    membershipFeeGirlsNew: newCount * rate.membershipFeePerMemberTotal,
-    membershipFeeGirlsReReg: reRegCount * rate.membershipFeePerMemberTotal
+    ...emptyRemittance(),
+    membershipFeeGirlsNew: newCount,
+    membershipFeeGirlsReReg: reRegCount
   }
   remittance.totalRemittance =
-    remittance.membershipFeeGirlsReReg +
-    remittance.membershipFeeGirlsNew +
-    remittance.membershipFeeLeaderReReg +
-    remittance.membershipFeeLeaderNew +
-    remittance.membershipFeeCoLeaderReReg +
-    remittance.membershipFeeCoLeaderNew +
+    membershipFeeBreakdownTotal(remittance) +
     remittance.programDevelopmentFund +
     remittance.mutualAssistanceFundContribution +
     remittance.magazineSubscriptionFee
@@ -181,13 +222,18 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
   const registration: TroopRegistration = {
     id: crypto.randomUUID(),
     troopId: troop.id,
-    schoolYear: membershipYear,
-    dateApplied: today,
-    troopStatus: existingTroop ? 're-registered' : 'new',
-    ageLevel: guessAgeLevel(submission.level || troop.level),
+    schoolYear: submission.schoolYear || membershipYear,
+    dateApplied: submission.dateApplied || today,
+    troopStatus: submission.troopStatus ?? (existingTroop ? 're-registered' : 'new'),
+    ageLevel: submission.ageLevel ?? guessAgeLevel(submission.level || troop.level),
     leaders,
     members: registrationMembers,
-    submittedByName: submission.leaderName,
+    // The paper form's own "Submitted by" signature when the website sent one; the app never
+    // did, so it keeps falling back to the Troop Leader's name.
+    submittedByName: submission.signedByName || submission.leaderName,
+    submittedByDate: submission.signedByDate,
+    notedByName: submission.notedByName,
+    notedByDate: submission.notedByDate,
     remittance,
     cardsIssued: {},
     // No standard rate exists for this one (see useTroopRegistrationForm.ts's troopFee

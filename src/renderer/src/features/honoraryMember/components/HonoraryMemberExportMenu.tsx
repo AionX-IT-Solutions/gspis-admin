@@ -4,7 +4,6 @@ import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModa
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { useToast } from '@/app/hooks/useToast'
 import {
-  exportHonoraryMemberRegistrationExcel,
   exportHonoraryMemberRegistrationPdf,
   exportHonoraryMemberRegistrationDocx,
   buildHonoraryMemberRegistrationPdfDoc,
@@ -23,13 +22,8 @@ export function HonoraryMemberExportMenu({ data }: HonoraryMemberExportMenuProps
   return (
     <>
       <ExportMenu
-        iconOnly
-        title={t('honoraryMember.exportLabel')}
+        label={t('honoraryMember.exportLabel')}
         onView={async () => preview.openPreview(await buildHonoraryMemberRegistrationPdfDoc(data))}
-        onExportExcel={() => {
-          exportHonoraryMemberRegistrationExcel(data)
-          toast.success(t('honoraryMember.toast.exportedExcel'))
-        }}
         onExportPdf={() => {
           exportHonoraryMemberRegistrationPdf(data)
           toast.success(t('honoraryMember.toast.exportedPdf'))
@@ -44,10 +38,6 @@ export function HonoraryMemberExportMenu({ data }: HonoraryMemberExportMenuProps
         onClose={preview.closePreview}
         url={preview.url}
         title={`${t('honoraryMember.title')} — ${data.member.lastName}, ${data.member.firstName}`}
-        onDownloadExcel={() => {
-          exportHonoraryMemberRegistrationExcel(data)
-          toast.success(t('honoraryMember.toast.exportedExcel'))
-        }}
         onDownloadPdf={() => {
           exportHonoraryMemberRegistrationPdf(data)
           toast.success(t('honoraryMember.toast.exportedPdf'))

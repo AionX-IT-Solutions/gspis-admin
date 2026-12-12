@@ -51,6 +51,7 @@ export function useBankBalances() {
   const cashReceipts = useCashReceiptRows()
   const sales = usePOSStore((s) => s.sales)
   const purchases = usePOSStore((s) => s.purchases)
+  const receivedPurchaseOrders = usePOSStore((s) => s.receivedPurchaseOrders)
   const bookings = useRentalsStore((s) => s.bookings)
   const dailyCollectionReports = useDailyCollectionsStore((s) => s.reports)
   // Every deposit logged under Reports > Daily Collections > Cash Deposits — a *transfer*,
@@ -98,6 +99,7 @@ export function useBankBalances() {
       map.set(account, (map.get(account) ?? 0) + safeAmount(amount))
     getExpenseVouchers(vouchers).forEach((v) => add(v.bankAccountRef ?? 'Cash on Hand', v.amount))
     purchases.forEach((p) => add('Cash on Hand', p.amount))
+    receivedPurchaseOrders.forEach((po) => add('Cash on Hand', po.total))
     deposits.forEach((d) => add('Cash on Hand', d.amount))
     // A cash-advance liquidation JV that overspent its advance owes the payee the excess
     // back in real cash — the mirror image of an underspent one's leftover refund, which
@@ -113,7 +115,7 @@ export function useBankBalances() {
         if (reimbursement > 0) add(v.bankAccountRef ?? 'Cash on Hand', reimbursement)
       })
     return map
-  }, [vouchers, purchases, deposits])
+  }, [vouchers, purchases, receivedPurchaseOrders, deposits])
 
   // Every real registered bank — "Cash on Hand" is one of these too (see banks.store.ts's
   // hydrate, which backfills it for any install that predates it being added to SEED_BANKS),

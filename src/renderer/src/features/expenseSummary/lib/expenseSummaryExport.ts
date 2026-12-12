@@ -18,6 +18,13 @@ import {
   saveDocx
 } from '@/shared/lib/docxExport'
 import type { Voucher } from '@/features/vouchers/types/vouchers.types'
+import { isPettyCashVoucher } from '@/features/vouchers/lib/expenseVouchers'
+import {
+  buildPettyCashPdfDoc,
+  exportPettyCashDocx,
+  exportPettyCashExcel,
+  pettyCashFilename
+} from './pettyCashExport'
 import {
   emptyExpenseSummaryItem,
   expenseSummaryTotal,
@@ -69,7 +76,7 @@ function exportFilename(voucher: Voucher, ext: string): string {
 }
 
 const THIN_BORDER: Partial<ExcelJS.Border> = { style: 'thin' }
-const PESO_FMT = '"₱"#,##0.00'
+const PESO_FMT = '"₱"#,##0.00;[Red]-"₱"#,##0.00'
 
 function downloadWorkbook(wb: ExcelJS.Workbook, filename: string) {
   wb.xlsx.writeBuffer().then((buffer) => {
@@ -294,6 +301,7 @@ export async function exportExpenseSummaryExcel(
   items: ExpenseSummaryItem[],
   relatedVoucherNumber?: string
 ) {
+  if (isPettyCashVoucher(voucher)) return exportPettyCashExcel(voucher, items)
   const rows = items.length > 0 ? items : [emptyExpenseSummaryItem()]
   const categories = distinctCategories(rows)
   const hasGrandTotalCol = categories.length > 1
@@ -357,7 +365,7 @@ export async function exportExpenseSummaryExcel(
       const catCol = 4 + categories.indexOf(categoryOf(item))
       const cell = sheet.getCell(r, catCol)
       cell.value = item.amount
-      cell.numFmt = '#,##0.00'
+      cell.numFmt = '#,##0.00;[Red]-#,##0.00'
       cell.alignment = { horizontal: 'center' }
     }
   })
@@ -377,7 +385,7 @@ export async function exportExpenseSummaryExcel(
     const colLetter = sheet.getColumn(col).letter
     const cell = sheet.getCell(totalRow, col)
     cell.value = { formula: `SUM(${colLetter}${firstDataRow}:${colLetter}${lastDataRow})` }
-    cell.numFmt = '#,##0.00'
+    cell.numFmt = '#,##0.00;[Red]-#,##0.00'
     cell.font = { bold: true, size: 11 }
     cell.alignment = { horizontal: 'center' }
     cell.border = { top: THIN_BORDER, bottom: { style: hasGrandTotalCol ? 'thin' : 'double' } }
@@ -385,7 +393,7 @@ export async function exportExpenseSummaryExcel(
   if (hasGrandTotalCol) {
     const cell = sheet.getCell(totalRow, span)
     cell.value = expenseSummaryTotal(items)
-    cell.numFmt = '#,##0.00'
+    cell.numFmt = '#,##0.00;[Red]-#,##0.00'
     cell.font = { bold: true, size: 11 }
     cell.alignment = { horizontal: 'center' }
     cell.border = { top: THIN_BORDER, bottom: { style: 'double' } }
@@ -452,6 +460,7 @@ export async function buildExpenseSummaryPdfDoc(
   items: ExpenseSummaryItem[],
   relatedVoucherNumber?: string
 ) {
+  if (isPettyCashVoucher(voucher)) return buildPettyCashPdfDoc(items)
   const doc = createPdf('portrait')
   let y = await addHeaderLines(doc, [
     { text: orgHeader.orgName, bold: true },
@@ -501,7 +510,10 @@ export async function exportExpenseSummaryPdf(
   relatedVoucherNumber?: string
 ) {
   const doc = await buildExpenseSummaryPdfDoc(voucher, items, relatedVoucherNumber)
-  savePdf(doc, exportFilename(voucher, 'pdf'))
+  savePdf(
+    doc,
+    isPettyCashVoucher(voucher) ? pettyCashFilename(voucher, 'pdf') : exportFilename(voucher, 'pdf')
+  )
 }
 
 export async function exportExpenseSummaryDocx(
@@ -509,6 +521,7 @@ export async function exportExpenseSummaryDocx(
   items: ExpenseSummaryItem[],
   relatedVoucherNumber?: string
 ) {
+  if (isPettyCashVoucher(voucher)) return exportPettyCashDocx(voucher, items)
   const categories = distinctCategories(items.length > 0 ? items : [emptyExpenseSummaryItem()])
   const recap = cashAdvanceRecapRows(voucher, items)
   const children = [

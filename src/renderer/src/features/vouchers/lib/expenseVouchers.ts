@@ -13,6 +13,52 @@ export function voucherCategory(voucher: Voucher): string {
   return voucher.accountLines[0]?.account?.trim() || 'Other'
 }
 
+/** A Petty Cash Fund replenishment — an ordinary disbursement (Check Voucher) whose debit
+ *  lines come from its Petty Cash Fund Expenses summary (see derivePettyCashLines). */
+export function isPettyCashVoucher(voucher: Voucher): boolean {
+  return voucher.voucherType === 'check_voucher' && !!voucher.pettyCash
+}
+
+/** How an expense voucher's amount splits across expense categories, for the reports that
+ *  total spending per category (Income Statement, Council Budget auto-actuals). A plain Check
+ *  Voucher keeps the long-standing rule — its whole amount under its first GL account (see
+ *  voucherCategory). A Petty Cash replenishment pays for several categories at once, one
+ *  debit line per column of its summary, so each line counts under its own account instead. */
+export function expenseVoucherDebitLines(voucher: Voucher): { account: string; amount: number }[] {
+  if (isPettyCashVoucher(voucher)) {
+    const debits = voucher.accountLines.filter((l) => l.debit > 0)
+    if (debits.length > 0) {
+      return debits.map((l) => ({ account: l.account.trim() || 'Other', amount: l.debit }))
+    }
+  }
+  return [{ account: voucherCategory(voucher), amount: voucher.amount }]
+}
+
+/** A Petty Cash replenishment's debit lines are a mechanical consequence of its Petty Cash
+ *  Fund Expenses summary — one line per expense category (a column on the Council's sheet,
+ *  e.g. "Office Supplies"), summed from the PCV rows, first-seen order — and its amount is the
+ *  sheet's grand total. The credit side stays implicit (the voucher's bank account) unless the
+ *  accountant had itemized it: then its first credit account is kept, re-totalled to match, so
+ *  the voucher still balances. */
+export function derivePettyCashLines(
+  items: CashAdvanceExpenseItem[],
+  existingLines: VoucherAccountLine[]
+): { accountLines: VoucherAccountLine[]; amount: number } {
+  const categoryTotals = new Map<string, number>()
+  for (const item of items) {
+    const category = item.category.trim() || 'Other'
+    categoryTotals.set(category, (categoryTotals.get(category) ?? 0) + (item.amount || 0))
+  }
+  const amount = [...categoryTotals.values()].reduce((sum, v) => sum + v, 0)
+  const debitLines: VoucherAccountLine[] = [...categoryTotals.entries()].map(
+    ([account, debit]) => ({ account, debit, credit: 0 })
+  )
+  const itemizedCredit = existingLines.find((l) => l.credit > 0)
+  const creditLines: VoucherAccountLine[] =
+    itemizedCredit && amount > 0 ? [{ ...itemizedCredit, debit: 0, credit: amount }] : []
+  return { accountLines: [...debitLines, ...creditLines], amount }
+}
+
 /** A voucher account label can be a plain Council Budget category name ("6. Trainings") or
  *  a compound "{budget category} - {specific item}" label (e.g. "6. Trainings - Meals and
  *  Snacks") kept for itemized traceability on a cash-advance liquidation's Summary of

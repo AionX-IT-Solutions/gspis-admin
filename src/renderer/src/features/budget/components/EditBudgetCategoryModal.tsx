@@ -6,6 +6,7 @@ import { Button } from '@/shared/components/ui/Button'
 import { FormField, FieldInput, FieldSelect } from '@/shared/components/ui/FormField'
 import { SuggestInput } from '@/shared/components/ui/SuggestInput'
 import { formatCurrency } from '@/shared/lib/utils'
+import { withCgsName } from '@/shared/lib/cgsName'
 import {
   CASH_RECEIPT_CATEGORIES,
   type CashReceiptCategory
@@ -19,6 +20,14 @@ import type {
   BudgetSourceRule,
   BudgetSourceType
 } from '../types/budgetSourceMapping.types'
+
+/** For an income line, whose categories are a closed list. An expense line's are free-text GL
+ *  account names, which must keep matching their vouchers as typed. */
+function withCurrentCategoryNames(rule: BudgetSourceRule): BudgetSourceRule {
+  return rule.voucherCategories
+    ? { ...rule, voucherCategories: rule.voucherCategories.map(withCgsName) }
+    : rule
+}
 
 const RENTAL_SPACE_CATEGORIES: RentalSpaceCategory[] = ['hall', 'room', 'space']
 const INCOME_SOURCE_TYPES: BudgetSourceType[] = ['voucher', 'pos', 'rental']
@@ -63,7 +72,8 @@ export function EditBudgetCategoryModal({
     if (!category) return
     setBudgetedAmount(String(category.budgetedAmount))
     setMonthlyActuals(category.monthlyActuals)
-    setRules(getSourceMapping(category.name)?.rules ?? [])
+    const savedRules = getSourceMapping(category.name)?.rules ?? []
+    setRules(category.section === 'income' ? savedRules.map(withCurrentCategoryNames) : savedRules)
   }, [category, getSourceMapping])
 
   const totalActual = monthlyActuals.reduce((s, v) => s + v, 0)

@@ -1,3 +1,4 @@
+import { amountColor } from '@/shared/lib/negativeAmount'
 import { formatCurrency } from '@/shared/lib/utils'
 
 interface ReportRowProps {
@@ -27,7 +28,13 @@ export function ReportRow({ label, value, bold, indent }: ReportRowProps) {
       >
         {label}
       </span>
-      <span style={{ fontSize: 13, color: 'var(--text-primary)', fontWeight: bold ? 700 : 500 }}>
+      <span
+        style={{
+          fontSize: 13,
+          color: amountColor(value, 'var(--text-primary)'),
+          fontWeight: bold ? 700 : 500
+        }}
+      >
         {formatCurrency(value)}
       </span>
     </div>

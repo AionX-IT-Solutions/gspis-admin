@@ -37,11 +37,11 @@ export function PrintCouncilShareReceiptModal({
     cashierName,
     setCashierName,
     officialReceiptLines,
+    receiptTotal,
+    printing,
     handleSubmit,
     receiptType,
     setReceiptType,
-    receiptNumber,
-    setReceiptNumber,
     tin,
     setTin,
     address,
@@ -77,10 +77,10 @@ export function PrintCouncilShareReceiptModal({
       size="lg"
       footer={
         <>
-          <Button variant="secondary" size="sm" onClick={onClose}>
+          <Button variant="secondary" size="sm" onClick={onClose} disabled={printing}>
             {t('common.cancel')}
           </Button>
-          <Button variant="primary" size="sm" onClick={handleSubmit}>
+          <Button variant="primary" size="sm" onClick={handleSubmit} loading={printing}>
             {t('receipts.councilShareReceipt.recordAndPrint')}
           </Button>
         </>
@@ -89,6 +89,11 @@ export function PrintCouncilShareReceiptModal({
       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
         {t('receipts.councilShareReceipt.hint')}
       </p>
+      {target.addsSeparateFees && (
+        <p style={{ fontSize: 12, color: '#f59e0b', marginBottom: 14 }}>
+          {t('receipts.councilShareReceipt.separateFeesNote')}
+        </p>
+      )}
 
       <div
         style={{
@@ -120,8 +125,6 @@ export function PrintCouncilShareReceiptModal({
       <ReceiptFieldsSection
         receiptType={receiptType}
         onReceiptTypeChange={setReceiptType}
-        receiptNumber={receiptNumber}
-        onReceiptNumberChange={setReceiptNumber}
         tin={tin}
         onTinChange={setTin}
         address={address}
@@ -134,7 +137,7 @@ export function PrintCouncilShareReceiptModal({
         onCheckNumberChange={setCheckNumber}
         officialReceiptLines={officialReceiptLines}
         officialReceiptTotalLabel={t('receipts.councilShareReceipt.amountLabel')}
-        officialReceiptTotal={target.councilShareAmount}
+        officialReceiptTotal={receiptTotal}
         breakdown={breakdown}
         onBreakdownAmountChange={setBreakdownAmount}
         othersLabel={othersLabel}
@@ -142,11 +145,11 @@ export function PrintCouncilShareReceiptModal({
         othersAmount={othersAmount}
         onOthersAmountChange={setOthersAmount}
         acknowledgmentTotal={acknowledgmentTotal}
-        targetTotal={target.councilShareAmount}
+        targetTotal={receiptTotal}
       />
 
       <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 14, textAlign: 'right' }}>
-        {t('receipts.councilShareReceipt.amountLabel')}: {formatCurrency(target.councilShareAmount)}
+        {t('receipts.councilShareReceipt.amountLabel')}: {formatCurrency(receiptTotal)}
       </p>
     </Modal>
   )

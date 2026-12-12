@@ -6,6 +6,7 @@ import { useBarangayCommitteeStore } from '../store/barangayCommittee.store'
 import { useBarangayCommitteeRegistrationStore } from '../store/barangayCommitteeRegistration.store'
 import {
   emptyRemittance,
+  remittanceForHeadcount,
   type RegistrationMember,
   type BarangayCommitteeRegistration
 } from '../types/barangayCommitteeRegistration.types'
@@ -84,10 +85,12 @@ export function mergeBarangayCommitteeSubmission(
       (m) => norm(m.fullName) === norm(sm.fullName) && m.birthdate === sm.birthdate
     )
     if (match) {
+      // A roster record is proof of a past registration — 're-reg' whatever the applicant ticked.
       reRegCount++
       updateMember(match.id, {
         position: sm.position || match.position,
         groupRepresented: sm.groupRepresented || match.groupRepresented,
+        beneficiary: sm.beneficiary || match.beneficiary,
         lastRegistrationStatus: 're-reg',
         isActive: true
       })
@@ -98,10 +101,13 @@ export function mergeBarangayCommitteeSubmission(
         birthdate: sm.birthdate,
         groupRepresented: sm.groupRepresented,
         regStatus: 're-reg',
-        beneficiary: match.beneficiary
+        beneficiary: sm.beneficiary || match.beneficiary
       })
     } else {
-      newCount++
+      // No roster record to contradict it, so the applicant's own Re-Reg/New tick stands.
+      const regStatus = sm.regStatus ?? 'new'
+      if (regStatus === 're-reg') reRegCount++
+      else newCount++
       const newMemberId = crypto.randomUUID()
       const newMember: BarangayCommitteeMember = {
         id: newMemberId,
@@ -110,9 +116,10 @@ export function mergeBarangayCommitteeSubmission(
         fullName: sm.fullName,
         birthdate: sm.birthdate,
         groupRepresented: sm.groupRepresented,
+        beneficiary: sm.beneficiary,
         isActive: true,
         payments: [],
-        lastRegistrationStatus: 'new'
+        lastRegistrationStatus: regStatus
       }
       addMember(newMember)
       registrationMembers.push({
@@ -121,7 +128,8 @@ export function mergeBarangayCommitteeSubmission(
         fullName: sm.fullName,
         birthdate: sm.birthdate,
         groupRepresented: sm.groupRepresented,
-        regStatus: 'new'
+        regStatus,
+        beneficiary: sm.beneficiary
       })
     }
   }
@@ -131,23 +139,20 @@ export function mergeBarangayCommitteeSubmission(
   // submitted this if no Chairman row was included.
   const chairman = submission.members.find((m) => /chair/i.test(m.position))
 
-  const rate = emptyRemittance()
-  const memberFeeTotal = (newCount + reRegCount) * rate.memberFeePerMember
-  const remittance = {
-    ...rate,
-    memberFeeTotal,
-    totalRemittance:
-      memberFeeTotal + rate.programDevelopmentFund + rate.mutualAssistanceFundContribution
-  }
+  // Same per-member computation the registration form itself uses (remittanceForHeadcount).
+  const remittance = remittanceForHeadcount(emptyRemittance(), newCount + reRegCount)
 
   const registration: BarangayCommitteeRegistration = {
     id: crypto.randomUUID(),
     barangayCommitteeId: committee.id,
     schoolYear: membershipYear,
     dateApplied: today,
-    registrationStatus: existingCommittee ? 're-registered' : 'new',
+    registrationStatus:
+      submission.registrationStatus ?? (existingCommittee ? 're-registered' : 'new'),
     members: registrationMembers,
-    submittedByName: chairman?.fullName || submission.submittedByName,
+    // gspis-website sends the paper form's own signature; the app never did.
+    submittedByName: submission.signedByName || chairman?.fullName || submission.submittedByName,
+    submittedByDate: submission.signedByDate,
     remittance,
     bcGroupFee: BC_GROUP_FEE_DEFAULT,
     cardsIssued: {},

@@ -33,6 +33,8 @@ export const RESERVED_AUTO_CATEGORIES = [
   'DC Group Fee',
   'TG Group Fee',
   'OAVF/Career Woman Membership Fee',
+  'CGS Registration Fee',
+  // Vouchers saved before ICCG was renamed CGS.
   'ICCG Registration Fee',
   'Honorary Member Fee',
   'Associate Member Fee'
@@ -55,18 +57,18 @@ export interface RegistrationCashReceiptSources {
 }
 
 // A filed Troop Registration's own council-retained share of the GSP Membership Fee — credited
-// only once its second, internal "Council Share Receipt" has been printed from the Payments tab
+// only once its second, internal "Council Share Receipt" has been printed from its own page
 // (see PrintCouncilShareReceiptModal/findReceiptedCouncilShare), NOT as soon as the Payment
 // tab's "Record Bulk Payment" flow collects a 'membership' payment toward this filing — that
 // member-facing AR/SI only covers the gross amount collected, not the Council's own cut, and in
 // real life the Council's share gets receipted a second time before it's recognized as Council
 // income. Only for the share of what's actually been receipted so far, never the filing's full
 // typed total and never straight from the registration form's own save. Categorized as
-// 'Membership' — matching the label used everywhere else this money is shown (the Payment tab's
-// own "Membership" checkbox, Council Budget's "Membership" Source category) — even though it
-// still funds the Council Budget's "1. Council Support Fund" income line (startingBudget.ts);
-// that's the line's real accounting name, distinct from "2. Troop, BC/DC Fees" (the troop's own
-// flat annual fee, a completely different source of money). The flat Troop Fee and Thinking Day
+// 'Council Support Fund' — the Council Budget income line this money funds ("1. Council Support
+// Fund", startingBudget.ts), distinct from "2. Troop, BC/DC Fees" (the troop's own flat annual
+// fee, a completely different source of money). It used to be 'Membership'; Budget Source rules
+// saved under that name still match these rows (see budgetAutoActuals.ts), and Daily
+// Collections skips them by sourceModule. The flat Troop Fee and Thinking Day
 // Fee used to be credited here too, but those are already correctly covered by
 // fromTroopFlatFeePayments below (populated by the same Payment tab, same 'Troop Fees'/
 // 'Thinking Day Fund' categories) — crediting them here too was a duplicate, not a distinct
@@ -78,7 +80,7 @@ function fromTroopRegistrations(
 ): CashReceipt[] {
   const rows: CashReceipt[] = []
   for (const reg of registrations) {
-    const payment = findReceiptedCouncilShare(reg, registrations, scoutMembers)
+    const payment = findReceiptedCouncilShare(reg, registrations, scoutMembers, troops)
     if (!payment || payment.amount <= 0) continue
     const troop = troops.find((t) => t.id === reg.troopId)
     const label = troop?.troopNumber ?? reg.troopId
@@ -88,10 +90,11 @@ function fromTroopRegistrations(
       payor: troop?.leaderName || reg.submittedByName,
       particulars: `Council Action Remittance — Troop ${label} (${reg.schoolYear})`,
       referenceNumber: payment.receipt?.receiptNumber,
-      category: 'Membership',
+      category: 'Council Support Fund',
       bankAccount: 'Cash on Hand',
       amount: payment.amount,
-      receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined
+      receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined,
+      sourceModule: 'troop-membership'
     })
   }
   return rows
@@ -99,18 +102,21 @@ function fromTroopRegistrations(
 
 const TROOP_FLAT_FEE_CATEGORY: Record<TroopFlatFeeCategory, string> = {
   troop_fee: 'Troop Fees',
-  thinking_day: 'Thinking Day Fund'
+  thinking_day: 'Thinking Day Fund',
+  leader_membership: 'Leader/Co-Leader Membership Fee'
 }
 
 // Troop-level bulk flat-fee payments (Payment tab) — mirrors the now-deleted
 // troops/lib/flatFeeVoucher.ts's buildAccountLines, one row per FlatFeePayment record (that's
 // also what the old voucher produced: one credit line per record, and getReceiptRowsFromVouchers
-// turned each credit line into its own CashReceipt row).
+// turned each credit line into its own CashReceipt row). leader_membership excluded — per
+// request, it doesn't post to Cash Receipts & Disbursements (still recorded on the Troop and
+// shown on the Payments tab/printed AR, just not in this journal).
 function fromTroopFlatFeePayments(troops: Troop[]): CashReceipt[] {
   const rows: CashReceipt[] = []
   for (const troop of troops) {
     for (const payment of troop.flatFeePayments ?? []) {
-      if (payment.amount <= 0) continue
+      if (payment.category === 'leader_membership' || payment.amount <= 0) continue
       rows.push({
         id: `${payment.id}-flat`,
         date: payment.date,
@@ -120,7 +126,8 @@ function fromTroopFlatFeePayments(troops: Troop[]): CashReceipt[] {
         category: TROOP_FLAT_FEE_CATEGORY[payment.category],
         bankAccount: 'Cash on Hand',
         amount: payment.amount,
-        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined
+        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined,
+        sourceModule: 'troop-flat-fee'
       })
     }
   }
@@ -157,7 +164,8 @@ function fromTroopMemberFeePayments(scoutMembers: ScoutMember[]): CashReceipt[] 
         category: TROOP_MEMBER_FEE_CATEGORY[payment.category],
         bankAccount: 'Cash on Hand',
         amount: payment.amount,
-        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined
+        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined,
+        sourceModule: 'troop-member-fee'
       })
     }
   }
@@ -184,7 +192,8 @@ function fromBarangayCommitteeFlatFeePayments(committees: BarangayCommittee[]): 
         category: 'BC Group Fee',
         bankAccount: 'Cash on Hand',
         amount: payment.amount,
-        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined
+        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined,
+        sourceModule: 'bc-flat-fee'
       })
     }
   }
@@ -205,7 +214,8 @@ function fromDistrictCommitteeFlatFeePayments(committees: DistrictCommittee[]): 
         category: 'DC Group Fee',
         bankAccount: 'Cash on Hand',
         amount: payment.amount,
-        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined
+        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined,
+        sourceModule: 'dc-flat-fee'
       })
     }
   }
@@ -226,7 +236,8 @@ function fromTrefoilGuildFlatFeePayments(guilds: TrefoilGuild[]): CashReceipt[] 
         category: 'TG Group Fee',
         bankAccount: 'Cash on Hand',
         amount: payment.amount,
-        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined
+        receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined,
+        sourceModule: 'tg-flat-fee'
       })
     }
   }
@@ -252,12 +263,13 @@ function fromIccgMemberPayments(members: IccgMember[]): CashReceipt[] {
         id: `${payment.id}-iccg`,
         date: payment.councilShareReceipt.date,
         payor: payment.paidByName || '',
-        particulars: 'ICCG Registration Fee (Council share)',
+        particulars: 'CGS Registration Fee (Council share)',
         referenceNumber: payment.councilShareReceipt.receiptNumber,
-        category: 'ICCG Registration Fee',
+        category: 'CGS Registration Fee',
         bankAccount: 'Cash on Hand',
         amount: payment.councilShareAmount,
-        receiptType: RECEIPT_KIND_LABELS[payment.councilShareReceipt.receiptType]
+        receiptType: RECEIPT_KIND_LABELS[payment.councilShareReceipt.receiptType],
+        sourceModule: 'iccg'
       })
     }
   }
@@ -291,7 +303,8 @@ function fromOavfRegistrations(
       category: 'OAVF/Career Woman Membership Fee',
       bankAccount: 'Cash on Hand',
       amount,
-      receiptType: RECEIPT_KIND_LABELS[reg.councilShareReceipt.receiptType]
+      receiptType: RECEIPT_KIND_LABELS[reg.councilShareReceipt.receiptType],
+      sourceModule: 'oavf'
     })
   }
   return rows
@@ -316,7 +329,8 @@ function fromHonoraryMemberRegistrations(
       category: 'Honorary Member Fee',
       bankAccount: 'Cash on Hand',
       amount,
-      receiptType: RECEIPT_KIND_LABELS[reg.councilShareReceipt.receiptType]
+      receiptType: RECEIPT_KIND_LABELS[reg.councilShareReceipt.receiptType],
+      sourceModule: 'honorary-member'
     })
   }
   return rows
@@ -341,7 +355,8 @@ function fromAssociateMemberRegistrations(
       category: 'Associate Member Fee',
       bankAccount: 'Cash on Hand',
       amount,
-      receiptType: RECEIPT_KIND_LABELS[reg.councilShareReceipt.receiptType]
+      receiptType: RECEIPT_KIND_LABELS[reg.councilShareReceipt.receiptType],
+      sourceModule: 'associate-member'
     })
   }
   return rows

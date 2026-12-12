@@ -149,7 +149,7 @@ export async function exportPayrollRegister(
     sheet.getCell(r, 13).value = entry.philhealth
     sheet.getCell(r, 14).value = entry.unpaidLeaveDeduction
     sheet.getCell(r, 15).value = entry.netSalary
-    for (let c = 4; c <= 15; c++) sheet.getCell(r, c).numFmt = '#,##0.00'
+    for (let c = 4; c <= 15; c++) sheet.getCell(r, c).numFmt = '#,##0.00;[Red]-#,##0.00'
 
     totalMonthly += monthly
     totalSemi += entry.basicSalary
@@ -185,7 +185,7 @@ export async function exportPayrollRegister(
   totals.forEach((val, i) => {
     const cell = sheet.getCell(r, 4 + i)
     cell.value = val
-    cell.numFmt = '#,##0.00'
+    cell.numFmt = '#,##0.00;[Red]-#,##0.00'
     cell.font = { bold: true }
   })
 
@@ -459,14 +459,14 @@ export async function exportPayslip(entry: PayslipEntry) {
   for (const item of payslipLineItems(entry)) {
     sheet.getCell(r, 2).value = item.label
     sheet.getCell(r, 3).value = item.value
-    sheet.getCell(r, 3).numFmt = '#,##0.00'
+    sheet.getCell(r, 3).numFmt = '#,##0.00;[Red]-#,##0.00'
     r++
   }
   r++
   sheet.getCell(r, 2).value = 'Net Pay'
   sheet.getCell(r, 2).font = { bold: true }
   sheet.getCell(r, 3).value = entry.netSalary
-  sheet.getCell(r, 3).numFmt = '#,##0.00'
+  sheet.getCell(r, 3).numFmt = '#,##0.00;[Red]-#,##0.00'
   sheet.getCell(r, 3).font = { bold: true }
 
   r += 3

@@ -19,6 +19,7 @@ import {
 import { addWorksheetLogo, applyDoubleRule } from '@/shared/lib/excelReport'
 import {
   actualToDate,
+  budgetVariance,
   groupTotalLabel,
   type BudgetGroupSummary,
   type BudgetSectionTotals
@@ -99,7 +100,7 @@ function sectionRows(section: BudgetSection, groups: BudgetGroupSummary[]): Sect
           ...monthCells(item.monthlyActuals),
           item.budgetedAmount,
           actual,
-          actual - item.budgetedAmount
+          budgetVariance(section, item.budgetedAmount, actual)
         ])
       }
       rows.push([
@@ -107,7 +108,7 @@ function sectionRows(section: BudgetSection, groups: BudgetGroupSummary[]): Sect
         ...BLANK_MONTHS,
         sg.totalBudgeted,
         sg.totalActual,
-        sg.totalActual - sg.totalBudgeted
+        budgetVariance(section, sg.totalBudgeted, sg.totalActual)
       ])
       markLastRowBold()
     }
@@ -116,7 +117,7 @@ function sectionRows(section: BudgetSection, groups: BudgetGroupSummary[]): Sect
       ...BLANK_MONTHS,
       group.totalBudgeted,
       group.totalActual,
-      group.totalActual - group.totalBudgeted
+      budgetVariance(section, group.totalBudgeted, group.totalActual)
     ])
     markLastRowBold()
   }
@@ -135,7 +136,7 @@ function summaryRows(
     summaryGroupLabel(section, g.group),
     g.totalBudgeted,
     g.totalActual,
-    g.totalActual - g.totalBudgeted
+    budgetVariance(section, g.totalBudgeted, g.totalActual)
   ])
   rows.push(['GRAND TOTAL', grandTotal.totalBudgeted, grandTotal.totalActual, grandTotal.variance])
   return rows
@@ -217,7 +218,7 @@ export async function exportBudgetExcel(data: BudgetReportData) {
         const cell = sheet.getCell(r, i + 2)
         cell.value = v
         if (i > 0 && v !== '') {
-          cell.numFmt = '#,##0.00'
+          cell.numFmt = '#,##0.00;[Red]-#,##0.00'
           cell.alignment = { horizontal: 'right' }
         }
         if (bold) cell.font = { bold: true }
@@ -236,7 +237,7 @@ export async function exportBudgetExcel(data: BudgetReportData) {
       sheet.getCell(r, LAST_DATA_COL - 1).value = actual
       sheet.getCell(r, LAST_DATA_COL).value = variance
       ;[LAST_DATA_COL - 2, LAST_DATA_COL - 1, LAST_DATA_COL].forEach((c) => {
-        sheet.getCell(r, c).numFmt = '#,##0.00'
+        sheet.getCell(r, c).numFmt = '#,##0.00;[Red]-#,##0.00'
         sheet.getCell(r, c).alignment = { horizontal: 'right' }
       })
       if (isGrandTotal) {
@@ -259,7 +260,7 @@ export async function exportBudgetExcel(data: BudgetReportData) {
   sheet.getCell(r, LAST_DATA_COL - 1).value = data.netActual
   sheet.getCell(r, LAST_DATA_COL).value = data.netActual - data.netBudgeted
   ;[LAST_DATA_COL - 2, LAST_DATA_COL - 1, LAST_DATA_COL].forEach((c) => {
-    sheet.getCell(r, c).numFmt = '#,##0.00'
+    sheet.getCell(r, c).numFmt = '#,##0.00;[Red]-#,##0.00'
     sheet.getCell(r, c).font = { bold: true }
     sheet.getCell(r, c).alignment = { horizontal: 'right' }
   })

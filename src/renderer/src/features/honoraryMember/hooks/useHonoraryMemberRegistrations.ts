@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSkeletonLoading } from '@/shared/hooks/useSkeletonLoading'
 import { useToast } from '@/app/hooks/useToast'
@@ -9,6 +10,7 @@ import type { HonoraryMemberRegistration } from '../types/honoraryMemberRegistra
 
 export function useHonoraryMemberRegistrations() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const loading = useSkeletonLoading()
   const toast = useToast()
   const { hasPermission } = usePermissions()
@@ -19,11 +21,7 @@ export function useHonoraryMemberRegistrations() {
 
   const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
 
-  const [showDialog, setShowDialog] = useState(false)
-  const [editTarget, setEditTarget] = useState<HonoraryMemberRegistration | null>(null)
-  const [presetMemberId, setPresetMemberId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<HonoraryMemberRegistration | null>(null)
-  const [paymentTarget, setPaymentTarget] = useState<HonoraryMemberRegistration | null>(null)
   const [search, setSearch] = useState('')
 
   const filteredRegistrations = useMemo(() => {
@@ -38,16 +36,14 @@ export function useHonoraryMemberRegistrations() {
     })
   }, [registrations, search, memberById])
 
-  function openAdd(forMemberId?: string) {
-    setEditTarget(null)
-    setPresetMemberId(forMemberId ?? null)
-    setShowDialog(true)
+  // No standalone Members list to pick an existing honoree from any more — a new registration's
+  // own Last Name/First Name field IS the lookup (match or create), same as OAVF/Career Woman's
+  // own useOavfRegistrations.ts.
+  function startNewRegistration() {
+    navigate('/honorary-member-registration/new')
   }
-
-  function openEdit(registration: HonoraryMemberRegistration) {
-    setEditTarget(registration)
-    setPresetMemberId(null)
-    setShowDialog(true)
+  function openRegistration(registration: HonoraryMemberRegistration) {
+    navigate(`/honorary-member-registration/${registration.id}`)
   }
 
   function handleConfirmDelete() {
@@ -64,16 +60,10 @@ export function useHonoraryMemberRegistrations() {
     memberById,
     search,
     setSearch,
-    showDialog,
-    setShowDialog,
-    editTarget,
-    presetMemberId,
-    openAdd,
-    openEdit,
+    startNewRegistration,
+    openRegistration,
     deleteTarget,
     setDeleteTarget,
-    handleConfirmDelete,
-    paymentTarget,
-    setPaymentTarget
+    handleConfirmDelete
   }
 }

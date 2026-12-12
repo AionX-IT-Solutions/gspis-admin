@@ -38,7 +38,9 @@ export function useRecordAssociateMemberPaymentModal(
   const updateRegistration = useAssociateMemberRegistrationStore((s) => s.updateRegistration)
   const members = useAssociateMemberStore((s) => s.members)
   const [form, setForm] = useState(emptyForm())
-  const receiptFields = useReceiptFields({}, open, initialReceiptType)
+  // Always the Acknowledgment Receipt booklet unless told otherwise — same default as
+  // OAVF/Career Woman's own useRecordOavfPaymentModal.ts.
+  const receiptFields = useReceiptFields({}, open, initialReceiptType ?? 'acknowledgment_receipt')
 
   useEffect(() => {
     if (!open) return
@@ -75,10 +77,6 @@ export function useRecordAssociateMemberPaymentModal(
       toast.error(t('associateMember.payment.toast.amountRequired'))
       return
     }
-    if (!receiptFields.receiptNumber.trim()) {
-      toast.error(t('receipts.toast.receiptNumberRequired'))
-      return
-    }
     const receiptLines =
       receiptFields.receiptType === 'acknowledgment_receipt'
         ? receiptFields.buildAcknowledgmentLines()
@@ -96,7 +94,7 @@ export function useRecordAssociateMemberPaymentModal(
     const applicantName = `${member.firstName} ${member.lastName}`.trim()
     const receipt: ReceiptRecord = {
       receiptType: receiptFields.receiptType,
-      receiptNumber: receiptFields.receiptNumber.trim(),
+      receiptNumber: receiptFields.receiptNumber,
       date: new Date(form.date).toISOString(),
       referenceNote: `Associate Member — ${applicantName} (${registration.schoolYear})`,
       payorName: applicantName,
@@ -113,7 +111,7 @@ export function useRecordAssociateMemberPaymentModal(
       ...registration,
       membershipFeeTotal: totalAmount,
       membershipFeeCouncilShare: councilShare,
-      arNumber: receiptFields.receiptNumber.trim(),
+      arNumber: receipt.receiptNumber,
       arDate: form.date,
       processedByName: currentUser?.fullName ?? 'Cashier',
       receipt

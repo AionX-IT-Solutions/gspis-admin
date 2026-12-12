@@ -1,6 +1,7 @@
 import { formatCurrency, formatDate } from '@/shared/lib/utils'
 import { getReportLogoDataUrl } from '@/shared/lib/reportLogo'
 import { SHARED_STYLES, PAGE_STYLE_PORTRAIT, fieldRow, fieldRow2 } from '@/shared/lib/receiptPrint'
+import { printPreprintedSalesInvoice } from '@/shared/lib/preprintedForms'
 import type { Sale } from '../types/pos.types'
 import type { SilentPrintResult } from '../../../../../shared/printing-types'
 
@@ -48,7 +49,7 @@ async function renderSalesInvoiceHtml(sale: Sale): Promise<string> {
 
         ${fieldRow2('Sold to:', sale.memberName ?? '', 'Date', formatDate(sale.createdAt))}
         ${fieldRow2('TIN:', '', 'Term', '')}
-        ${fieldRow('Address:', '')}
+        ${fieldRow('Address:', sale.customerAddress ?? '')}
         ${fieldRow('Business Style:', '')}
 
         <table class="lines" style="margin-top: 10px;">
@@ -105,6 +106,8 @@ export async function silentPrintReceipt(
   deviceName?: string | null
 ): Promise<SilentPrintResult> {
   if (!window.api?.printer) return { ok: false, error: 'Printer bridge unavailable' }
+  const config = await window.api.printer.getConfig()
+  if (config.preprintedReceipts) return printPreprintedSalesInvoice(sale, config, deviceName)
   const html = await renderSalesInvoiceHtml(sale)
   return window.api.printer.silentPrint({ html, deviceName })
 }

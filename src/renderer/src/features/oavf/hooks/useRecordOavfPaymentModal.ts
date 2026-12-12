@@ -35,7 +35,10 @@ export function useRecordOavfPaymentModal(
   const updateRegistration = useOavfStore((s) => s.updateRegistration)
   const members = useOavfMemberStore((s) => s.members)
   const [form, setForm] = useState(emptyForm())
-  const receiptFields = useReceiptFields({}, open, initialReceiptType)
+  // Always the Acknowledgment Receipt booklet — the fee goes under its "Others" row (see
+  // officialReceiptLines below), same as Honorary/Associate Member's own Record Payment. The
+  // Payments page opens this without picking a receipt type first, so the default lives here.
+  const receiptFields = useReceiptFields({}, open, initialReceiptType ?? 'acknowledgment_receipt')
 
   useEffect(() => {
     if (!open) return
@@ -55,10 +58,13 @@ export function useRecordOavfPaymentModal(
   // No fixed row on the AR booklet matches this category — it's collected under "Others" with
   // an explicit label, same treatment as every other single-person module this session.
   const officialReceiptLines: ReceiptBreakdownLine[] =
-    totalAmount > 0 ? [{ label: t('oavf.payment.feeLabel'), amount: totalAmount }] : []
+    totalAmount > 0 ? [{ label: t('oavf.payment.receiptLineLabel'), amount: totalAmount }] : []
 
   useEffect(() => {
-    receiptFields.autoFillBreakdown({}, { label: t('oavf.payment.feeLabel'), amount: totalAmount })
+    receiptFields.autoFillBreakdown(
+      {},
+      { label: t('oavf.payment.receiptLineLabel'), amount: totalAmount }
+    )
     // `open` is deliberately included even though it's not read in the body — the "Others" row
     // otherwise never re-fills after the fields reset on open, since this fee's amount defaults
     // to the same fixed total every time and so this effect wouldn't otherwise re-run.
@@ -69,10 +75,6 @@ export function useRecordOavfPaymentModal(
     if (!canManage || !registration) return
     const member = members.find((m) => m.id === registration.oavfMemberId)
     if (!member) return
-    if (!receiptFields.receiptNumber.trim()) {
-      toast.error(t('receipts.toast.receiptNumberRequired'))
-      return
-    }
     const receiptLines =
       receiptFields.receiptType === 'acknowledgment_receipt'
         ? receiptFields.buildAcknowledgmentLines()
@@ -90,7 +92,7 @@ export function useRecordOavfPaymentModal(
     const applicantName = `${member.firstName} ${member.lastName}`.trim()
     const receipt: ReceiptRecord = {
       receiptType: receiptFields.receiptType,
-      receiptNumber: receiptFields.receiptNumber.trim(),
+      receiptNumber: receiptFields.receiptNumber,
       date: new Date(form.date).toISOString(),
       referenceNote: `OAVF/Career Woman — ${applicantName} (${registration.schoolYear})`,
       payorName: applicantName,
@@ -107,7 +109,7 @@ export function useRecordOavfPaymentModal(
       ...registration,
       membershipFeeTotal: totalAmount,
       membershipFeeCouncilShare: councilShare,
-      arNumber: receiptFields.receiptNumber.trim(),
+      arNumber: receipt.receiptNumber,
       arDate: form.date,
       processedByName: currentUser?.fullName ?? 'Cashier',
       receipt

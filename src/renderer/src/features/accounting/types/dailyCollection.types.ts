@@ -21,9 +21,6 @@ export interface ManualReceiptLine {
   refundOfCa: number
   troopFee: number
   thinkingDay: number
-  oavfFee: number
-  honoraryFee: number
-  associateMemberFee: number
 }
 
 export interface CashDepositLine {

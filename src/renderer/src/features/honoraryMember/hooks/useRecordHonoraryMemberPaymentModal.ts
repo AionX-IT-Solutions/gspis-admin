@@ -31,7 +31,9 @@ export function useRecordHonoraryMemberPaymentModal(
   const updateRegistration = useHonoraryMemberRegistrationStore((s) => s.updateRegistration)
   const members = useHonoraryMemberStore((s) => s.members)
   const [form, setForm] = useState(emptyForm())
-  const receiptFields = useReceiptFields({}, open, initialReceiptType)
+  // Always the Acknowledgment Receipt booklet unless told otherwise — same default as
+  // OAVF/Career Woman's own useRecordOavfPaymentModal.ts.
+  const receiptFields = useReceiptFields({}, open, initialReceiptType ?? 'acknowledgment_receipt')
 
   useEffect(() => {
     if (!open) return
@@ -49,12 +51,14 @@ export function useRecordHonoraryMemberPaymentModal(
   const totalAmount = parseFloat(form.membershipFeeTotal) || 0
 
   const officialReceiptLines: ReceiptBreakdownLine[] =
-    totalAmount > 0 ? [{ label: t('honoraryMember.payment.feeLabel'), amount: totalAmount }] : []
+    totalAmount > 0
+      ? [{ label: t('honoraryMember.payment.receiptLineLabel'), amount: totalAmount }]
+      : []
 
   useEffect(() => {
     receiptFields.autoFillBreakdown(
       {},
-      { label: t('honoraryMember.payment.feeLabel'), amount: totalAmount }
+      { label: t('honoraryMember.payment.receiptLineLabel'), amount: totalAmount }
     )
     // `open` is deliberately included even though it's not read in the body — the "Others" row
     // otherwise never re-fills after the fields reset on open, since this fee's amount defaults
@@ -68,10 +72,6 @@ export function useRecordHonoraryMemberPaymentModal(
     if (!member) return
     if (totalAmount <= 0) {
       toast.error(t('honoraryMember.payment.toast.amountRequired'))
-      return
-    }
-    if (!receiptFields.receiptNumber.trim()) {
-      toast.error(t('receipts.toast.receiptNumberRequired'))
       return
     }
     const receiptLines =
@@ -91,7 +91,7 @@ export function useRecordHonoraryMemberPaymentModal(
     const memberName = `${member.firstName} ${member.lastName}`.trim()
     const receipt: ReceiptRecord = {
       receiptType: receiptFields.receiptType,
-      receiptNumber: receiptFields.receiptNumber.trim(),
+      receiptNumber: receiptFields.receiptNumber,
       date: new Date(form.date).toISOString(),
       referenceNote: `Honorary Member — ${memberName} (${registration.schoolYear})`,
       payorName: memberName,
@@ -108,7 +108,7 @@ export function useRecordHonoraryMemberPaymentModal(
       ...registration,
       membershipFeeTotal: totalAmount,
       membershipFeeCouncilShare: councilShare,
-      arNumber: receiptFields.receiptNumber.trim(),
+      arNumber: receipt.receiptNumber,
       arDate: form.date,
       processedByName: currentUser?.fullName ?? 'Cashier',
       receipt

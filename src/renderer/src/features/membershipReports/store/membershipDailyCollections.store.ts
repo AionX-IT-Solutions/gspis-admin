@@ -16,6 +16,22 @@ function actorName(): string {
   return useAppStore.getState().currentUser?.fullName ?? 'System'
 }
 
+// The Career Woman column's tag used to be "CM" (now "CW") — a hand-added line saved back then
+// still carries the old tag, so it's read back under the current one instead of matching no
+// column at all.
+function withCurrentPersonTags(
+  report: MembershipDailyCollectionReport
+): MembershipDailyCollectionReport {
+  const isOldTag = (tag: string | undefined) => tag === 'CM'
+  if (!report.manualRows?.some((l) => isOldTag(l.personTag))) return report
+  return {
+    ...report,
+    manualRows: report.manualRows.map((l) =>
+      isOldTag(l.personTag) ? { ...l, personTag: 'CW' as const } : l
+    )
+  }
+}
+
 interface MembershipDailyCollectionsState {
   reports: MembershipDailyCollectionReport[]
   hydrated: boolean
@@ -39,7 +55,7 @@ export const useMembershipDailyCollectionsStore = create<MembershipDailyCollecti
         const reports = await hydrateCollection<MembershipDailyCollectionReport>(
           'membershipDailyCollectionReports'
         )
-        set({ reports, hydrated: true })
+        set({ reports: reports.map(withCurrentPersonTags), hydrated: true })
       } catch (err) {
         reportHydrateFailure('[membershipDailyCollections.store] Failed to hydrate', err)
       }

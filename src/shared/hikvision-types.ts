@@ -57,6 +57,13 @@ export interface HikvisionEventSearchRange {
   endTime: string
 }
 
+/** Scans read back from the terminal's own event log, oldest first. Hand `syncedThrough` to
+ *  `commitSync` once they've been handled, so the next catch-up starts from there. */
+export interface HikvisionCatchUpResult {
+  events: HikvisionAttendanceEvent[]
+  syncedThrough: string
+}
+
 export interface HikvisionEnrollFacePayload {
   employeeNo: string
   name: string

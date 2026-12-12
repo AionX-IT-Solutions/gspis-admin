@@ -9,19 +9,25 @@ import { formatDate, todayLocalIso } from '@/shared/lib/utils'
 import { useTroopsStore } from '@/features/troops/store/troops.store'
 import { useTroopRegistrationStore } from '@/features/troopRegistration/store/troopRegistration.store'
 import { useDistrictCommitteeStore } from '@/features/districtCommittee/store/districtCommittee.store'
+import { useDistrictCommitteeRegistrationStore } from '@/features/districtCommittee/store/districtCommitteeRegistration.store'
 import { useBarangayCommitteeStore } from '@/features/barangayCommittee/store/barangayCommittee.store'
+import { useBarangayCommitteeRegistrationStore } from '@/features/barangayCommittee/store/barangayCommitteeRegistration.store'
 import { useTrefoilGuildStore } from '@/features/trefoilGuild/store/trefoilGuild.store'
+import { useTrefoilGuildRegistrationStore } from '@/features/trefoilGuild/store/trefoilGuildRegistration.store'
 import { useIccgMemberStore } from '@/features/iccgRegistration/store/iccgMember.store'
+import { useIccgRegistrationStore } from '@/features/iccgRegistration/store/iccgRegistration.store'
 import { useOavfStore } from '@/features/oavf/store/oavf.store'
 import { useOavfMemberStore } from '@/features/oavf/store/oavfMember.store'
 import { useHonoraryMemberRegistrationStore } from '@/features/honoraryMember/store/honoraryMemberRegistration.store'
 import { useHonoraryMemberStore } from '@/features/honoraryMember/store/honoraryMember.store'
 import { useAssociateMemberRegistrationStore } from '@/features/associateMember/store/associateMemberRegistration.store'
 import { useAssociateMemberStore } from '@/features/associateMember/store/associateMember.store'
+import { useCouncilBoardRegistrationStore } from '@/features/councilBoardRegistration/store/councilBoardRegistration.store'
 import { buildMembershipCollectionRows } from '../lib/membershipCollectionRows'
 import { useMembershipDailyCollectionsStore } from '../store/membershipDailyCollections.store'
 import {
   PERSON_TAG_COLUMNS,
+  MEMBERSHIP_REPORT_PAGE_SIZE,
   type ManualMembershipReceiptLine,
   type MembershipReportAttachment,
   type PersonTag,
@@ -50,6 +56,45 @@ export interface MembershipReportDisplayRow {
   depositedAmount: number
   dateDeposited: string
   remarks: string
+}
+
+/** One physical "sheet" worth of rows (at most MEMBERSHIP_REPORT_PAGE_SIZE) plus that sheet's
+ *  own totals — N°/Series/Date and the Prepared/Approved/Noted By names stay the SAME single
+ *  values across every page of a day (there's still only one underlying report record), but
+ *  each page's row numbering and cash totals are its own, computed from just its own slice. */
+export interface MembershipReportPage {
+  rows: MembershipReportDisplayRow[]
+  columnTotals: Partial<Record<PersonTag, number>>
+  totalCashCollection: number
+  totalDeposited: number
+  underOverDeposit: number
+}
+
+function paginateRows(rows: MembershipReportDisplayRow[]): MembershipReportPage[] {
+  const chunks: MembershipReportDisplayRow[][] = []
+  for (let i = 0; i < rows.length; i += MEMBERSHIP_REPORT_PAGE_SIZE) {
+    chunks.push(rows.slice(i, i + MEMBERSHIP_REPORT_PAGE_SIZE))
+  }
+  if (chunks.length === 0) chunks.push([])
+  return chunks.map((pageRows) => {
+    const columnTotals: Partial<Record<PersonTag, number>> = {}
+    for (const row of pageRows) {
+      for (const col of PERSON_TAG_COLUMNS) {
+        if (row.counts[col.key]) {
+          columnTotals[col.key] = (columnTotals[col.key] ?? 0) + (row.counts[col.key] ?? 0)
+        }
+      }
+    }
+    const totalCashCollection = pageRows.reduce((s, r) => s + r.amount, 0)
+    const totalDeposited = pageRows.reduce((s, r) => s + r.depositedAmount, 0)
+    return {
+      rows: pageRows,
+      columnTotals,
+      totalCashCollection,
+      totalDeposited,
+      underOverDeposit: totalCashCollection - totalDeposited
+    }
+  })
 }
 
 function newManualLine(): ManualMembershipReceiptLine {
@@ -91,14 +136,30 @@ export function useMembershipDailyCollectionReport() {
   const districtCommittees = useDistrictCommitteeStore((s) => s.committees)
   const districtCommitteeMembers = useDistrictCommitteeStore((s) => s.members)
   const hydrateDistrictCommittee = useDistrictCommitteeStore((s) => s.hydrate)
+  const districtCommitteeRegistrations = useDistrictCommitteeRegistrationStore(
+    (s) => s.registrations
+  )
+  const hydrateDistrictCommitteeRegistration = useDistrictCommitteeRegistrationStore(
+    (s) => s.hydrate
+  )
   const barangayCommittees = useBarangayCommitteeStore((s) => s.committees)
   const barangayCommitteeMembers = useBarangayCommitteeStore((s) => s.members)
   const hydrateBarangayCommittee = useBarangayCommitteeStore((s) => s.hydrate)
+  const barangayCommitteeRegistrations = useBarangayCommitteeRegistrationStore(
+    (s) => s.registrations
+  )
+  const hydrateBarangayCommitteeRegistration = useBarangayCommitteeRegistrationStore(
+    (s) => s.hydrate
+  )
   const trefoilGuilds = useTrefoilGuildStore((s) => s.guilds)
   const trefoilGuildMembers = useTrefoilGuildStore((s) => s.members)
   const hydrateTrefoilGuild = useTrefoilGuildStore((s) => s.hydrate)
+  const trefoilGuildRegistrations = useTrefoilGuildRegistrationStore((s) => s.registrations)
+  const hydrateTrefoilGuildRegistration = useTrefoilGuildRegistrationStore((s) => s.hydrate)
   const iccgMembers = useIccgMemberStore((s) => s.members)
   const hydrateIccgMember = useIccgMemberStore((s) => s.hydrate)
+  const iccgRegistrations = useIccgRegistrationStore((s) => s.registrations)
+  const hydrateIccgRegistration = useIccgRegistrationStore((s) => s.hydrate)
   const oavfRegistrations = useOavfStore((s) => s.registrations)
   const hydrateOavf = useOavfStore((s) => s.hydrate)
   const oavfMembers = useOavfMemberStore((s) => s.members)
@@ -111,6 +172,8 @@ export function useMembershipDailyCollectionReport() {
   const hydrateAssociateMemberRegistration = useAssociateMemberRegistrationStore((s) => s.hydrate)
   const associateMembers = useAssociateMemberStore((s) => s.members)
   const hydrateAssociateMember = useAssociateMemberStore((s) => s.hydrate)
+  const councilBoardRegistrations = useCouncilBoardRegistrationStore((s) => s.registrations)
+  const hydrateCouncilBoardRegistration = useCouncilBoardRegistrationStore((s) => s.hydrate)
 
   async function handleRefresh() {
     await Promise.all([
@@ -118,15 +181,20 @@ export function useMembershipDailyCollectionReport() {
       hydrateTroops(true),
       hydrateTroopRegistrations(true),
       hydrateDistrictCommittee(true),
+      hydrateDistrictCommitteeRegistration(true),
       hydrateBarangayCommittee(true),
+      hydrateBarangayCommitteeRegistration(true),
       hydrateTrefoilGuild(true),
+      hydrateTrefoilGuildRegistration(true),
       hydrateIccgMember(true),
+      hydrateIccgRegistration(true),
       hydrateOavf(true),
       hydrateOavfMember(true),
       hydrateHonoraryMemberRegistration(true),
       hydrateHonoraryMember(true),
       hydrateAssociateMemberRegistration(true),
-      hydrateAssociateMember(true)
+      hydrateAssociateMember(true),
+      hydrateCouncilBoardRegistration(true)
     ])
   }
 
@@ -152,6 +220,11 @@ export function useMembershipDailyCollectionReport() {
   const [rowOverrides, setRowOverrides] = useState<Record<string, RowOverride>>({})
   const [bankBranchCode, setBankBranchCode] = useState('')
   const [remarks, setRemarks] = useState('')
+  const [preparedByName, setPreparedByName] = useState('')
+  const [approvedByName, setApprovedByName] = useState('')
+  const [notedByName, setNotedByName] = useState('')
+  const [controlNo, setControlNo] = useState('')
+  const [series, setSeries] = useState('')
   const [uploadingAttachment, setUploadingAttachment] = useState(false)
 
   useEffect(() => {
@@ -161,12 +234,22 @@ export function useMembershipDailyCollectionReport() {
       setRowOverrides(existingReport.rowOverrides)
       setBankBranchCode(existingReport.bankBranchCode ?? '')
       setRemarks(existingReport.remarks ?? '')
+      setPreparedByName(existingReport.preparedBy ?? '')
+      setApprovedByName(existingReport.approvedByName ?? '')
+      setNotedByName(existingReport.notedByName ?? '')
+      setControlNo(existingReport.controlNo ?? '')
+      setSeries(existingReport.series ?? '')
       return
     }
     setManualRows([])
     setRowOverrides({})
     setBankBranchCode('')
     setRemarks('')
+    setPreparedByName('')
+    setApprovedByName('')
+    setNotedByName('')
+    setControlNo('')
+    setSeries('')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateFrom, isRange, existingReport?.id])
 
@@ -186,17 +269,22 @@ export function useMembershipDailyCollectionReport() {
         troopRegistrations,
         districtCommittees,
         districtCommitteeMembers,
+        districtCommitteeRegistrations,
         barangayCommittees,
         barangayCommitteeMembers,
+        barangayCommitteeRegistrations,
         trefoilGuilds,
         trefoilGuildMembers,
+        trefoilGuildRegistrations,
         iccgMembers,
+        iccgRegistrations,
         oavfRegistrations,
         oavfMembers,
         honoraryMemberRegistrations,
         honoraryMembers,
         associateMemberRegistrations,
-        associateMembers
+        associateMembers,
+        councilBoardRegistrations
       }),
     [
       troops,
@@ -204,17 +292,22 @@ export function useMembershipDailyCollectionReport() {
       troopRegistrations,
       districtCommittees,
       districtCommitteeMembers,
+      districtCommitteeRegistrations,
       barangayCommittees,
       barangayCommitteeMembers,
+      barangayCommitteeRegistrations,
       trefoilGuilds,
       trefoilGuildMembers,
+      trefoilGuildRegistrations,
       iccgMembers,
+      iccgRegistrations,
       oavfRegistrations,
       oavfMembers,
       honoraryMemberRegistrations,
       honoraryMembers,
       associateMemberRegistrations,
-      associateMembers
+      associateMembers,
+      councilBoardRegistrations
     ]
   )
 
@@ -247,6 +340,19 @@ export function useMembershipDailyCollectionReport() {
         .filter((r): r is string => !!r)
         .join('; ')
     : remarks
+  const effectivePreparedByName = isRange
+    ? (rangeReports.find((r) => r.preparedBy)?.preparedBy ?? '')
+    : preparedByName
+  const effectiveApprovedByName = isRange
+    ? (rangeReports.find((r) => r.approvedByName)?.approvedByName ?? '')
+    : approvedByName
+  const effectiveNotedByName = isRange
+    ? (rangeReports.find((r) => r.notedByName)?.notedByName ?? '')
+    : notedByName
+  const effectiveControlNo = isRange
+    ? (rangeReports.find((r) => r.controlNo)?.controlNo ?? '')
+    : controlNo
+  const effectiveSeries = isRange ? (rangeReports.find((r) => r.series)?.series ?? '') : series
   const effectiveAttachments: MembershipReportAttachment[] = isRange
     ? rangeReports.flatMap((r) => r.attachments)
     : (existingReport?.attachments ?? [])
@@ -257,16 +363,18 @@ export function useMembershipDailyCollectionReport() {
       return {
         id: r.id,
         isManual: false,
-        payor: r.payor,
+        payor: ov?.payor ?? r.payor,
         troopNo: r.troopNo ?? '',
-        district: r.district ?? '',
+        district: ov?.district ?? r.district ?? '',
         regFormNo: r.regFormNo ?? '',
         rorDate: r.rorDate ?? '',
         rorNo: r.rorNo ?? '',
         amount: r.amount,
         counts: r.personCounts ?? {},
-        depositedAmount: ov?.depositedAmount ?? 0,
-        dateDeposited: ov?.dateDeposited ?? '',
+        // Read-only on an auto row (always the troop's filed Total Remittance), so a
+        // depositedAmount override saved back when this column was still typed in is ignored.
+        depositedAmount: r.depositedAmount ?? 0,
+        dateDeposited: ov?.dateDeposited ?? r.dateDeposited ?? '',
         remarks: ov?.remarks ?? ''
       }
     })
@@ -288,20 +396,7 @@ export function useMembershipDailyCollectionReport() {
     return [...fromAuto, ...fromManual]
   }, [autoRows, effectiveRowOverrides, effectiveManualRows])
 
-  const columnTotals = useMemo(() => {
-    const totals: Partial<Record<PersonTag, number>> = {}
-    for (const row of rows) {
-      for (const col of PERSON_TAG_COLUMNS) {
-        if (row.counts[col.key])
-          totals[col.key] = (totals[col.key] ?? 0) + (row.counts[col.key] ?? 0)
-      }
-    }
-    return totals
-  }, [rows])
-
-  const totalCashCollection = useMemo(() => rows.reduce((s, r) => s + r.amount, 0), [rows])
-  const totalDeposited = useMemo(() => rows.reduce((s, r) => s + r.depositedAmount, 0), [rows])
-  const underOverDeposit = totalCashCollection - totalDeposited
+  const pages: MembershipReportPage[] = useMemo(() => paginateRows(rows), [rows])
 
   function addManualRow() {
     if (!canManage || isRange) return
@@ -329,7 +424,11 @@ export function useMembershipDailyCollectionReport() {
       rowOverrides,
       bankBranchCode,
       remarks,
-      preparedBy: existingReport?.preparedBy ?? currentUser?.fullName ?? 'System'
+      approvedByName,
+      notedByName,
+      controlNo,
+      series,
+      preparedBy: preparedByName
     })
     toast.success(t('membershipReports.toast.saved'))
   }
@@ -362,7 +461,6 @@ export function useMembershipDailyCollectionReport() {
     toast.success(t('membershipReports.toast.attachmentDeleted'))
   }
 
-  const preparedByDisplay = existingReport?.preparedBy ?? currentUser?.fullName ?? ''
   const dateLabel = isRange
     ? `${formatDate(dateFrom)} – ${formatDate(dateTo)}`
     : formatDate(dateFrom)
@@ -373,10 +471,15 @@ export function useMembershipDailyCollectionReport() {
     JSON.stringify(existingReport.manualRows) === JSON.stringify(manualRows) &&
     JSON.stringify(existingReport.rowOverrides) === JSON.stringify(rowOverrides) &&
     (existingReport.bankBranchCode ?? '') === bankBranchCode &&
-    (existingReport.remarks ?? '') === remarks
+    (existingReport.remarks ?? '') === remarks &&
+    (existingReport.preparedBy ?? '') === preparedByName &&
+    (existingReport.approvedByName ?? '') === approvedByName &&
+    (existingReport.notedByName ?? '') === notedByName &&
+    (existingReport.controlNo ?? '') === controlNo &&
+    (existingReport.series ?? '') === series
 
-  function reportData(): MembershipDailyCollectionData {
-    const exportRows: MembershipCollectionExportRow[] = rows.map((r) => ({
+  function toExportRow(r: MembershipReportDisplayRow): MembershipCollectionExportRow {
+    return {
       payor: r.payor,
       troopNo: r.troopNo,
       district: r.district,
@@ -388,14 +491,18 @@ export function useMembershipDailyCollectionReport() {
       totalDeposited: r.depositedAmount,
       dateDeposited: r.dateDeposited ? formatDate(r.dateDeposited) : '',
       remarks: r.remarks
-    }))
+    }
+  }
+
+  function reportData(): MembershipDailyCollectionData {
     return {
       dateLabel,
-      preparedBy: preparedByDisplay,
-      rows: exportRows,
-      totalCashCollection,
-      totalDeposited,
-      underOverDeposit,
+      controlNo: effectiveControlNo,
+      series: effectiveSeries,
+      preparedBy: effectivePreparedByName,
+      approvedByName: effectiveApprovedByName,
+      notedByName: effectiveNotedByName,
+      pages: pages.map((page) => page.rows.map(toExportRow)),
       bankBranchCode: effectiveBankBranchCode,
       remarks: effectiveRemarks
     }
@@ -425,15 +532,21 @@ export function useMembershipDailyCollectionReport() {
     setDateTo,
     isRange,
     dateLabel,
-    rows,
-    columnTotals,
-    totalCashCollection,
-    totalDeposited,
-    underOverDeposit,
+    pages,
     bankBranchCode: effectiveBankBranchCode,
     setBankBranchCode,
     remarks: effectiveRemarks,
     setRemarks,
+    preparedByName: effectivePreparedByName,
+    setPreparedByName,
+    approvedByName: effectiveApprovedByName,
+    setApprovedByName,
+    notedByName: effectiveNotedByName,
+    setNotedByName,
+    controlNo: effectiveControlNo,
+    setControlNo,
+    series: effectiveSeries,
+    setSeries,
     addManualRow,
     updateManualRow,
     removeManualRow,
@@ -449,7 +562,6 @@ export function useMembershipDailyCollectionReport() {
     handleView,
     handleExportExcel,
     handleExportPdf,
-    handleExportWord,
-    preparedByDisplay
+    handleExportWord
   }
 }

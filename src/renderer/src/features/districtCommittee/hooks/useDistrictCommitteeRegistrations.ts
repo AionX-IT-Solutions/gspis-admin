@@ -20,7 +20,6 @@ export function useDistrictCommitteeRegistrations() {
   const committees = useDistrictCommitteeStore((s) => s.committees)
 
   const [search, setSearch] = useState('')
-  const [showCommitteePicker, setShowCommitteePicker] = useState(false)
   const [deleteTarget, setDeleteTarget] = useState<DistrictCommitteeRegistration | null>(null)
 
   const committeeById = useMemo(() => new Map(committees.map((c) => [c.id, c])), [committees])
@@ -37,13 +36,11 @@ export function useDistrictCommitteeRegistrations() {
     })
   }, [registrations, search, committeeById])
 
-  function openCommitteePicker() {
-    setShowCommitteePicker(true)
-  }
-
-  function startRegistrationForCommittee(districtCommitteeId: string) {
-    setShowCommitteePicker(false)
-    navigate(`/district-committee-registration/new?districtCommitteeId=${districtCommitteeId}`)
+  // No picker step anymore — there's no standalone Committees list to pick an existing
+  // District Committee from. The form itself is where a committee name gets typed/matched or
+  // created (see useDistrictCommitteeRegistrationForm.ts).
+  function startNewRegistration() {
+    navigate('/district-committee-registration/new')
   }
 
   function handleConfirmDelete() {
@@ -60,10 +57,7 @@ export function useDistrictCommitteeRegistrations() {
     setSearch,
     filteredRegistrations,
     committeeById,
-    showCommitteePicker,
-    setShowCommitteePicker,
-    openCommitteePicker,
-    startRegistrationForCommittee,
+    startNewRegistration,
     deleteTarget,
     setDeleteTarget,
     handleConfirmDelete

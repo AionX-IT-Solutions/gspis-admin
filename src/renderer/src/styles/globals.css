@@ -1197,3 +1197,424 @@ body {
     transform: translateY(0);
   }
 }
+
+/* ============================================================
+   TROOP REGISTRATION — paper-form replica
+   A literal white/black "paper sheet" look for the on-screen
+   Troop Registration data-entry page (features/troopRegistration),
+   matching the printed PDF export (troopRegistrationExport.ts)
+   section-for-section — forced light regardless of the app's
+   theme, same reasoning as .modal-light above.
+   ============================================================ */
+.paper-sheet {
+  background: #ffffff;
+  color: #12122a;
+  border: 1px solid #d0d0d8;
+  border-radius: 6px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  padding: 22px 26px 28px;
+  max-width: 900px;
+  margin: 16px auto 24px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  /* Same token overrides as .modal-light above, for the same reason — shared components
+     rendered inside here (Button's ghost/secondary variants) read var(--text-secondary) etc.,
+     which must resolve to a light-appropriate value regardless of the app's dark/light theme
+     setting, or a ghost button's text/border goes invisible against this white sheet. */
+  --text-primary: #12122a;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
+  --text-disabled: #9ca3af;
+  --border-subtle: rgba(0, 0, 0, 0.08);
+  --border-default: rgba(0, 0, 0, 0.15);
+  --border-strong: rgba(0, 0, 0, 0.25);
+  --glass-bg: rgba(0, 0, 0, 0.03);
+  --glass-bg-hover: rgba(0, 0, 0, 0.06);
+  --glass-border: rgba(0, 0, 0, 0.1);
+}
+.paper-sheet * {
+  box-sizing: border-box;
+}
+
+.paper-header {
+  position: relative;
+  text-align: center;
+  margin-bottom: 12px;
+  padding-top: 4px;
+}
+.paper-header .paper-org-name {
+  font-weight: 700;
+  font-size: 15px;
+}
+.paper-header .paper-org-sub {
+  font-size: 10.5px;
+}
+.paper-header .paper-form-title {
+  font-weight: 700;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.paper-header .paper-region-council {
+  font-size: 10.5px;
+  text-decoration: underline;
+  margin-top: 2px;
+}
+.paper-header .paper-no-box {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.paper-header .paper-no-box .paper-value-line {
+  width: 90px;
+}
+.paper-header .paper-checklist {
+  position: absolute;
+  right: 0;
+  top: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  font-size: 9.5px;
+}
+
+.paper-section-gap {
+  margin-top: 10px;
+}
+
+.paper-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+}
+.paper-table th,
+.paper-table td {
+  border: 1px solid #12122a;
+  padding: 3px 5px;
+  text-align: left;
+  vertical-align: middle;
+}
+.paper-table th {
+  font-weight: 700;
+  text-align: center;
+  background: #f2f2f6;
+  text-transform: uppercase;
+}
+.paper-table .paper-caption-row th {
+  font-size: 10.5px;
+}
+.paper-table td.center,
+.paper-table th.center {
+  text-align: center;
+}
+
+.paper-info-grid {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  column-gap: 8px;
+  row-gap: 3px;
+  align-items: baseline;
+  font-size: 10.5px;
+}
+.paper-info-grid .paper-full-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: baseline;
+}
+.paper-info-label {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* A field whose caption sits BELOW its own blank instead of beside it (OAVF/Career Woman's own
+   Last Name/First Name/M.I./Civil Status/Sex row, Birthdate/Age/Mobile No./E-mail row, etc.) —
+   a flex row of columns, each stacking a blank over its own small centered caption, unlike
+   .paper-info-grid's label-then-blank convention above. */
+.paper-caption-field-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-end;
+}
+.paper-caption-field {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.paper-caption-field-label {
+  font-size: 9.5px;
+  text-align: center;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+.paper-value-line,
+.paper-underline-input {
+  border: none;
+  border-bottom: 1px solid #12122a;
+  background: transparent;
+  font-size: 10.5px;
+  padding: 0 2px 1px;
+  width: 100%;
+  color: #12122a;
+  min-height: 13px;
+  display: inline-block;
+}
+.paper-underline-input:focus {
+  outline: none;
+  border-bottom-color: #6366f1;
+  background: rgba(99, 102, 241, 0.06);
+}
+/* A native <select> (Council Board's own Position/Group Represented pickers) renders its own
+   platform chrome on top of min-height, so two of them in the same column can end up a couple
+   pixels apart depending on OS-level rendering — pinned to one explicit height instead so every
+   row lines up exactly, same as every plain <input> already does via min-height. */
+select.paper-underline-input {
+  height: 16px;
+  box-sizing: border-box;
+  line-height: 14px;
+}
+.paper-underline-input:disabled {
+  color: #12122a;
+  opacity: 1;
+  cursor: default;
+}
+/* type="number" inputs (Re-Reg/New amounts etc.) render native spin-button arrows that add
+   extra width on top of the declared `width`, so two same-width blanks — one a plain span,
+   one a number input — don't actually line up. Hidden so every fixed-width blank here renders
+   at exactly its declared width. */
+.paper-underline-input[type='number']::-webkit-outer-spin-button,
+.paper-underline-input[type='number']::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.paper-checkbox-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.paper-checkbox-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  cursor: pointer;
+}
+.paper-checkbox-option:has(input:disabled) {
+  cursor: default;
+}
+
+.paper-checkbox,
+.paper-radio {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 10px;
+  height: 10px;
+  margin: 0;
+  border: 1px solid #12122a;
+  border-radius: 0;
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: #fff;
+}
+.paper-checkbox:disabled,
+.paper-radio:disabled {
+  cursor: default;
+}
+.paper-checkbox:checked::after,
+.paper-radio:checked::after {
+  content: '';
+  position: absolute;
+  left: 1px;
+  top: -2px;
+  width: 3px;
+  height: 7px;
+  border: solid #12122a;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+
+/* Submitted by:/Noted by: and Processed by:/Approved by: — a bare label line, blank space for
+   a pen signature, the bold underlined NAME with its own "Date" blank to the right, and the
+   role centered directly under the name column specifically (not the whole row, which also
+   holds the narrower Date column) — matches the real form's own signature block exactly. */
+.paper-signature-block {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 6px;
+  row-gap: 2px;
+  align-items: baseline;
+}
+.paper-signature-block .paper-sig-label {
+  grid-column: 1 / -1;
+  font-weight: 700;
+  font-size: 10.5px;
+  /* Matches .paper-caption-box/.paper-caption-row th's own uppercase treatment — the printed
+     PDF/Word/mobile exports all print "SUBMITTED BY:"/"NOTED BY:"/"PROCESSED BY:"/"APPROVED
+     BY:" in caps (signatoryColumns/approvalColumns), but this label's own i18n string stays
+     Title Case in the source (same convention as remittanceSection/leadersSection's own
+     strings) — CSS enforces the paper form's all-caps look for display either way. */
+  text-transform: uppercase;
+}
+.paper-signature-block .paper-sig-space {
+  grid-column: 1 / -1;
+  height: 16px;
+}
+/* align-self: end (not the grid's own baseline default) on all three of this row's cells —
+   the NAME cell is a real <input> and the DATE blank is either an <input> (Submitted
+   by/Noted by, which do carry a real date field) or an empty, content-less <span>
+   (Processed by/Approved by, which don't — see the component's own comment): an empty span's
+   baseline is ambiguous/inconsistent across renderers, so aligning by baseline let the two
+   underlines drift out of level with each other instead of sitting flush. Aligning every cell
+   to the row's bottom edge instead pins both underlines to the exact same Y regardless. */
+.paper-signature-block .paper-sig-name {
+  grid-column: 1;
+  font-weight: 700;
+  text-transform: uppercase;
+  text-align: center;
+  align-self: end;
+}
+.paper-signature-block .paper-sig-date-input {
+  grid-column: 2;
+  width: 100px;
+  align-self: end;
+}
+.paper-signature-block .paper-sig-role {
+  grid-column: 1;
+  font-size: 9.5px;
+  text-align: center;
+}
+/* "Date" as a caption under its own blank, same row/treatment as .paper-sig-role under the
+   name — not a label beside the blank, matching the real form's own layout. */
+.paper-signature-block .paper-sig-date-label {
+  grid-column: 2;
+  font-size: 9.5px;
+  text-align: center;
+}
+
+.paper-footer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 10px;
+  align-items: start;
+}
+/* The Council Action Remittance / Troop No. row specifically — a bit more breathing room above
+   it than the signature-block grid gets, and its two columns stretch to match heights (instead
+   of top-aligning and leaving whichever column has less content shorter) so their own trailing
+   rows (ROR/DCCR + Date of Deposit/Branch Code on the left, Processed/Approved By on the right
+   — each wrapped in its own margin-top: auto block, see RegistrationRemittanceBox/
+   RegistrationProcessingBox) land on the same bottom line regardless of which column has more
+   content above that. */
+.paper-footer-grid-remit {
+  margin-top: 20px;
+  column-gap: 36px;
+  align-items: stretch;
+}
+.paper-footer-grid-remit > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.paper-add-row-btn {
+  margin: 6px 0;
+}
+
+/* COUNCIL ACTION REMITTANCE — a bare bold centered caption (no box/border/fill — the real
+   form has neither) over PLAIN fill-in-blank rows, not a ruled grid table: the remittance box
+   uses the same underline convention as the Troop Info grid above it, not a spreadsheet of
+   boxed cells — same "plain, not a table" fix already applied to the PDF export's own
+   equivalent section (troopRegistrationExport.ts's addTable({ plain: true, ... })). */
+.paper-caption-box {
+  text-align: center;
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 10.5px;
+  margin-bottom: 3px;
+}
+.paper-remit-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 1px 0;
+}
+.paper-remit-row.bold {
+  font-weight: 700;
+}
+.paper-remit-row > span:first-child {
+  flex-shrink: 0;
+}
+.paper-remit-amount {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.paper-remit-subrow {
+  display: flex;
+  gap: 14px;
+  padding: 1px 0 1px 14px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+/* A fixed-width label column — plain "Girls"/"Leader"/"Co-Leader" text, no blank/underline
+   after it (these are row labels, not fill-in fields, matching the real form) — and the fixed
+   total width is what keeps "Re-Reg" starting at the same X on every row regardless of the
+   label's own length. Just wide enough for "Co-Leader" (the longest label) — kept tight
+   (there's no trailing blank reserving extra room here any more) so the row's total width
+   stays safely under the column's own width and Re-Reg/New don't wrap onto a second line. */
+.paper-remit-subrow-label {
+  display: inline-flex;
+  align-items: baseline;
+  width: 70px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* Same reasoning as .paper-remit-subrow-label above — without flex-shrink:0/white-space:nowrap,
+   "Re-Reg ₱___" was a plain flex item that could get squeezed by the row's other fixed-width
+   siblings (the 130px label, "New"'s own pushed-right block), wrapping the peso sign/amount
+   onto their own line where they read as missing entirely. */
+.paper-remit-subrow-rereg {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+/* "New" (with its own blank) flows normally right after Re-Reg, same gap as the rest of
+   .paper-remit-subrow — NOT pushed flush to the row's own right edge. Its ₱ amount, a
+   sibling right after it in the markup (plain .paper-remit-amount, whose own margin-left:
+   auto pushes IT flush to the row's right edge), lines up with A/B/C/D/Total's own
+   right-aligned amounts instead of trailing right after "New" now that "New" itself sits
+   further left. */
+.paper-remit-subrow-new {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.paper-remit-total {
+  margin-top: 3px;
+}
+.paper-remit-total .paper-remit-amount,
+/* Same grand-total double-rule as Total Remittance, reusable standalone — e.g.
+   RegistrationProcessingBox's own Troop Fee line, which isn't inside a .paper-remit-total row
+   but still gets a final-amount double underline flush to the column's right edge. */
+.paper-remit-amount.double {
+  border-bottom: 3px double #12122a;
+  padding-bottom: 1px;
+}
+/* Troop Fee's amount is a live PaperInput, not bare text like Total Remittance's — without
+   this, its own single-line .paper-underline-input border stacks with the double border
+   above, reading as three lines instead of one double rule. */
+.paper-remit-amount.double .paper-underline-input {
+  border-bottom: none;
+}

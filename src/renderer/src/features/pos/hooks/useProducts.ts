@@ -2,13 +2,15 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useSkeletonLoading } from '@/shared/hooks/useSkeletonLoading'
 import { usePOSStore } from '../store/pos.store'
-import { getCategoryById } from '../store/categories.store'
 import { formatCurrency } from '@/shared/lib/utils'
 import { openBarcodeLabelPrintWindow } from '../lib/barcode'
 import { useToast } from '@/app/hooks/useToast'
 import { usePermissions } from '@/app/hooks/usePermissions'
 import type { Product } from '../types/pos.types'
 import { emptyProductForm, type ProductFormState } from '../components/ProductFormModal'
+
+// The color gspi-app gives a product with no category.
+const UNCATEGORIZED_COLOR = '#8B5CF6'
 
 export function useProducts() {
   const { t } = useTranslation()
@@ -48,7 +50,6 @@ export function useProducts() {
       sku: product.sku,
       name: product.name,
       description: product.description ?? '',
-      categoryId: product.categoryId ?? '',
       unit: product.unit ?? 'pcs',
       costPrice: product.costPrice,
       sellingPrice: product.sellingPrice,
@@ -80,8 +81,6 @@ export function useProducts() {
       barcode: form.sku.trim(),
       name: form.name,
       description: form.description,
-      categoryId: form.categoryId,
-      color: getCategoryById(form.categoryId)?.color ?? '#8B5CF6',
       unit: form.unit,
       costPrice: form.costPrice,
       sellingPrice: form.sellingPrice,
@@ -94,7 +93,14 @@ export function useProducts() {
       updateProduct(editTarget.id, shared)
       toast.success(t('products.toast.productUpdated', { name: form.name }))
     } else {
-      addProduct({ id: crypto.randomUUID(), ...shared, isActive: true, createdAt: now })
+      addProduct({
+        id: crypto.randomUUID(),
+        ...shared,
+        categoryId: '',
+        color: UNCATEGORIZED_COLOR,
+        isActive: true,
+        createdAt: now
+      })
       toast.success(t('products.toast.productAdded', { name: form.name }))
     }
     setShowForm(false)
@@ -144,10 +150,7 @@ export function useProducts() {
     const q = search.trim().toLowerCase()
     if (!q) return products
     return products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        (getCategoryById(p.categoryId)?.name.toLowerCase().includes(q) ?? false)
+      (p) => p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
     )
   }, [products, search])
 

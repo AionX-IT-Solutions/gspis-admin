@@ -27,6 +27,13 @@ export function getReportLogoDataUrl(): Promise<string | null> {
       .then((res) => (res.ok ? res.blob() : null))
       .then((blob) => (blob ? blobToDataUrl(blob) : null))
       .catch(() => null)
+      .then((result) => {
+        // Never cache a failure — a transient hiccup on the very first report of a session
+        // would otherwise silently drop the logo from every report generated afterward too,
+        // since a resolved (even to null) promise is still truthy and skips the reload above.
+        if (result === null) cachedLogo = null
+        return result
+      })
   }
   return cachedLogo
 }

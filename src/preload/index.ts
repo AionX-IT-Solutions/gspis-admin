@@ -9,6 +9,7 @@ import {
 } from '../shared/ipc-types'
 import type {
   HikvisionAttendanceEvent,
+  HikvisionCatchUpResult,
   HikvisionDeviceConfigInput,
   HikvisionDeviceConfigSummary,
   HikvisionEnrollFacePayload,
@@ -40,7 +41,9 @@ const api = {
 
   file: {
     download: (payload: FileDownloadRequest): Promise<FileDownloadResult> =>
-      ipcRenderer.invoke(IPC_CHANNELS.FILE_DOWNLOAD, payload)
+      ipcRenderer.invoke(IPC_CHANNELS.FILE_DOWNLOAD, payload),
+    open: (payload: FileDownloadRequest): Promise<void> =>
+      ipcRenderer.invoke(IPC_CHANNELS.FILE_OPEN, payload)
   },
 
   setZoomFactor: (factor: number): Promise<void> =>
@@ -86,6 +89,10 @@ const api = {
       ipcRenderer.invoke(IPC_CHANNELS.HIKVISION_GET_STATUS),
     searchEvents: (range: HikvisionEventSearchRange): Promise<HikvisionAttendanceEvent[]> =>
       ipcRenderer.invoke(IPC_CHANNELS.HIKVISION_SEARCH_EVENTS, range),
+    catchUp: (): Promise<HikvisionCatchUpResult> =>
+      ipcRenderer.invoke(IPC_CHANNELS.HIKVISION_CATCH_UP),
+    commitSync: (syncedThrough: string): Promise<void> =>
+      ipcRenderer.invoke(IPC_CHANNELS.HIKVISION_COMMIT_SYNC, syncedThrough),
     enrollFace: (payload: HikvisionEnrollFacePayload): Promise<HikvisionResult> =>
       ipcRenderer.invoke(IPC_CHANNELS.HIKVISION_ENROLL_FACE, payload),
     onStatus: (cb: (status: HikvisionStatus) => void): (() => void) => {

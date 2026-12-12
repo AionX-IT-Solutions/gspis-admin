@@ -144,7 +144,7 @@ export async function exportCouncilDepositsExcel(record: CouncilDepositsRecord) 
       } else {
         cell.value = value === NO_BREAKDOWN ? NO_BREAKDOWN : Number(value)
         cell.alignment = { horizontal: 'right' }
-        if (value !== NO_BREAKDOWN) cell.numFmt = '#,##0.00'
+        if (value !== NO_BREAKDOWN) cell.numFmt = '#,##0.00;[Red]-#,##0.00'
       }
     })
     r++
@@ -157,7 +157,7 @@ export async function exportCouncilDepositsExcel(record: CouncilDepositsRecord) 
     cell.font = { bold: true }
     if (i > 0) {
       cell.alignment = { horizontal: 'right' }
-      cell.numFmt = '#,##0.00'
+      cell.numFmt = '#,##0.00;[Red]-#,##0.00'
     }
   })
   r += 4

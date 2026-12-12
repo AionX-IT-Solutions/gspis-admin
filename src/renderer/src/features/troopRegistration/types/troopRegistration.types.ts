@@ -1,7 +1,10 @@
 // The national GSP "Troop Registration Form" the Council files with National HQ once per
-// troop per school year. Frozen at save time (see troopRegistration.store.ts) so a past
-// year's export always reprints exactly as filed, even if the Troop/ScoutMember roster
-// changes later.
+// troop per school year. The SAVED record is frozen (see troopRegistration.store.ts) — a
+// past year's export of a filing nobody reopens still reprints exactly as filed. The LIVE
+// edit form is not, though: its own Troop Members table re-syncs to the Troop's current
+// active roster on every open (see useTroopRegistrationForm.ts's roster-sync effect), so
+// re-saving an older filing after the roster's grown persists that current roster, not the
+// original one.
 
 export interface RegistrationLeader {
   /** "Troop Leader", "Co-Leader", ... — repeatable, defaults to those two rows. */
@@ -87,18 +90,42 @@ export function membershipFeeCouncilShareRatio(remittance: RegistrationRemittanc
   return remittance.membershipFeePerMemberCouncilShare / remittance.membershipFeePerMemberTotal
 }
 
-/** The portion of the GSP Membership Fee lines that's actually the Council's own income
- *  (the rest is a pass-through forwarded to National HQ) — e.g. total remitted ₱2,000 ×
- *  (₱10 council share / ₱50 per-member total) = ₱400 retained. */
-export function councilRetainedMembershipShare(remittance: RegistrationRemittance): number {
-  const totalRemitted =
+/** The flat GSP membership fee charged per Re-Reg/New entry on the Girls/Leader/Co-Leader
+ *  breakdown — e.g. 12 people × ₱27.75 = ₱333.00. */
+export const GSP_MEMBERSHIP_FEE_PER_MEMBER = 27.75
+/** B. Program Development Fund's own flat rate per Girls/Leader/Co-Leader headcount. */
+export const PROGRAM_DEVELOPMENT_FUND_PER_MEMBER = 7
+/** C. Contribution to the Mutual Assistance Fund's own flat rate per headcount. */
+export const MUTUAL_ASSISTANCE_FUND_PER_MEMBER = 4
+/** D. GS Magazine Troop Subscription Fee's own flat rate per headcount. */
+export const MAGAZINE_SUBSCRIPTION_FEE_PER_MEMBER = 1.25
+
+/** However many people fall in the Girls/Leader/Co-Leader Re-Reg+New breakdown, summed —
+ *  the shared headcount that A/B/C/D's own flat per-member rates all multiply against. */
+export function membershipFeeHeadcount(remittance: RegistrationRemittance): number {
+  return (
     remittance.membershipFeeGirlsReReg +
     remittance.membershipFeeGirlsNew +
     remittance.membershipFeeLeaderReReg +
     remittance.membershipFeeLeaderNew +
     remittance.membershipFeeCoLeaderReReg +
     remittance.membershipFeeCoLeaderNew
-  return totalRemitted * membershipFeeCouncilShareRatio(remittance)
+  )
+}
+
+/** The real "A. GSP Membership Fee" peso total: membershipFeeHeadcount() ×
+ *  GSP_MEMBERSHIP_FEE_PER_MEMBER. Used for Total Remittance and the Council's retained share
+ *  — the "A. GSP Membership Fee" line itself is left blank on the form/replica (dormant, same
+ *  as the Girls/Leader/Co-Leader rows' own unused ₱ blanks), not printed anywhere. */
+export function membershipFeeBreakdownTotal(remittance: RegistrationRemittance): number {
+  return membershipFeeHeadcount(remittance) * GSP_MEMBERSHIP_FEE_PER_MEMBER
+}
+
+/** The portion of the GSP Membership Fee lines that's actually the Council's own income
+ *  (the rest is a pass-through forwarded to National HQ) — e.g. total remitted ₱2,000 ×
+ *  (₱10 council share / ₱50 per-member total) = ₱400 retained. */
+export function councilRetainedMembershipShare(remittance: RegistrationRemittance): number {
+  return membershipFeeBreakdownTotal(remittance) * membershipFeeCouncilShareRatio(remittance)
 }
 
 export interface CardsIssued {
@@ -111,6 +138,9 @@ export interface CardsIssued {
 export interface TroopRegistration {
   id: string
   troopId: string
+  /** The paper form's top-left "NO." control number — blank on an unused booklet page, but
+   *  editable here since Council staff do write one in once a copy is actually filed. */
+  formNo?: string
   /** e.g. "2026-2027". */
   schoolYear: string
   dateApplied: string
@@ -134,8 +164,10 @@ export interface TroopRegistration {
   dateOfDeposit?: string
   branchCode?: string
   processedByName?: string
+  processedByDate?: string
   /** Council Executive. */
   approvedByName?: string
+  approvedByDate?: string
   /** @deprecated Vestigial — the auto-voucher-on-save mechanism this backed was removed (see
    *  registrationCashReceipts.ts's header comment); no code sets a new value here anymore. */
   linkedVoucherId?: string

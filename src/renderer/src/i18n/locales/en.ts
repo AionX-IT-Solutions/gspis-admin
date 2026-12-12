@@ -90,10 +90,12 @@ const en = {
       districtCommittee: 'District Committee',
       barangayCommittee: 'Barangay Committee',
       trefoilGuild: 'Trefoil Guild',
+      councilBoardRegistration: 'Council Board Registration',
       oavf: 'OAVF / Career Woman',
       honoraryMember: 'Honorary Members',
       associateMember: 'Associate Members',
-      iccgRegistration: 'ICCG',
+      iccgRegistration: 'CGS',
+      payments: 'Payments',
       membershipStatusReport: 'Membership Status Report',
       membershipReports: 'Membership Reports',
       troopLeaderSubmissions: 'Membership Submissions',
@@ -118,6 +120,7 @@ const en = {
       enrollment: 'Enrollment',
       goals: 'Goals & Objectives',
       programReports: 'Program Reports',
+      badgeworkReports: 'Badgework Reports',
       trainingReports: 'Training Reports',
       trainingProfiles: 'Training Profiles',
       ptdg: 'PTDG',
@@ -189,8 +192,6 @@ const en = {
     bankBalancesTitle: 'Bank Balances',
     statExpenses: 'Expenses',
     vsLastPeriod: 'vs last period',
-    expensesByCategoryTitle: 'Expenses by Category',
-    noExpensesRecorded: 'No expenses recorded yet.',
     lowStockLabel: 'Low Stock Items',
     lowStockExample: 'e.g. {{name}}',
     lowStockAllStocked: 'All items well stocked',
@@ -323,6 +324,19 @@ const en = {
       autoPrintLabel: 'Auto-print receipt after sale',
       autoPrintDesc:
         'When on, a Sales Invoice prints automatically after every completed POS sale. Cashiers can still turn this off per sale from the Point of Sale screen.',
+      preprintedLabel: 'Print on our pre-printed receipt booklet',
+      preprintedDesc:
+        'Turn on when the Council\u2019s own Service Invoice, Acknowledgment Receipt or Sales Invoice page is loaded in the printer \u2014 only the details print on its blanks (date, payor, address, TIN, amounts, amount in words, Cash/Check mark), not the logo, labels, lines or receipt number.',
+      offsetHelp:
+        'Measure each page with a ruler and enter its real width and height. Slide the printer\u2019s left edge guide to 0 and the right guide snug against the page, then push one spare page down firmly until it stops, top edge first, with its printed side facing the back of the printer \u2014 the head prints on the side facing away from you. Click Test Print. If everything is off by the same amount, adjust Right (+) / Left (\u2212) and Down (+) / Up (\u2212), in millimetres. If the top lines up but the bottom drifts, adjust the page height (the page width for left to right).',
+      acknowledgmentReceipt: 'Acknowledgment Receipt',
+      serviceInvoice: 'Service Invoice',
+      salesInvoice: 'Sales Invoice',
+      pageWidth: 'Page width (mm)',
+      pageHeight: 'Page height (mm)',
+      offsetX: 'Right / Left (mm)',
+      offsetY: 'Down / Up (mm)',
+      alignmentTestButton: 'Test Print',
       testButton: 'Send Test Print',
       testSuccess: 'Test receipt sent to the printer',
       testFailure: 'Test print failed: {{error}}',
@@ -751,6 +765,7 @@ const en = {
       flatLinesHeading: 'Flat per-troop fees',
       troopFeeLabel: 'Troop Fee',
       thinkingDayFeeLabel: 'Thinking Day Fee',
+      leaderMembershipFeeLabel: 'Leader/Co-Leader Membership Fee',
       categoryLabel: 'Category',
       amountPerMemberLabel: 'Amount per member',
       totalLabel: 'Total',
@@ -815,7 +830,7 @@ const en = {
       table: { status: 'Payment' }
     },
     toast: {
-      validationRequired: 'School year is required',
+      validationRequired: 'Troop # and school year are required',
       created: 'Troop Registration filed',
       updated: 'Troop Registration updated',
       deleted: 'Troop Registration deleted',
@@ -833,22 +848,38 @@ const en = {
       statusNew: 'New',
       statusReRegistered: 'Re-registered',
       ageLevel: 'Age Level',
+      // The linked Troop's own fields — editable here (the Troops entity list was removed;
+      // this form is now the only place a Troop gets created or updated). Typing a Troop #
+      // that matches an existing Troop loads that Troop's saved info into the rest of these
+      // fields instead of leaving them blank for a new one.
+      troopNumber: 'Troop #',
+      troopName: 'Troop Name',
+      troopAddress: 'Troop Address',
+      troopTelNo: 'Troop Tel. No.',
+      districtCommitteeName: 'District Committee Name/Municipality',
+      districtCommitteeNamePlaceholder: 'Select district…',
+      barangayCommitteeName: 'Barangay Committee Name',
+      sponsoringGroup: 'Sponsoring Group',
+      completeMailingAddress: 'Complete Mailing Address',
+      troopBirthday: 'Troop Birthday',
+      troopType: 'Troop Type',
+      schoolBased: 'School Based',
+      communityBased: 'Community Based',
+      patrolClusterName: 'Name of Patrol/Cluster',
       leadersSection: 'Registration of Leaders',
-      addLeader: 'Add Leader',
       position: 'Position',
-      name: 'Name',
+      name: 'Name (Last, First, M.I.)',
       trained: 'T/NT',
       rboStatus: 'RBO Status',
       birthdate: 'Birthdate',
       beneficiary: 'Beneficiary',
       membersSection: 'Registration of Troop Members',
-      addMember: 'Add Member',
       gradeYear: 'Gr/Yr',
       regStatus: 'Reg. Status',
       signaturesSection: 'Signatures',
-      submittedByName: 'Submitted By (Troop Leader)',
+      submittedByName: 'Submitted by:',
       submittedByDate: 'Date',
-      notedByName: 'Noted By (Principal / School Head / BC Chairman)',
+      notedByName: 'Noted by:',
       notedByDate: 'Date',
       remittanceSection: 'Council Action Remittance',
       gspMembershipFee: 'A. GSP Membership Fee',
@@ -867,72 +898,32 @@ const en = {
       magazineSubscriptionFee: 'D. GS Magazine Troop Subscription Fee',
       totalRemittance: 'Total Remittance',
       troopNo: 'Troop No.',
-      girlsCardsFrom: 'Girls Cards — From',
-      girlsCardsTo: 'Girls Cards — To',
-      girlsIdCardSeriesYear: 'Girls ID Card Series Year',
-      adultsCardsFrom: 'Adults Cards — From',
-      adultsCardsTo: 'Adults Cards — To',
-      adultsIdCardSeriesYear: 'Adults ID Card Series Year',
-      troopFee: 'Troop Fee (Retained by Council)',
-      rorNo: 'ROR No.',
-      rorDate: 'ROR Date',
-      dccrNo: 'DCCR No.',
-      dateOfDeposit: 'Date of Deposit',
-      branchCode: 'Branch Code',
-      processedByName: 'Processed By (Registration Processor)',
-      approvedByName: 'Approved By (Council Executive)'
+      cardsIssuedLabel: 'No. of cards issued:',
+      girlsCardsGroup: 'Girls:',
+      girlsCardsFrom: 'From',
+      girlsCardsTo: 'to',
+      girlsIdCardSeriesYear: 'ID Card Series Year',
+      adultsCardsGroup: 'Adults:',
+      adultsCardsFrom: 'From',
+      adultsCardsTo: 'to',
+      adultsIdCardSeriesYear: 'ID Card Series Year',
+      troopFee: 'TROOP FEE (To be Retained by Council)',
+      rorNo: 'ROR NO.',
+      rorDate: 'DATE',
+      dccrNo: 'DCCR NO.',
+      dateOfDeposit: 'DATE OF DEPOSIT',
+      branchCode: 'BRANCH CODE',
+      processedByName: 'Processed by:',
+      registrationProcessor: 'Registration Processor',
+      approvedByName: 'Approved by:',
+      councilExecutive: 'Council Executive'
     }
   },
   districtCommittee: {
     title: 'District Committee',
     subtitle: 'District Committees under the Council',
-    addButton: 'Add Committee',
-    searchPlaceholder: 'Search by name, address, or council…',
-    empty: 'No District Committees yet',
-    addModalTitle: 'Add District Committee',
-    editModalTitle: 'Edit District Committee',
-    tabCommittees: 'Committees',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     form: {
-      name: 'District Committee Name',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      region: 'Region',
-      council: 'Council',
-      district: 'District',
       districtPlaceholder: 'Select district…'
-    },
-    table: {
-      name: 'Name',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      members: 'Members',
-      status: 'Status',
-      deactivate: 'Deactivate',
-      reactivate: 'Reactivate'
-    },
-    toast: {
-      deactivated: '"{{name}}" deactivated',
-      reactivated: '"{{name}}" reactivated',
-      deleted: '"{{name}}" deleted'
-    },
-    confirmDeactivate: {
-      title: 'Deactivate Committee',
-      message: 'Deactivate "{{name}}"? It stays on record but won’t show in active pickers.'
-    },
-    confirmReactivate: {
-      title: 'Reactivate Committee',
-      message: 'Reactivate "{{name}}"?'
-    },
-    confirmDelete: {
-      title: 'Delete Committee',
-      message: 'Delete "{{name}}"? This cannot be undone.'
-    },
-    confirmForceDelete: {
-      title: 'Delete Despite Payment History',
-      message:
-        '"{{name}}"’s members have recorded payment history — deleting anyway will affect past Daily Collections reports. Delete anyway?'
     },
     payment: {
       subtitle:
@@ -991,22 +982,18 @@ const en = {
     exportButton: 'Export',
     searchPlaceholder: 'Search by committee or school year…',
     empty: 'No registrations filed yet',
-    committeeNotFound: 'District Committee not found for this registration.',
     table: {
       committeeName: 'Committee',
       schoolYear: 'School Year',
       dateApplied: 'Date Applied',
       registrationStatus: 'Status'
     },
-    committeePicker: {
-      title: 'New District Committee Registration',
-      selectCommittee: 'District Committee',
-      placeholder: 'Select a committee',
-      continue: 'Continue'
-    },
     confirmDelete: {
       title: 'Delete Registration',
       message: 'Delete the {{schoolYear}} registration for "{{name}}"? This cannot be undone.'
+    },
+    payment: {
+      table: { status: 'Payment' }
     },
     toast: {
       validationRequired: 'School year is required',
@@ -1020,98 +1007,46 @@ const en = {
     form: {
       newTitle: 'New Registration — {{name}}',
       editTitle: 'Edit Registration — {{name}}',
-      headerSection: 'District Committee Registration Form',
-      schoolYear: 'School Year',
-      dateApplied: 'Date Applied',
+      committeeInfoSection: 'District Committee Information',
+      committeeName: 'District Committee Name',
+      committeeAddress: 'Address',
+      committeeTelNo: 'District Committee Tel. No.',
       registrationStatus: 'Registration Status',
       statusNew: 'New',
       statusReRegistered: 'Re-registered',
-      membersSection: 'Registration of Committee Members',
-      addMember: 'Add Member',
       position: 'Position',
       fullName: 'Name (Last, First, M.I.)',
       birthdate: 'Birthdate',
       groupRepresented: 'Group Represented',
-      regStatus: 'Reg. Status',
       beneficiary: 'Beneficiary',
-      signaturesSection: 'Signatures',
-      submittedByName: 'Submitted By (District Field Adviser)',
-      submittedByDate: 'Date',
-      notedByName: 'Noted By (Dist. Com. Chairman/Dist. Commissioner)',
-      notedByDate: 'Date',
+      submittedByLabel: 'Submitted by:',
+      districtFieldAdviser: 'District Field Adviser',
+      notedByLabel: 'Noted by:',
+      distComChairman: 'Dist. Com. Chairman/ Dist. Commissioner',
       remittanceSection: 'Council Action Remittance',
-      memberFeeTotal: 'Members Fee (Total)',
-      memberCountsHint: '{{reReg}} Re-Reg, {{new}} New — counted from the roster above',
-      memberFeePerMember: 'Fee per Member',
+      membersLine: 'Members :',
+      reReg: 'Re-reg',
+      newStatus: 'New',
       programDevelopmentFund: 'Program Development Fund',
       mutualAssistanceFund: 'Contribution to the Mutual Assistance Fund',
       totalRemittance: 'Total Remittance',
-      dcGroupFee: 'D.C. Group Fee (Retained by Council)',
-      adultsCardsFrom: 'Adult Cards Issued — From',
-      adultsCardsTo: 'Adult Cards Issued — To',
-      rorNo: 'ROR No.',
-      rorDate: 'ROR Date',
+      dcGroupFee: 'D.C. Group Fee (To be retained by Council)—',
+      adultsCardsFrom: 'Adult Cards Issued : From',
+      adultsCardsTo: 'To',
+      rorNo: 'Paid under R.O.R. No.',
+      rorDate: 'Date',
       dccrNo: 'DCCR No.',
       dateOfDeposit: 'Date of Deposit',
       dccrSumNo: 'DCCR Sum No.',
       branchCode: 'Branch Code',
-      processedByName: 'Processed By (Registration Processor)',
-      approvedByName: 'Approved By (Council Executive)'
+      processedByLabel: 'Processed by:',
+      registrationProcessor: 'Registration Processor',
+      approvedByLabel: 'Approved by:',
+      councilExecutive: 'Council Executive'
     }
   },
   barangayCommittee: {
     title: 'Barangay Committee',
-    subtitle: 'Barangay Committees under the Council',
-    addButton: 'Add Committee',
-    searchPlaceholder: 'Search by name, address, or council…',
-    empty: 'No Barangay Committees yet',
-    addModalTitle: 'Add Barangay Committee',
-    editModalTitle: 'Edit Barangay Committee',
-    tabCommittees: 'Committees',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
-    form: {
-      name: 'Barangay Committee Name',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      districtCommitteeName: 'District Committee Name',
-      region: 'Region',
-      council: 'Council',
-      district: 'District',
-      districtPlaceholder: 'Select district…'
-    },
-    table: {
-      name: 'Name',
-      address: 'Address',
-      districtCommitteeName: 'District Committee',
-      telNo: 'Tel. No.',
-      members: 'Members',
-      status: 'Status',
-      deactivate: 'Deactivate',
-      reactivate: 'Reactivate'
-    },
-    toast: {
-      deactivated: '"{{name}}" deactivated',
-      reactivated: '"{{name}}" reactivated',
-      deleted: '"{{name}}" deleted'
-    },
-    confirmDeactivate: {
-      title: 'Deactivate Committee',
-      message: 'Deactivate "{{name}}"? It stays on record but won’t show in active pickers.'
-    },
-    confirmReactivate: {
-      title: 'Reactivate Committee',
-      message: 'Reactivate "{{name}}"?'
-    },
-    confirmDelete: {
-      title: 'Delete Committee',
-      message: 'Delete "{{name}}"? This cannot be undone.'
-    },
-    confirmForceDelete: {
-      title: 'Delete Despite Payment History',
-      message:
-        '"{{name}}"’s members have recorded payment history — deleting anyway will affect past Daily Collections reports. Delete anyway?'
-    },
     payment: {
       subtitle:
         'Bulk fee payments recorded per Barangay Committee — one entry per remittance, covering however many members it paid for',
@@ -1166,25 +1101,21 @@ const en = {
     exportButton: 'Export',
     searchPlaceholder: 'Search by committee or school year…',
     empty: 'No registrations filed yet',
-    committeeNotFound: 'Barangay Committee not found for this registration.',
     table: {
       committeeName: 'Committee',
       schoolYear: 'School Year',
       dateApplied: 'Date Applied',
       registrationStatus: 'Status'
     },
-    committeePicker: {
-      title: 'New Barangay Committee Registration',
-      selectCommittee: 'Barangay Committee',
-      placeholder: 'Select a committee',
-      continue: 'Continue'
-    },
     confirmDelete: {
       title: 'Delete Registration',
       message: 'Delete the {{schoolYear}} registration for "{{name}}"? This cannot be undone.'
     },
+    payment: {
+      table: { status: 'Payment' }
+    },
     toast: {
-      validationRequired: 'School year is required',
+      validationRequired: 'Committee name and school year are required',
       deleted: 'Barangay Committee Registration deleted',
       created: 'Barangay Committee Registration filed',
       updated: 'Barangay Committee Registration updated',
@@ -1195,96 +1126,48 @@ const en = {
     form: {
       newTitle: 'New Registration — {{name}}',
       editTitle: 'Edit Registration — {{name}}',
-      headerSection: 'Barangay Committee Registration Form',
-      schoolYear: 'School Year',
-      dateApplied: 'Date Applied',
-      registrationStatus: 'Registration Status',
+      // The printed form labels this committee's own Name/Address "District Committee …" too —
+      // kept verbatim; its parent District Committee's own fields sit beside them.
+      committeeName: 'District Committee Name',
+      committeeAddress: 'District Committee Address:',
+      telNo: 'Tel. No.:',
+      districtCommitteeNumber: 'District Committee Number:',
+      districtCommitteeAddress: 'District Committee Address:',
+      registrationStatus: 'Registration Status:',
       statusNew: 'New',
       statusReRegistered: 'Re-registered',
-      membersSection: 'Registration of Committee Members',
-      addMember: 'Add Member',
       position: 'Position',
-      fullName: 'Name (Last, First, M.I.)',
+      name: 'Name',
+      fullName: '(Last Name, First Name, M.I.)',
       birthdate: 'Birthdate',
-      groupRepresented: 'Group Represented',
       regStatus: 'Reg. Status',
+      reReg: 'Re-reg',
+      newStatus: 'New',
       beneficiary: 'Beneficiary',
-      signaturesSection: 'Signatures',
-      submittedByName: 'Submitted By (BC Chairman)',
-      submittedByDate: 'Date',
+      submittedByLabel: 'Submitted By:',
+      bcChairman: 'BC Chairman',
+      processedByLabel: 'Processed by:',
+      registrationProcessor: 'Registration Processor',
+      approvedByLabel: 'Approved by:',
+      councilExecutive: 'Council Executive',
       remittanceSection: 'Council Action Remittance',
-      memberFeeTotal: 'Members Fee (Total)',
-      memberCountsHint: '{{reReg}} Re-Reg, {{new}} New — counted from the roster above',
-      memberFeePerMember: 'Fee per Member',
+      membersLine: 'Members:',
       programDevelopmentFund: 'Program Development Fund',
       mutualAssistanceFund: 'Contribution to the Mutual Assistance Fund',
       totalRemittance: 'Total Remittance',
-      bcGroupFee: 'B.C. Group Fee (Retained by Council)',
-      adultsCardsFrom: 'Adult Cards Issued — From',
-      adultsCardsTo: 'Adult Cards Issued — To',
-      rorNo: 'ROR No.',
-      rorDate: 'ROR Date',
+      bcGroupFee: 'B.C. Group Fee (To be retained by Council)',
+      rorNo: 'Paid under R.O.R No.',
+      rorDate: 'Date',
       dccrNo: 'DCCR No.',
       dateOfDeposit: 'Date of Deposit',
-      branchCode: 'Branch Code',
-      processedByName: 'Processed By (Registration Processor)',
-      approvedByName: 'Approved By (Council Executive)'
+      branchCode: 'Branch',
+      cardsIssuedFrom: 'No. of Cards Issued: From',
+      cardsIssuedTo: 'to',
+      idCardSeriesYear: 'ID Card Series Year:'
     }
   },
   trefoilGuild: {
     title: 'Trefoil Guild',
-    subtitle: 'Trefoil Guilds under the Council',
-    addButton: 'Add Guild',
-    searchPlaceholder: 'Search by name, address, or council…',
-    empty: 'No Trefoil Guilds yet',
-    addModalTitle: 'Add Trefoil Guild',
-    editModalTitle: 'Edit Trefoil Guild',
-    tabGuilds: 'Guilds',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
-    form: {
-      name: 'Trefoil Guild Name',
-      guildNumber: 'Trefoil Guild Number',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      email: 'Email Address',
-      region: 'Region',
-      council: 'Council',
-      district: 'District',
-      districtPlaceholder: 'Select district…'
-    },
-    table: {
-      name: 'Name',
-      guildNumber: 'Guild No.',
-      address: 'Address',
-      telNo: 'Tel. No.',
-      members: 'Members',
-      status: 'Status',
-      deactivate: 'Deactivate',
-      reactivate: 'Reactivate'
-    },
-    toast: {
-      deactivated: '"{{name}}" deactivated',
-      reactivated: '"{{name}}" reactivated',
-      deleted: '"{{name}}" deleted'
-    },
-    confirmDeactivate: {
-      title: 'Deactivate Guild',
-      message: 'Deactivate "{{name}}"? It stays on record but won’t show in active pickers.'
-    },
-    confirmReactivate: {
-      title: 'Reactivate Guild',
-      message: 'Reactivate "{{name}}"?'
-    },
-    confirmDelete: {
-      title: 'Delete Guild',
-      message: 'Delete "{{name}}"? This cannot be undone.'
-    },
-    confirmForceDelete: {
-      title: 'Delete Despite Payment History',
-      message:
-        '"{{name}}"’s members have recorded payment history — deleting anyway will affect past Daily Collections reports. Delete anyway?'
-    },
     payment: {
       subtitle:
         'Bulk fee payments recorded per Trefoil Guild — one entry per remittance, covering however many members it paid for',
@@ -1337,25 +1220,21 @@ const en = {
     exportButton: 'Export',
     searchPlaceholder: 'Search by guild or school year…',
     empty: 'No registrations filed yet',
-    guildNotFound: 'Trefoil Guild not found for this registration.',
     table: {
       guildName: 'Guild',
       schoolYear: 'School Year',
       dateApplied: 'Date Applied',
       registrationStatus: 'Status'
     },
-    guildPicker: {
-      title: 'New Trefoil Guild Registration',
-      selectGuild: 'Trefoil Guild',
-      placeholder: 'Select a guild',
-      continue: 'Continue'
-    },
     confirmDelete: {
       title: 'Delete Registration',
       message: 'Delete the {{schoolYear}} registration for "{{name}}"? This cannot be undone.'
     },
+    payment: {
+      table: { status: 'Payment' }
+    },
     toast: {
-      validationRequired: 'School year is required',
+      validationRequired: 'Guild name and school year are required',
       deleted: 'Trefoil Guild Registration deleted',
       created: 'Trefoil Guild Registration filed',
       updated: 'Trefoil Guild Registration updated',
@@ -1366,59 +1245,152 @@ const en = {
     form: {
       newTitle: 'New Registration — {{name}}',
       editTitle: 'Edit Registration — {{name}}',
-      headerSection: 'Trefoil Guild Registration Form',
-      schoolYear: 'School Year',
-      dateApplied: 'Date Applied',
-      registrationStatus: 'Registration Status',
+      guildName: 'Trefoil Guild Name:',
+      guildNumber: 'Trefoil Guild Number:',
+      guildAddress: 'Trefoil Guild Address :',
+      telNo: 'Tel. No.:',
+      email: 'email address',
+      districtPlaceholder: 'Select district…',
+      registrationStatus: 'Registration Status :',
       statusNew: 'New',
       statusReRegistered: 'Re-registered',
-      membersSection: 'Registration of Guild Members',
-      addMember: 'Add Member',
+      reReg: 'Re-reg',
+      reRegAbbrev: 'Re-reg.',
+      newStatus: 'New',
       position: 'Position',
-      fullName: 'Name (Last, First, M.I.)',
+      name: 'Name',
+      fullName: '(Last Name, First Name, MI)',
       birthdate: 'Birthdate',
+      birthdateFormat: '(MM/DD/YY)',
       regStatus: 'Reg. Status',
       beneficiary: 'Beneficiary',
-      signaturesSection: 'Signatures',
-      submittedByName: 'Submitted By (TG Chairman)',
-      submittedByDate: 'Date',
+      membersRowLabel: 'Members',
+      submittedByLabel: 'Submitted by :',
+      tgChairman: 'TG Chairman',
+      processedByLabel: 'Processed by :',
+      registrationProcessor: 'Registration Processor',
+      approvedByLabel: 'Approved by :',
+      councilExecutive: 'Council Executive',
       remittanceSection: 'Council Action Remittance',
-      memberFeeTotal: 'Members Fee (Total)',
-      memberCountsHint: '{{reReg}} Re-Reg, {{new}} New — counted from the roster above',
-      memberFeePerMember: 'Fee per Member',
-      programDevelopmentFund: 'Program Development Fund',
+      membersLine: 'Members :',
+      programDevelopmentFund: "Program Dev't. Fund",
       mutualAssistanceFund: 'Contribution to the Mutual Assistance Fund',
       totalRemittance: 'Total Remittance',
-      tgGroupFee: 'T.G. Group Fee (Retained by Council)',
-      adultsCardsFrom: 'No. of Cards Issued — From',
-      adultsCardsTo: 'No. of Cards Issued — To',
-      orNo: 'O.R. No.',
-      orDate: 'O.R. Date',
+      tgGroupFee: 'T.G. Group Fee (To be retained by Council)',
+      orNo: 'Paid under O.R. No.',
+      orDate: 'Date',
       dccrNo: 'DCCR No.',
       dateOfDeposit: 'Date of Deposit',
       branchCode: 'Branch Code',
-      processedByName: 'Processed By (Registration Processor)',
-      approvedByName: 'Approved By (Council Executive)'
+      cardsIssuedFrom: 'No. of Cards Issued : From',
+      cardsIssuedTo: 'to',
+      idCardSeriesYear: 'ID Card Series Year :'
+    }
+  },
+  councilBoardRegistration: {
+    title: 'Council Board Registration',
+    subtitle: 'Council Board Registration Forms filed with National HQ, one per school year',
+    addButton: 'New Registration',
+    exportButton: 'Export',
+    searchPlaceholder: 'Search by school year or Nº…',
+    empty: 'No registrations filed yet',
+    table: {
+      controlNo: 'Nº',
+      schoolYear: 'School Year',
+      dateApplied: 'Date Applied',
+      registrationStatus: 'Registration Status',
+      board: 'Board',
+      staff: 'Staff',
+      payment: 'Payment',
+      grandTotal: 'Grand Total'
+    },
+    status: {
+      new: 'New',
+      reRegistered: 'Re-register'
+    },
+    confirmDelete: {
+      title: 'Delete Registration',
+      message: 'Delete the {{schoolYear}} Council Board Registration? This cannot be undone.'
+    },
+    toast: {
+      deleted: 'Registration deleted',
+      schoolYearRequired: 'School year is required',
+      invalidAmount: 'Check the ALLOCATION amounts — numbers only, like 1,000.00',
+      created: 'Registration filed',
+      updated: 'Registration updated',
+      exportedPdf: 'Council Board Registration exported as PDF',
+      exportedWord: 'Council Board Registration exported as Word document'
+    },
+    payment: {
+      entityLabel: 'Council Board {{schoolYear}}',
+      feeLabel: 'Council Board Membership',
+      modalTitle: 'Record Payment — Council Board {{schoolYear}}',
+      submitButton: 'Record Payment',
+      amountLabel: 'Amount (ALLOCATION Grand Total)',
+      dateLabel: 'Date',
+      paidByLabel: 'Paid By',
+      totalLabel: 'Total',
+      pickerTitle: 'Select Registration to Pay',
+      pickerPlaceholder: 'Search by school year or Nº…',
+      pickerEmpty: 'No unpaid registrations found',
+      toast: {
+        amountRequired:
+          'Type the ALLOCATION amounts on this registration first — its Grand Total is ₱0.00',
+        paidByRequired: 'Enter who paid',
+        recorded: 'Payment recorded'
+      }
+    },
+    // The printed form's own wording.
+    form: {
+      newTitle: 'New Registration — {{schoolYear}}',
+      editTitle: 'Registration — {{schoolYear}}',
+      councilName: 'Name of Council',
+      councilBirthdate: 'Council Birthdate',
+      councilAddress: 'Council Address',
+      contactNumber: 'Contact number',
+      email: 'E-mail Address',
+      registrationStatus: 'Registration Status',
+      statusReRegister: 'Re-register',
+      statusNew: 'New',
+      boardCaption: 'COUNCIL BOARD',
+      staffCaption: 'Council Staff',
+      name: 'NAME',
+      nameHint: '(Last Name, First Name, M.I.)',
+      position: 'POSITION',
+      birthdate: 'Birthdate',
+      regStatus: 'REG. STATUS',
+      reReg: 'Re-reg',
+      new: 'New',
+      groupRepresented: 'Group Represented',
+      beneficiary: 'Beneficiary',
+      remarks: 'REMARKS FROM NATIONAL HEADQUARTERS',
+      allocation: 'ALLOCATION',
+      allocationLocked:
+        'Paid on AR {{arNumber}} — to change these amounts, delete the payment on the Payments page first.',
+      date: 'Date',
+      arNo: 'AR no.',
+      president: 'President',
+      boardMember: 'Board Member',
+      standingCommittee: 'Standing Committee',
+      girlRepresentative: 'Girl Representative',
+      councilStaff: 'Council Staff',
+      programDevelopmentFund: 'Program Development Fund',
+      mutualAssistanceFund: 'Contribution to Membership Mutual Assistance Fund.',
+      councilFee: 'Council Fee',
+      councilQuota: 'Council Quota',
+      grandTotal: 'Grand Total',
+      dccrNo: 'DCCR No.',
+      dateDeposited: 'Date Deposited',
+      bankBranchCode: 'Bank Branch Code',
+      membershipIdFrom: 'Membership ID Issued : from',
+      membershipIdTo: 'to'
     }
   },
   oavf: {
     title: 'OAVF / Career Woman Members',
-    subtitle: 'Other Adult Volunteer and Career Woman Member profiles',
-    addButton: 'New Member',
     exportLabel: 'Export',
-    searchPlaceholder: 'Search by name or address…',
-    empty: 'No OAVF/Career Woman members yet',
-    addModalTitle: 'New OAVF/Career Woman Member',
-    editModalTitle: 'Edit OAVF/Career Woman Member',
-    tabMembers: 'Members',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     table: {
-      name: 'Name',
       district: 'District',
-      dateApplied: 'Date Applied',
-      mobileNo: 'Mobile No.',
-      wasGirlScout: 'Former Girl Scout',
       membershipFeeTotal: 'Fee',
       paymentStatus: 'Payment',
       paid: 'Paid',
@@ -1428,20 +1400,12 @@ const en = {
       expired: 'Expired',
       noRegistration: 'No Registration'
     },
-    confirmDelete: {
-      title: 'Delete Member',
-      message: 'Delete the member "{{name}}"? This cannot be undone.'
-    },
-    confirmForceDelete: {
-      title: 'Delete Despite Payment History',
-      message:
-        '"{{name}}" has a Registration with recorded payment history — deleting anyway also removes that Registration and any linked voucher, which will affect past Daily Collections reports. Delete anyway?'
-    },
     payment: {
       subtitle: 'Recorded OAVF/Career Woman membership fee payments',
       searchPlaceholder: 'Search by name or school year…',
       empty: 'No payments recorded yet',
       recordButton: 'Record Payment',
+      editButton: 'Edit Payment',
       modalTitle: 'Record Payment — {{name}}',
       submitButton: 'Record Payment',
       membershipFeeTotal: 'Membership Fee (Total)',
@@ -1449,6 +1413,7 @@ const en = {
       dateLabel: 'Date',
       totalLabel: 'Total',
       feeLabel: 'Membership',
+      receiptLineLabel: 'OAVF/Career Woman Membership Fee',
       pickerTitle: 'Select Registration to Pay',
       pickerPlaceholder: 'Search by applicant name or school year…',
       pickerEmpty: 'No unpaid registrations found',
@@ -1470,17 +1435,10 @@ const en = {
     },
     toast: {
       missingFields: 'Last Name and First Name are required',
-      created: 'OAVF/Career Woman member saved',
-      updated: 'OAVF/Career Woman member updated',
-      deleted: 'OAVF/Career Woman member deleted',
-      exportedExcel: 'Exported to Excel',
       exportedPdf: 'Exported as PDF',
       exportedWord: 'Exported as Word document'
     },
     form: {
-      createButton: 'Save Member',
-      selectPlaceholder: 'Select…',
-      dateApplied: 'Date',
       council: 'Council',
       region: 'Region',
       district: 'District',
@@ -1513,8 +1471,6 @@ const en = {
       addButton: 'New Registration',
       searchPlaceholder: 'Search by name or school year…',
       empty: 'No registrations filed yet',
-      addModalTitle: 'New OAVF/Career Woman Registration',
-      editModalTitle: 'Edit OAVF/Career Woman Registration',
       table: {
         name: 'Applicant',
         schoolYear: 'School Year',
@@ -1525,39 +1481,30 @@ const en = {
         message: 'Delete the {{schoolYear}} registration for "{{name}}"? This cannot be undone.'
       },
       toast: {
-        memberRequired: 'Select an applicant',
         schoolYearRequired: 'School year is required',
         created: 'Registration filed',
         updated: 'Registration updated',
         deleted: 'Registration deleted'
       },
       form: {
-        createButton: 'Save Registration',
-        applicant: 'Applicant',
-        applicantPlaceholder: 'Search for a member…',
-        schoolYear: 'School Year',
-        dateApplied: 'Date Applied'
+        dateApplied: 'Date',
+        newTitle: 'New Registration — {{name}}',
+        editTitle: 'Registration — {{name}}',
+        age: 'Age',
+        amountLabel: 'Amount:',
+        arNumberLabel: 'AR number:',
+        arDateLabel: 'Date:',
+        processedByLabel: 'Processed by:',
+        feeNote:
+          'Please note that this accomplished form must be submitted to the Council Headquarters with the Php100.00 membership registration fee.'
       }
     }
   },
   honoraryMember: {
     title: 'Honorary Members',
-    subtitle: 'Honorary Member profiles',
-    addButton: 'New Member',
     exportLabel: 'Export',
-    searchPlaceholder: 'Search by name or address…',
-    empty: 'No Honorary Members yet',
-    addModalTitle: 'New Honorary Member',
-    editModalTitle: 'Edit Honorary Member',
-    tabMembers: 'Members',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     table: {
-      name: 'Name',
       district: 'District',
-      dateApplied: 'Date Applied',
-      phone: 'Phone',
-      wasGirlScout: 'Former Girl Scout',
       feeAmount: 'Fee',
       paymentStatus: 'Payment',
       paid: 'Paid',
@@ -1566,15 +1513,6 @@ const en = {
       active: 'Active',
       expired: 'Expired',
       noRegistration: 'No Registration'
-    },
-    confirmDelete: {
-      title: 'Delete Member',
-      message: 'Delete the member "{{name}}"? This cannot be undone.'
-    },
-    confirmForceDelete: {
-      title: 'Delete Despite Payment History',
-      message:
-        '"{{name}}" has a Registration with recorded payment history — deleting anyway also removes that Registration and any linked voucher, which will affect past Daily Collections reports. Delete anyway?'
     },
     payment: {
       subtitle: 'Recorded Honorary Member fee payments',
@@ -1587,7 +1525,12 @@ const en = {
       membershipFeeCouncilShare: 'Council Share',
       dateLabel: 'Date',
       totalLabel: 'Total',
-      feeLabel: 'Honorary Member Fee',
+      // 'Membership' for the Payments module's own category column (same convention as every
+      // other council-share-gated fee there — OAVF/Troops/BC/DC/TG all show "Membership", not
+      // their own specific fee name). The printed receipt line keeps the specific name — see
+      // receiptLineLabel below.
+      feeLabel: 'Membership',
+      receiptLineLabel: 'Honorary Member Fee',
       pickerTitle: 'Select Registration to Pay',
       pickerPlaceholder: 'Search by name or school year…',
       pickerEmpty: 'No unpaid registrations found',
@@ -1610,17 +1553,10 @@ const en = {
     },
     toast: {
       missingFields: 'Last Name and First Name are required',
-      created: 'Honorary Member saved',
-      updated: 'Honorary Member updated',
-      deleted: 'Honorary Member deleted',
-      exportedExcel: 'Exported to Excel',
       exportedPdf: 'Exported as PDF',
       exportedWord: 'Exported as Word document'
     },
     form: {
-      createButton: 'Save Member',
-      selectPlaceholder: 'Select…',
-      dateApplied: 'Date',
       lastName: 'Last Name',
       firstName: 'First Name',
       middleInitial: 'M.I.',
@@ -1639,7 +1575,7 @@ const en = {
       occupation: 'Occupation',
       beneficiary: 'Beneficiary',
       wasGirlScout: 'Girl Scout History',
-      wasGirlScoutLabel: 'Please indicate if you had been a Girl Scout',
+      wasGirlScoutLabel: 'Please indicate if you had been a GIRL SCOUT',
       dateLastRegistered: 'Date Last Registered',
       position: 'Position'
     },
@@ -1648,8 +1584,6 @@ const en = {
       addButton: 'New Registration',
       searchPlaceholder: 'Search by name or school year…',
       empty: 'No registrations filed yet',
-      addModalTitle: 'New Honorary Member Registration',
-      editModalTitle: 'Edit Honorary Member Registration',
       table: {
         name: 'Honoree',
         schoolYear: 'School Year',
@@ -1660,18 +1594,16 @@ const en = {
         message: 'Delete the {{schoolYear}} registration for "{{name}}"? This cannot be undone.'
       },
       toast: {
-        memberRequired: 'Select an honoree',
         schoolYearRequired: 'School year is required',
         created: 'Registration filed',
         updated: 'Registration updated',
         deleted: 'Registration deleted'
       },
       form: {
-        createButton: 'Save Registration',
-        honoree: 'Honoree',
-        honoreePlaceholder: 'Search for a member…',
-        schoolYear: 'School Year',
-        dateApplied: 'Date Applied'
+        newTitle: 'New Registration — {{name}}',
+        editTitle: 'Registration — {{name}}',
+        // The printed form's own closing line, quotes and all.
+        submitNote: '“To be submitted to the Council with corresponding fee”'
       }
     }
   },
@@ -1723,6 +1655,7 @@ const en = {
       membershipFeeCouncilShare: 'Council Share',
       dateLabel: 'Date',
       totalLabel: 'Total',
+      feeLabel: 'Associate Member Fee',
       pickerTitle: 'Select Registration to Pay',
       pickerPlaceholder: 'Search by applicant name or school year…',
       pickerEmpty: 'No unpaid registrations found',
@@ -1807,22 +1740,22 @@ const en = {
         applicant: 'Applicant',
         applicantPlaceholder: 'Search for a member…',
         schoolYear: 'School Year',
-        dateApplied: 'Date Applied'
+        dateApplied: 'Date Applied',
+        newTitle: 'New Registration — {{name}}',
+        editTitle: 'Registration — {{name}}',
+        submitNote: '“To be submitted to the Council with corresponding fee”'
       }
     }
   },
   iccgRegistration: {
-    title: 'ICCG Registration',
+    title: 'CGS Registration',
     subtitle:
-      'Filed national ICCG (Catholic Guiding Section) Membership Registration Forms, one per school/troop per school year',
+      'Filed national CGS (Catholic Guiding Section) Membership Registration Forms, one per school/troop per school year',
     addButton: 'New Registration',
     exportButton: 'Export',
     searchPlaceholder: 'Search by school, troop, or school year…',
     empty: 'No registrations filed yet',
     troopNotFound: 'Troop not found for this registration.',
-    tabMembers: 'Members',
-    tabRegistrations: 'Registration',
-    tabPayments: 'Payment',
     table: {
       school: 'School',
       troopNumber: 'Troop #',
@@ -1833,31 +1766,34 @@ const en = {
       total: 'Total'
     },
     troopPicker: {
-      title: 'New ICCG Registration',
+      title: 'New CGS Registration',
       selectTroop: 'Troop',
       placeholder: 'Select a troop',
       continue: 'Continue'
     },
     confirmDelete: {
       title: 'Delete Registration',
-      message:
-        'Delete the {{schoolYear}} ICCG registration for "{{school}}"? This cannot be undone.'
+      message: 'Delete the {{schoolYear}} CGS registration for "{{school}}"? This cannot be undone.'
     },
     toast: {
       validationRequired: 'School is required',
-      created: 'ICCG Registration filed',
-      updated: 'ICCG Registration updated',
-      deleted: 'ICCG Registration deleted',
-      exportedExcel: 'ICCG Registration exported to Excel',
-      exportedPdf: 'ICCG Registration exported as PDF',
-      exportedWord: 'ICCG Registration exported as Word document'
+      created: 'CGS Registration filed',
+      updated: 'CGS Registration updated',
+      deleted: 'CGS Registration deleted',
+      exportedExcel: 'CGS Registration exported to Excel',
+      exportedPdf: 'CGS Registration exported as PDF',
+      exportedWord: 'CGS Registration exported as Word document'
     },
     form: {
       newTitle: 'New Registration — Troop {{troopNumber}}',
       editTitle: 'Registration — Troop {{troopNumber}}',
       headerSection: 'CGS Information',
       school: 'School',
+      region: 'Region',
       ageLevel: 'Age Level',
+      council: 'Council',
+      troopNo: 'Registered with GSP Troop No.',
+      troopName: 'GSP Troop Name',
       schoolYear: 'School Year',
       dateApplied: 'Date Applied',
       formNo: 'Form No.',
@@ -1870,84 +1806,28 @@ const en = {
       gradeYear: 'Grade/Year',
       email: 'e-mail address',
       signaturesSection: 'Signatures',
-      submittedByName: 'Submitted By (CGS Adult Leader)',
-      submittedByDate: 'Date',
-      notedByName: 'Noted By (School Principal)',
-      notedByDate: 'Date',
+      submittedByLabel: 'Submitted by:',
+      cgsAdultLeader: 'CGS Adult Leader',
+      notedByLabel: 'Noted by:',
+      schoolPrincipal: 'School Principal',
       feeSection: 'CGS Registration Fee',
       noOfGirls: 'No. of Girls',
       amountGirls: 'Amount — Girls',
       noOfAdults: 'No. of Adult',
       amountAdults: 'Amount — Adult',
-      feePerMemberTotal: 'Per-member fee (total remitted)',
-      feePerMemberCouncilShare: 'Per-member fee (Council share)',
-      councilRetainedShare: "Council's retained share",
       total: 'Total',
       arNo: 'AR No.',
+      arDate: 'Date',
       dateOfDeposit: 'Date Deposited',
       dccrNo: 'DCCR No.',
-      processedByName: 'Processed By (Registration Processor)',
-      approvedByName: 'Approved By (Council Executive)'
-    },
-    members: {
-      subtitle:
-        'Persistent per-Troop ICCG roster (girls + adults), synced from filed registrations',
-      addButton: 'Add Member',
-      searchPlaceholder: 'Search by name or troop…',
-      empty: 'No ICCG members yet',
-      addModalTitle: 'Add ICCG Member',
-      editModalTitle: 'Edit ICCG Member',
-      roleGirl: 'Girl',
-      roleAdult: 'Adult',
-      deactivate: 'Deactivate',
-      reactivate: 'Reactivate',
-      table: {
-        troopNumber: 'Troop #',
-        name: 'Name',
-        role: 'Role',
-        gradeYear: 'Grade/Year',
-        email: 'e-mail address',
-        status: 'Status'
-      },
-      form: {
-        troop: 'Troop',
-        troopPlaceholder: 'Select a troop',
-        role: 'Role',
-        fullName: 'Name (Last, First, M.I.)',
-        gradeYear: 'Grade/Year',
-        email: 'e-mail address'
-      },
-      toast: {
-        troopRequired: 'Select a troop',
-        nameRequired: 'Name is required',
-        created: 'ICCG member added',
-        updated: 'ICCG member updated',
-        deactivated: '"{{name}}" deactivated',
-        reactivated: '"{{name}}" reactivated',
-        deleted: '"{{name}}" deleted'
-      },
-      confirmDeactivate: {
-        title: 'Deactivate Member',
-        message:
-          'Deactivate "{{name}}"? They stay on record but won’t be offered as an active roster member.'
-      },
-      confirmReactivate: {
-        title: 'Reactivate Member',
-        message: 'Reactivate "{{name}}"?'
-      },
-      confirmDelete: {
-        title: 'Delete Member',
-        message: 'Delete "{{name}}"? This cannot be undone.'
-      },
-      confirmForceDelete: {
-        title: 'Delete Despite Payment History',
-        message:
-          '"{{name}}" has recorded payment history — deleting anyway will affect past Daily Collections reports. Delete anyway?'
-      }
+      processedByLabel: 'Processed by:',
+      registrationProcessor: 'GSP Council Registration Processor',
+      approvedByLabel: 'Approved by:',
+      councilExecutive: 'Council Executive'
     },
     payment: {
       subtitle:
-        'Bulk fee payments recorded per Troop’s ICCG roster — one entry per remittance, covering however many girls/adults it paid for',
+        'Bulk fee payments recorded per Troop’s CGS roster — one entry per remittance, covering however many girls/adults it paid for',
       addButton: 'Record Payment',
       searchPlaceholder: 'Search by troop or paid by…',
       empty: 'No payments recorded yet',
@@ -1967,7 +1847,7 @@ const en = {
       ratesFromRegistration:
         'Rates suggested from the {{schoolYear}} registration filed {{date}} — editable here',
       noRegistrationNote:
-        'No ICCG Registration filed for this troop yet — using the standard ₱20/₱5 rate. You can still record payment; file a registration later to keep the rate suggestion in sync.',
+        'No CGS Registration filed for this troop yet — using the standard ₱20/₱5 rate. You can still record payment; file a registration later to keep the rate suggestion in sync.',
       table: {
         troopNumber: 'Troop #',
         date: 'Date',
@@ -1990,6 +1870,71 @@ const en = {
     },
     regPayment: {
       table: { status: 'Payment' }
+    }
+  },
+  payments: {
+    title: 'Payments',
+    subtitle:
+      'Record and manage bulk payments across Troops, District/Barangay Committee, Trefoil Guild, and CGS in one place',
+    recordButton: 'Record Bulk Payment',
+    recordButtonTooltip:
+      'For Troops, District Committee, Barangay Committee, Trefoil Guild, and CGS — pick a district, then pay for several of them on one receipt.',
+    recordSingleButton: 'Record Payment',
+    recordSingleButtonTooltip:
+      'For OAVF / Career Woman (CW), Honorary Member, Associate Member, and Council Board — one registration at a time.',
+    searchPlaceholder: 'Search by troop/committee/guild or paid by…',
+    empty: 'No payments recorded yet',
+    confirmDelete: {
+      title: 'Delete Payment',
+      message: 'Delete this {{category}} payment for {{entity}}? This cannot be undone.'
+    },
+    typePicker: {
+      troops: 'Troops',
+      barangayCommittee: 'Barangay Committee',
+      districtCommittee: 'District Committee',
+      trefoilGuild: 'Trefoil Guild',
+      iccgRegistration: 'CGS',
+      oavf: 'OAVF / Career Woman',
+      honoraryMember: 'Honorary Member',
+      associateMember: 'Associate Member',
+      councilBoard: 'Council Board'
+    },
+    singleTypePicker: {
+      title: 'Record Payment For'
+    },
+    table: {
+      type: 'Type',
+      combinedType: 'Combined ({{count}})',
+      entity: 'Troop / Committee / Guild',
+      date: 'Date',
+      category: 'Category',
+      paidBy: 'Paid By',
+      amount: 'Amount',
+      printAndRecordCouncilShare: 'Print and Record Council Share Receipt',
+      reprintCouncilShare: 'Reprint Council Share Receipt'
+    },
+    record: {
+      title: 'Record Bulk Payment',
+      districtLabel: 'District',
+      districtPlaceholder: 'Select a district…',
+      noCandidates: 'Nothing due for this district under the receipt type you picked.',
+      selectedCount: '{{count}} of {{total}} selected',
+      selectAll: 'Select All',
+      clearSelection: 'Clear',
+      memberCount: '{{count}} member(s)',
+      troopMemberCount: '{{members}} member(s) + {{leaders}} leader(s)',
+      iccgMemberCount: '{{girls}} girl(s) + {{adults}} adult(s)',
+      totalLabel: 'Total',
+      submitButton: 'Record Payment',
+      othersLabel: 'Others',
+      referenceNote: '{{district}} — {{count}} entities',
+      toast: {
+        districtRequired: 'Select a district',
+        entitiesRequired: 'Check at least one Troop/Committee/Guild to pay',
+        singleEntityRequired:
+          'Select only one Troop, Committee, or Guild for an Acknowledgment Receipt',
+        recorded: 'Payment recorded'
+      }
     }
   },
   membershipStatusReport: {
@@ -2027,7 +1972,7 @@ const en = {
       honoraryMember: 'Honorary Member',
       trefoilGuild: 'Trefoil Guild',
       careerWoman: 'Career Woman',
-      iccg: 'ICCG'
+      iccg: 'CGS'
     },
     toast: {
       exportedExcel: 'Exported to Excel',
@@ -2055,10 +2000,24 @@ const en = {
     bankBranchCode: 'Bank Branch Code',
     remarks: 'Remarks',
     preparedBy: 'Prepared by: {{name}}',
+    seriesLabel: 'Series',
+    nationalCopy: 'National Copy',
+    dateLabel: 'Date',
+    pageIndicator: 'Page {{page}} of {{total}}',
+    personsRegisteringGroup: 'Number of Persons Registering',
+    adultMembersGroup: 'Adult Members',
+    youngGirlScoutsGroup: 'Young Girl Scouts',
+    preparedByLabel: 'Prepared By:',
+    preparedByRole: 'Registration Processor / Cashier',
+    approvedByLabel: 'Approved By:',
+    approvedByRole: 'Council Executive',
+    notedByLabel: 'Noted By:',
+    notedByRole: 'Membership / Finance Division',
     saveButton: 'Save Report',
     attachments: 'Attachments',
     noAttachments: 'No files attached yet',
     uploadAttachment: 'Attach File',
+    openAttachmentFailed: 'Could not open the file — check your connection or download it instead.',
     deleteAttachmentTitle: 'Delete Attachment',
     deleteAttachmentMessage:
       'Are you sure you want to delete "{{name}}"? This will permanently remove the file. This action cannot be undone.',
@@ -2235,7 +2194,8 @@ const en = {
       oavf: 'OAVF / Career Woman',
       honoraryMember: 'Honorary Member',
       associateMember: 'Associate Member',
-      iccg: 'ICCG'
+      iccg: 'CGS',
+      councilBoard: 'Council Board'
     },
     table: {
       primary: 'Submission',
@@ -2268,10 +2228,17 @@ const en = {
       title: 'Delete Submission',
       message: 'Delete the "{{primary}}" submission? This can\'t be undone.'
     },
+    confirmDeleteAccount: {
+      title: 'Delete Member Account',
+      message:
+        'Delete the account for "{{fullName}}"? This permanently removes their sign-in and cannot be undone.'
+    },
     toast: {
       decided: 'Submission {{status}}',
       mergeFailed: 'Could not file this submission as a real record',
-      deleted: 'Submission deleted'
+      deleted: 'Submission deleted',
+      accountDeleted: 'Member account deleted',
+      accountDeleteFailed: 'Failed to delete member account'
     }
   },
   payroll: {
@@ -2523,7 +2490,8 @@ const en = {
       endTime: 'End Time',
       location: 'Location',
       organizer: 'Organizer / Troop in Charge',
-      description: 'Description'
+      description: 'Description',
+      publicNotice: "Everything posted here also appears on the council's public website."
     },
     toast: {
       validationRequired: 'Title and start date are required',
@@ -2697,6 +2665,28 @@ const en = {
       message: '"{{name}}" will be marked as checked out.'
     }
   },
+  badgeworkReports: {
+    title: 'Badgework Reports',
+    empty: 'No Badgework Reports yet',
+    searchPlaceholder: 'Search by district or submitter…',
+    detailTitle: 'Badgework Report',
+    table: {
+      report: 'Report',
+      covers: 'Covers'
+    },
+    approveHint: "Approving copies this report's numbers into Program Reports for {{report}}.",
+    modeTitle: 'Numbers already in Program Reports',
+    modeMessage:
+      "Program Reports already has numbers for {{report}} in {{codes}}. Add this report's numbers to them, or replace them?",
+    add: 'Add to them',
+    addHint: 'For a report from one troop or school — reports from one district add up.',
+    replace: 'Replace them',
+    replaceHint: 'For a report covering the whole district, or a corrected report.',
+    continue: 'Continue',
+    recorded: 'Program Reports already has numbers for this district and month.',
+    nothingRecorded: 'Nothing recorded yet for this district and month.',
+    newDistrict: '{{district}} is new to {{code}} — approving adds it as a district row.'
+  },
   announcements: {
     title: 'Announcements',
     newButton: 'New Announcement',
@@ -2718,7 +2708,8 @@ const en = {
       title: 'Title',
       message: 'Message',
       priority: 'Priority',
-      pinned: 'Pin to the top of the Dashboard highlight'
+      pinned: 'Pin to the top of the Dashboard highlight',
+      publicNotice: "Everything posted here also appears on the council's public website."
     },
     toast: {
       validationRequired: 'Title and message are required',
@@ -2787,7 +2778,7 @@ const en = {
       source: {
         heading: 'Source',
         hintIncome:
-          'All income comes from Membership & Fees (every Troops & Membership registration module, including a Troop\'s own per-member roster payments), Rentals, or NES (Point of Sale) — link this line to whichever of those actually funds it. "Vouchers / Cash Receipts" covers every registration module\'s fee (Troop, Barangay/District Committee, Trefoil Guild, OAVF, ICCG, Honorary/Associate Member). Once you add a rule here, it replaces the built-in default for this line; clearing every rule reverts to that default.',
+          'All income comes from Membership & Fees (every Troops & Membership registration module, including a Troop\'s own per-member roster payments), Rentals, or NES (Point of Sale) — link this line to whichever of those actually funds it. "Vouchers / Cash Receipts" covers every registration module\'s fee (Troop, Barangay/District Committee, Trefoil Guild, OAVF, CGS, Honorary/Associate Member). Once you add a rule here, it replaces the built-in default for this line; clearing every rule reverts to that default.',
         hintExpense:
           "Link this line to the vouchers or payroll fields that actually pay for it — useful when a Check Voucher's GL Account text doesn't already match this line's name exactly. Once you add a rule here, it replaces the built-in default for this line; clearing every rule reverts to that default.",
         addRule: 'Add Source',
@@ -2858,7 +2849,8 @@ const en = {
     searchPlaceholder: 'Search vouchers…',
     type: {
       checkVoucher: 'Disbursement / Check Voucher',
-      journalVoucher: 'Journal Voucher'
+      journalVoucher: 'Journal Voucher',
+      pettyCash: 'Petty Cash (Disbursement)'
     },
     actions: {
       approve: 'Approve'
@@ -2875,7 +2867,8 @@ const en = {
       reimbursement: 'Reimbursement',
       empty: 'No vouchers found',
       exportTooltip: 'Export voucher',
-      expenseSummaryTooltip: 'Manage Expense Summary'
+      expenseSummaryTooltip: 'Manage Expense Summary',
+      pettyCashSummaryTooltip: 'Manage Petty Cash Fund Expenses'
     },
     form: {
       voucherType: 'Voucher Type',
@@ -2910,6 +2903,7 @@ const en = {
       amountRefunded: 'Amount Refunded',
       refundOrNumber: 'Refund O.R. No.',
       refundDate: 'Refund Dated',
+      pettyCashItemsLabel: 'Particulars (Petty Cash Fund Expenses)',
       cashAdvanceAutoLinesNote:
         'Account lines are generated automatically from the Summary of Expenses once expenses are logged — use the receipt icon on the Vouchers list after saving this voucher.',
       autoCalculatedField: 'Auto-calculated from Summary of Expenses.',
@@ -2918,6 +2912,7 @@ const en = {
     },
     toast: {
       missingFields: 'Payee and at least one account line with an amount are required',
+      pettyCashMissingItems: 'Add at least one particulars row with an amount',
       unbalanced:
         'Debit and credit totals don’t match (₱{{debit}} vs ₱{{credit}}) — every entry must balance before it can be saved',
       cashAdvanceSourceRequired:
@@ -2942,6 +2937,8 @@ const en = {
   expenseSummary: {
     title: 'Expense Summary',
     subtitle: 'Itemized receipt backup for voucher {{number}}',
+    pettyCashTitle: 'Petty Cash Fund Expenses',
+    pettyCashSubtitle: 'One row per Petty Cash Voucher (PCV), replenished by voucher {{number}}',
     field: {
       budgetCategory: 'Charge to (Council Budget)',
       budgetCategoryPlaceholder: 'e.g. 6. Trainings',
@@ -2951,14 +2948,23 @@ const en = {
       orNumber: 'OR No.',
       category: 'Category',
       categoryPlaceholder: 'e.g. Meals and Snacks',
+      pettyCashCategoryPlaceholder: 'Select column',
+      pettyCashColumn: 'Column',
+      pettyCashParticularsPlaceholder: 'e.g. Bondpaper',
+      pcvNumber: 'PCV No.',
       amount: 'Amount'
     },
     addItem: 'Add Item',
+    addParticulars: 'Add Particulars',
+    addParticularsBelow: 'Add another particulars under this PCV',
     total: 'Total',
     exportButton: 'Export',
     exportTooltip: 'Export expense summary',
     toast: {
       saved: 'Expense summary saved',
+      pettyCashSaved: 'Petty Cash Fund Expenses saved — voucher amount updated',
+      pettyCashMissingColumn:
+        'Pick a column (Maintenance - Linens, Transportation, Office Supplies or Miscellaneous) for every particulars row',
       excelGenerated: 'Excel file generated in the Council’s official format',
       pdfGenerated: 'PDF file generated',
       wordGenerated: 'Word document generated'
@@ -3097,7 +3103,6 @@ const en = {
       acknowledgmentReceiptHint:
         'Fixed Girl/Leader/Committee breakdown — for registration-fee collections.'
     },
-    receiptNumber: 'SI/AR Number',
     tin: 'TIN',
     address: 'Address',
     businessStyle: 'Engaged in Business Style of',
@@ -3107,9 +3112,13 @@ const en = {
     descriptionColumn: 'Particulars',
     amountColumn: 'Amount',
     toast: {
-      receiptNumberRequired: 'Please enter the SI/AR number.',
       breakdownRequired: 'Add at least one amount.',
       breakdownMismatch: 'The breakdown total must equal the total amount.',
+      printerBusy: 'Another print is still in the queue. Wait for it to finish, then print again.',
+      printerOffline:
+        'The printer is off or not connected, so nothing was sent. Turn it on, then print again.',
+      printStillQueued:
+        'The print is still waiting in the queue. Check that the printer has paper; it will print once the printer is ready.',
       printFailed:
         "Receipt was recorded, but couldn't print — check that the printer is connected and configured in Settings"
     },
@@ -3122,8 +3131,9 @@ const en = {
       reprintButton: 'Reprint Council Share Receipt',
       title: 'Print Council Share Receipt — {{label}}',
       hint: 'A second, internal receipt for the Council’s own retained share of this fee — the receipt already issued above already covered the full amount collected, so this is not posted as income again.',
-      lineLabel: 'Council Share',
-      amountLabel: 'Council Share',
+      separateFeesNote:
+        'This also lists the Troop Fee and Thinking Day paid the same day. Print only this receipt for them: printing their separate Service Invoice too would put the same money on two receipts.',
+      amountLabel: 'Total',
       dateLabel: 'Date',
       payorLabel: 'Received From (handed over the council share)',
       cashierLabel: 'Received By (acknowledging for the Council)',
@@ -3200,6 +3210,8 @@ const en = {
       draft: 'Unsaved draft',
       rangeBadge: 'Range (read-only)',
       beginningBalance: 'Beginning Balance',
+      beginningBalanceStale: 'Saved value may be outdated — recomputed from receipts: {{amount}}',
+      useRecomputed: 'Use this',
       addCashReceipts: 'Add: Cash Receipts',
       lessCashDeposit: 'Less: Cash Deposit',
       addLine: 'Add Line',
@@ -3338,6 +3350,7 @@ const en = {
       deleteButton: 'Delete',
       table: {
         saleNumber: 'Sale #',
+        sku: 'SKU',
         date: 'Date',
         cashier: 'Cashier',
         items: 'Items',
@@ -3356,6 +3369,7 @@ const en = {
       title: 'Cart ({{count}})',
       empty: 'Cart is empty — scan or click a product to add.',
       memberSearchPlaceholder: 'Search member or type a name…',
+      addressPlaceholder: 'Address (printed on the Sales Invoice)',
       printReceipt: 'Print receipt',
       subtotal: 'Subtotal',
       discount: 'Discount',
@@ -3368,7 +3382,7 @@ const en = {
     },
     toast: {
       codeNotFound: 'No product or member found for code "{{code}}"',
-      memberScanned: '{{name}} selected — {{rate}}% discount applied',
+      memberScanned: '{{name}} selected — {{discount}} discount applied',
       cartEmpty: 'Cart is empty',
       saleCompleted: 'Sale {{saleNumber}} completed — {{amount}}',
       silentPrintFailed:
@@ -3418,7 +3432,6 @@ const en = {
       image: 'Image',
       skuBarcode: 'SKU / Barcode',
       product: 'Product',
-      category: 'Category',
       cost: 'Cost',
       price: 'Price',
       stock: 'Stock',
@@ -3428,8 +3441,6 @@ const en = {
       image: 'Product Image',
       uploadImage: 'Upload Image',
       skuBarcode: 'SKU / Barcode',
-      category: 'Category',
-      selectCategory: 'Select a category…',
       description: 'Description',
       unit: 'Unit',
       productName: 'Product Name',
@@ -3496,7 +3507,11 @@ const en = {
       memberCode: 'Member Code',
       name: 'Name',
       email: 'Email',
+      discountType: 'Discount Type',
+      discountPercent: 'Percentage',
+      discountFixed: 'Fixed Amount',
       discountRate: 'Discount Rate (%)',
+      discountAmount: 'Discount Amount (₱)',
       numberOfCards: 'Number of cards'
     },
     modal: {
@@ -3509,7 +3524,7 @@ const en = {
       scanHint: 'This barcode can be scanned at the Point of Sale to apply the member’s discount.'
     },
     card: {
-      discountLabel: '{{rate}}% Member Discount'
+      discountLabel: '{{discount}} Member Discount'
     },
     confirmDelete: {
       title: 'Delete Member',

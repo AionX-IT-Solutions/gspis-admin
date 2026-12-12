@@ -6,19 +6,35 @@ import {
   reportHydrateFailure
 } from '@/shared/lib/firestoreSync'
 import { appendAuditLog } from '@/app/store/auditLog.store'
-import type { CartLine, Member, PaymentMethod, Product, Purchase, Sale } from '../types/pos.types'
+import { memberDiscount } from '../lib/memberDiscount'
+import { isMobileOrder, mobileOrderToSale, type MobileOrder } from '../lib/mobileSale'
+import { deleteFile } from '@/shared/lib/storageSync'
+import { isStorageFileUrl } from '@/shared/lib/storageUrl'
+import type {
+  CartLine,
+  Member,
+  PaymentMethod,
+  Product,
+  Purchase,
+  Sale,
+  ReceivedPurchaseOrder
+} from '../types/pos.types'
 
 interface POSState {
   products: Product[]
   members: Member[]
   sales: Sale[]
   purchases: Purchase[]
+  /** gspis-app purchase orders the vendor delivered — see ReceivedPurchaseOrder. */
+  receivedPurchaseOrders: ReceivedPurchaseOrder[]
   cart: CartLine[]
   selectedMemberId: string | null
   /** Free-text name typed in the member picker when it doesn't match a registered Member
    *  (a walk-in customer) — printed on the receipt same as a real member's name, just with
    *  no loyalty discount applied. Cleared whenever a real member gets selected instead. */
   manualMemberName: string
+  /** Free-text address for the sale in progress — printed on the Sales Invoice. */
+  customerAddress: string
   hydrated: boolean
 
   hydrate: (force?: boolean) => Promise<void>
@@ -36,6 +52,7 @@ interface POSState {
   setCartQuantity: (productId: string, quantity: number) => void
   setSelectedMember: (memberId: string | null) => void
   setManualMemberName: (name: string) => void
+  setCustomerAddress: (address: string) => void
   clearCart: () => void
   checkout: (cashierName: string, paymentMethod: PaymentMethod) => Sale | null
   voidSale: (saleId: string, actorName: string, reason: string) => void
@@ -50,25 +67,38 @@ function formatSaleNumber(n: number): string {
   return String(n).padStart(5, '0')
 }
 
+/** Drops a product photo's file once no product shows it, so a replaced or deleted photo
+ *  leaves nothing behind in Storage. Inline images have no file. */
+function removeUnusedFile(url: string | undefined, products: Product[]) {
+  if (isStorageFileUrl(url) && !products.some((p) => p.imageUrl === url)) deleteFile(url)
+}
+
 export const usePOSStore = create<POSState>()((set, get) => ({
   products: [],
   members: [],
   sales: [],
   purchases: [],
+  receivedPurchaseOrders: [],
   cart: [],
   selectedMemberId: null,
   manualMemberName: '',
+  customerAddress: '',
   hydrated: false,
 
   hydrate: async (force = false) => {
     if (get().hydrated && !force) return
     try {
-      const [products, members, sales, purchases] = await Promise.all([
+      const [products, members, saleDocs, purchases, purchaseOrders] = await Promise.all([
         hydrateCollection<Product>('products'),
         hydrateCollection<Member>('members'),
-        hydrateCollection<Sale>('sales'),
-        hydrateCollection<Purchase>('purchases')
+        hydrateCollection<Sale | MobileOrder>('sales'),
+        hydrateCollection<Purchase>('purchases'),
+        // Apart from the rest: a role the rules keep out of purchase orders still gets its POS.
+        hydrateCollection<ReceivedPurchaseOrder>('purchaseOrders').catch(() => [])
       ])
+      const sales = saleDocs.map((doc) =>
+        isMobileOrder(doc) ? mobileOrderToSale(doc, products) : doc
+      )
       // Resume from the highest known number (across both the old "SALE-1000" and current
       // "00001" formats) to avoid collisions.
       saleCounter =
@@ -76,7 +106,14 @@ export const usePOSStore = create<POSState>()((set, get) => ({
           const n = Number(s.saleNumber?.replace('SALE-', ''))
           return Number.isFinite(n) ? Math.max(max, n) : max
         }, 0) + 1
-      set({ products, members, sales, purchases, hydrated: true })
+      set({
+        products,
+        members,
+        sales,
+        purchases,
+        receivedPurchaseOrders: purchaseOrders.filter((po) => po.status === 'received'),
+        hydrated: true
+      })
     } catch (err) {
       reportHydrateFailure('[pos.store] Failed to hydrate', err)
     }
@@ -93,10 +130,12 @@ export const usePOSStore = create<POSState>()((set, get) => ({
     })
   },
   updateProduct: (id, patch) => {
+    const previousImage = get().products.find((p) => p.id === id)?.imageUrl
     set((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, ...patch } : p)) }))
     const product = get().products.find((p) => p.id === id)
     if (product) {
       persistDoc('products', id, product)
+      if (product.imageUrl !== previousImage) removeUnusedFile(previousImage, get().products)
       appendAuditLog({
         action: 'product_updated',
         actorName: 'System',
@@ -109,6 +148,7 @@ export const usePOSStore = create<POSState>()((set, get) => ({
     const product = get().products.find((p) => p.id === id)
     set((s) => ({ products: s.products.filter((p) => p.id !== id) }))
     deleteDocById('products', id)
+    removeUnusedFile(product?.imageUrl, get().products)
     appendAuditLog({
       action: 'product_deleted',
       actorName: 'System',
@@ -223,7 +263,9 @@ export const usePOSStore = create<POSState>()((set, get) => ({
     })),
   setSelectedMember: (memberId) => set({ selectedMemberId: memberId, manualMemberName: '' }),
   setManualMemberName: (name) => set({ manualMemberName: name, selectedMemberId: null }),
-  clearCart: () => set({ cart: [], selectedMemberId: null, manualMemberName: '' }),
+  setCustomerAddress: (address) => set({ customerAddress: address }),
+  clearCart: () =>
+    set({ cart: [], selectedMemberId: null, manualMemberName: '', customerAddress: '' }),
 
   checkout: (cashierName, paymentMethod) => {
     const state = get()
@@ -231,7 +273,7 @@ export const usePOSStore = create<POSState>()((set, get) => ({
 
     const member = state.members.find((m) => m.id === state.selectedMemberId)
     const subtotal = state.cart.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0)
-    const discountAmount = member ? Math.round(subtotal * member.discountRate * 100) / 100 : 0
+    const discountAmount = member ? memberDiscount(member, subtotal) : 0
     const totalAmount = subtotal - discountAmount
 
     const sale: Sale = {
@@ -249,6 +291,7 @@ export const usePOSStore = create<POSState>()((set, get) => ({
       })),
       memberId: member?.id,
       memberName: member?.name ?? (state.manualMemberName.trim() || undefined),
+      customerAddress: state.customerAddress.trim() || undefined,
       discountAmount,
       subtotal,
       totalAmount,
@@ -272,7 +315,8 @@ export const usePOSStore = create<POSState>()((set, get) => ({
       products: updatedProducts,
       cart: [],
       selectedMemberId: null,
-      manualMemberName: ''
+      manualMemberName: '',
+      customerAddress: ''
     }))
 
     persistDoc('sales', sale.id, sale)
@@ -298,7 +342,7 @@ export const usePOSStore = create<POSState>()((set, get) => ({
   voidSale: (saleId, actorName, reason) => {
     const state = get()
     const sale = state.sales.find((s) => s.id === saleId)
-    if (!sale || sale.voided) return
+    if (!sale || sale.voided || sale.fromMobile) return
 
     const voidedSale: Sale = {
       ...sale,
@@ -343,7 +387,7 @@ export const usePOSStore = create<POSState>()((set, get) => ({
   deleteSale: (saleId, actorName) => {
     const state = get()
     const sale = state.sales.find((s) => s.id === saleId)
-    if (!sale) return
+    if (!sale || sale.fromMobile) return
 
     const updatedProducts = sale.voided
       ? state.products

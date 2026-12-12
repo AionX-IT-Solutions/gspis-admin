@@ -68,13 +68,13 @@ export async function exportIncomeStatementExcel(data: IncomeStatementData) {
   for (const [account, amount] of data.incomeRows) {
     sheet.getCell(r, 2).value = `   ${account}`
     sheet.getCell(r, 3).value = amount
-    sheet.getCell(r, 3).numFmt = '#,##0.00'
+    sheet.getCell(r, 3).numFmt = '#,##0.00;[Red]-#,##0.00'
     r++
   }
   sheet.getCell(r, 2).value = 'Total Income'
   sheet.getCell(r, 2).font = { bold: true }
   sheet.getCell(r, 3).value = data.totalIncome
-  sheet.getCell(r, 3).numFmt = '#,##0.00'
+  sheet.getCell(r, 3).numFmt = '#,##0.00;[Red]-#,##0.00'
   sheet.getCell(r, 3).font = { bold: true }
   r += 2
 
@@ -84,20 +84,20 @@ export async function exportIncomeStatementExcel(data: IncomeStatementData) {
   for (const [category, amount] of data.expenseRows) {
     sheet.getCell(r, 2).value = `   ${category}`
     sheet.getCell(r, 3).value = amount
-    sheet.getCell(r, 3).numFmt = '#,##0.00'
+    sheet.getCell(r, 3).numFmt = '#,##0.00;[Red]-#,##0.00'
     r++
   }
   sheet.getCell(r, 2).value = 'Total Expenses'
   sheet.getCell(r, 2).font = { bold: true }
   sheet.getCell(r, 3).value = data.totalExpense
-  sheet.getCell(r, 3).numFmt = '#,##0.00'
+  sheet.getCell(r, 3).numFmt = '#,##0.00;[Red]-#,##0.00'
   sheet.getCell(r, 3).font = { bold: true }
   r += 2
 
   sheet.getCell(r, 2).value = 'Net Income'
   sheet.getCell(r, 2).font = { bold: true }
   sheet.getCell(r, 3).value = data.netIncome
-  sheet.getCell(r, 3).numFmt = '#,##0.00'
+  sheet.getCell(r, 3).numFmt = '#,##0.00;[Red]-#,##0.00'
   sheet.getCell(r, 3).font = { bold: true }
   r += 4
 
@@ -196,9 +196,6 @@ export interface DailyCollectionReceiptRow {
   refundOfCa: number
   troopFee: number
   thinkingDay: number
-  oavfFee: number
-  honoraryFee: number
-  associateMemberFee: number
   amount: number
 }
 
@@ -234,15 +231,12 @@ const RECEIPT_HEAD = [
   'DC Fee',
   'TG Fee',
   'CSF',
-  'ICCG',
+  'CGS',
   'Mem. Reg.',
   'Rentals',
   'Refund of CA',
   'Troop Fee',
   'Thinking Day',
-  'OAVF Fee',
-  'Honorary Fee',
-  'Assoc. Member Fee',
   'Amount'
 ]
 
@@ -261,9 +255,6 @@ function receiptRowCells(r: DailyCollectionReceiptRow): (string | number)[] {
     r.refundOfCa.toFixed(2),
     r.troopFee.toFixed(2),
     r.thinkingDay.toFixed(2),
-    r.oavfFee.toFixed(2),
-    r.honoraryFee.toFixed(2),
-    r.associateMemberFee.toFixed(2),
     r.amount.toFixed(2)
   ]
 }
@@ -283,9 +274,6 @@ function receiptFootCells(t: DailyCollectionsData['receiptTotals']): (string | n
     t.refundOfCa.toFixed(2),
     t.troopFee.toFixed(2),
     t.thinkingDay.toFixed(2),
-    t.oavfFee.toFixed(2),
-    t.honoraryFee.toFixed(2),
-    t.associateMemberFee.toFixed(2),
     t.amount.toFixed(2)
   ]
 }
@@ -340,12 +328,9 @@ export async function exportDailyCollectionsExcel(data: DailyCollectionsData) {
     { width: 11 },
     { width: 10 },
     { width: 10 },
-    { width: 10 },
-    { width: 10 },
-    { width: 12 },
     { width: 14 }
   ]
-  await addWorksheetLogo(wb, sheet, { startCol: 2, endCol: 18 })
+  await addWorksheetLogo(wb, sheet, { startCol: 2, endCol: 15 })
 
   const lines = [
     orgHeader.orgName,
@@ -354,7 +339,7 @@ export async function exportDailyCollectionsExcel(data: DailyCollectionsData) {
     data.dateLabel
   ]
   lines.forEach((line, i) => {
-    sheet.mergeCells(i + 1, 2, i + 1, 18)
+    sheet.mergeCells(i + 1, 2, i + 1, 15)
     const cell = sheet.getCell(i + 1, 2)
     cell.value = line
     cell.alignment = { horizontal: 'center' }
@@ -364,9 +349,9 @@ export async function exportDailyCollectionsExcel(data: DailyCollectionsData) {
   let r = 6
   sheet.getCell(r, 2).value = 'Beginning Balance'
   sheet.getCell(r, 2).font = { bold: true }
-  sheet.getCell(r, 18).value = data.beginningBalance
-  sheet.getCell(r, 18).numFmt = '#,##0.00'
-  sheet.getCell(r, 18).font = { bold: true }
+  sheet.getCell(r, 15).value = data.beginningBalance
+  sheet.getCell(r, 15).numFmt = '#,##0.00;[Red]-#,##0.00'
+  sheet.getCell(r, 15).font = { bold: true }
   r += 2
 
   sheet.getCell(r, 2).value = 'ADD: CASH RECEIPTS'
@@ -384,7 +369,7 @@ export async function exportDailyCollectionsExcel(data: DailyCollectionsData) {
     cells.forEach((v, i) => {
       const cell = sheet.getCell(r, i + 2)
       cell.value = v
-      if (i >= 2) cell.numFmt = '#,##0.00'
+      if (i >= 2) cell.numFmt = '#,##0.00;[Red]-#,##0.00'
     })
     r++
   }
@@ -393,19 +378,19 @@ export async function exportDailyCollectionsExcel(data: DailyCollectionsData) {
     const cell = sheet.getCell(r, i + 2)
     cell.value = v
     cell.font = { bold: true }
-    if (i >= 2) cell.numFmt = '#,##0.00'
+    if (i >= 2) cell.numFmt = '#,##0.00;[Red]-#,##0.00'
   })
   r += 2
 
   sheet.getCell(r, 2).value = 'TOTAL CASH COLLECTION DURING THE DAY'
-  sheet.getCell(r, 18).value = data.totalCashCollection
-  sheet.getCell(r, 18).numFmt = '#,##0.00'
+  sheet.getCell(r, 15).value = data.totalCashCollection
+  sheet.getCell(r, 15).numFmt = '#,##0.00;[Red]-#,##0.00'
   r++
   sheet.getCell(r, 2).value = 'TOTAL CASH ON HAND'
   sheet.getCell(r, 2).font = { bold: true }
-  sheet.getCell(r, 18).value = data.totalCashOnHand
-  sheet.getCell(r, 18).numFmt = '#,##0.00'
-  sheet.getCell(r, 18).font = { bold: true }
+  sheet.getCell(r, 15).value = data.totalCashOnHand
+  sheet.getCell(r, 15).numFmt = '#,##0.00;[Red]-#,##0.00'
+  sheet.getCell(r, 15).font = { bold: true }
   r += 2
 
   sheet.getCell(r, 2).value = 'LESS: CASH DEPOSIT'
@@ -423,26 +408,26 @@ export async function exportDailyCollectionsExcel(data: DailyCollectionsData) {
     cells.forEach((v, i) => {
       const cell = sheet.getCell(r, i + 2)
       cell.value = v
-      if (i === 3) cell.numFmt = '#,##0.00'
+      if (i === 3) cell.numFmt = '#,##0.00;[Red]-#,##0.00'
     })
     r++
   }
   sheet.getCell(r, 4).value = 'TOTAL'
   sheet.getCell(r, 4).font = { bold: true }
   sheet.getCell(r, 5).value = data.totalDeposited
-  sheet.getCell(r, 5).numFmt = '#,##0.00'
+  sheet.getCell(r, 5).numFmt = '#,##0.00;[Red]-#,##0.00'
   sheet.getCell(r, 5).font = { bold: true }
   r += 2
 
   sheet.getCell(r, 2).value = 'TOTAL CASH COLLECTION DEPOSIT IN BANK'
-  sheet.getCell(r, 18).value = data.totalDeposited
-  sheet.getCell(r, 18).numFmt = '#,##0.00'
+  sheet.getCell(r, 15).value = data.totalDeposited
+  sheet.getCell(r, 15).numFmt = '#,##0.00;[Red]-#,##0.00'
   r++
   sheet.getCell(r, 2).value = 'BALANCE/UNDEPOSITED CASH COLLECTION'
   sheet.getCell(r, 2).font = { bold: true }
-  sheet.getCell(r, 18).value = data.balanceUndeposited
-  sheet.getCell(r, 18).numFmt = '#,##0.00'
-  sheet.getCell(r, 18).font = { bold: true }
+  sheet.getCell(r, 15).value = data.balanceUndeposited
+  sheet.getCell(r, 15).numFmt = '#,##0.00;[Red]-#,##0.00'
+  sheet.getCell(r, 15).font = { bold: true }
   r += 4
 
   const sig = dailyCollectionSignatories(data.preparedBy)
@@ -501,10 +486,7 @@ export async function buildDailyCollectionsPdfDoc(data: DailyCollectionsData) {
       10: { halign: 'right' },
       11: { halign: 'right' },
       12: { halign: 'right' },
-      13: { halign: 'right' },
-      14: { halign: 'right' },
-      15: { halign: 'right' },
-      16: { halign: 'right' }
+      13: { halign: 'right' }
     }
   })
   y += 20

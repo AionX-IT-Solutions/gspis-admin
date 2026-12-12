@@ -7,6 +7,7 @@ import { FieldInput } from '@/shared/components/ui/FormField'
 import { formatDate, todayLocalIso } from '@/shared/lib/utils'
 import { useProgramReportsStore } from '../store/programReports.store'
 import {
+  logEntryValue,
   DEFAULT_LOG_FIELDS,
   districtsFor,
   type StructuredFieldDef
@@ -282,7 +283,7 @@ export function LogEntriesModal({ lineItemId, onClose }: LogEntriesModalProps) {
                             ? formatDate(entry.date)
                             : c.key === '__district'
                               ? entry.district || '—'
-                              : (entry.values[c.key] ?? '')}
+                              : logEntryValue(entry, c.key)}
                         </td>
                       ))}
                       <td style={{ textAlign: 'right' }}>

@@ -12,10 +12,9 @@ interface HonoraryMemberPaymentPickerModalProps {
   onPick: (registration: HonoraryMemberRegistration) => void
 }
 
-/** Picks which unpaid Registration to record a payment against, opened from the Payment tab's
- *  "Record Payment" button — mirrors features/oavf/components/OavfPaymentPickerModal.tsx,
- *  scoped to registrations that don't have an AR No. yet (already-paid ones are corrected via
- *  the Payment tab's row action instead). */
+/** Picks which unpaid Registration to record a payment against, opened from the Payments
+ *  module's own "Record Payment" button — scoped to registrations that don't have an AR No.
+ *  yet (already-paid ones are corrected via that same page's row action instead). */
 export function HonoraryMemberPaymentPickerModal({
   open,
   onOpenChange,

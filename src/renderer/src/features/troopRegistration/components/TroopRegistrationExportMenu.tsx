@@ -4,7 +4,6 @@ import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModa
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { useToast } from '@/app/hooks/useToast'
 import {
-  exportTroopRegistrationExcel,
   exportTroopRegistrationPdf,
   exportTroopRegistrationDocx,
   buildTroopRegistrationPdfDoc,
@@ -27,10 +26,6 @@ export function TroopRegistrationExportMenu({ registration }: TroopRegistrationE
         onView={async () => {
           preview.openPreview(await buildTroopRegistrationPdfDoc(registration))
         }}
-        onExportExcel={() => {
-          exportTroopRegistrationExcel(registration)
-          toast.success(t('troopRegistration.toast.exportedExcel'))
-        }}
         onExportPdf={() => {
           exportTroopRegistrationPdf(registration)
           toast.success(t('troopRegistration.toast.exportedPdf'))
@@ -45,10 +40,6 @@ export function TroopRegistrationExportMenu({ registration }: TroopRegistrationE
         onClose={preview.closePreview}
         url={preview.url}
         title={t('troopRegistration.title')}
-        onDownloadExcel={() => {
-          exportTroopRegistrationExcel(registration)
-          toast.success(t('troopRegistration.toast.exportedExcel'))
-        }}
         onDownloadPdf={() => {
           exportTroopRegistrationPdf(registration)
           toast.success(t('troopRegistration.toast.exportedPdf'))

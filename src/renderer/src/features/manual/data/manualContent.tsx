@@ -174,14 +174,12 @@ export const manualSections: ManualSection[] = [
         },
         steps: {
           en: [
-            'Add a product with its name, SKU/barcode, price, category, and starting stock.',
-            "Edit stock counts as inventory comes in — the Dashboard's Low Stock card watches these levels.",
-            "Categories are a shared system list (seeded once) used by this app and gspi-app — you can't add or rename one here."
+            'Add a product with its name, SKU/barcode, price, and starting stock.',
+            "Edit stock counts as inventory comes in — the Dashboard's Low Stock card watches these levels."
           ],
           tl: [
-            'Magdagdag ng produkto kasama ang pangalan, SKU/barcode, presyo, category, at starting stock.',
-            'I-edit ang stock count kapag may dumating na paninda — sinusubaybayan ito ng Low Stock card sa Dashboard.',
-            'Ang categories ay shared system list (naka-seed na, minsan lang) na ginagamit ng app na ito at ng gspi-app — hindi ka pwedeng magdagdag o magpalit ng pangalan dito.'
+            'Magdagdag ng produkto kasama ang pangalan, SKU/barcode, presyo, at starting stock.',
+            'I-edit ang stock count kapag may dumating na paninda — sinusubaybayan ito ng Low Stock card sa Dashboard.'
           ]
         }
       },
@@ -368,6 +366,40 @@ export const manualSections: ManualSection[] = [
         }
       },
       {
+        key: 'councilBoardRegistration',
+        icon: <ClipboardList size={16} />,
+        summary: {
+          en: 'The national Council Board Registration Form — Board officer and Council Staff rosters, filed once per triennium, with an auto-computed but editable ALLOCATION box.',
+          tl: 'Ang pambansang Council Board Registration Form — roster ng Board officers at Council Staff, isinusumite minsan bawat triennium, na may auto-computed pero pwedeng-i-edit na ALLOCATION box.'
+        },
+        steps: {
+          en: [
+            'Click "New Registration" to file the Council Board Registration Form — fill in the Council\'s own info, then list Board members (Name, Position — free-typed, Group Represented) and Council Staff (Position defaults to "Council Staff" but can be retyped).',
+            "The ALLOCATION box's five rate lines (President/Board Member/Standing Committee/Girl Representative/Council Staff) and each one's Re-reg/New counts default from the roster — type over any of them to correct it, and it stops auto-syncing from then on.",
+            'Record the payment from the Payments tab once the Council Office has filled in the ALLOCATION amounts — this prints the Acknowledgment Receipt/Official Receipt and locks the box.'
+          ],
+          tl: [
+            'I-click ang "New Registration" para i-file ang Council Board Registration Form — punan ang sariling info ng Council, tapos ilista ang mga Board member (Pangalan, Position — free-typed, Group Represented) at Council Staff (ang Position ay default sa "Council Staff" pero pwedeng i-retype).',
+            'Ang limang rate line ng ALLOCATION box (President/Board Member/Standing Committee/Girl Representative/Council Staff) at ang Re-reg/New counts ng bawat isa ay default mula sa roster — i-type sa ibabaw ng alinman para iwasto ito, at hihinto na ito sa auto-sync mula noon.',
+            'I-record ang bayad mula sa Payments tab kapag napunan na ng Council Office ang ALLOCATION amounts — awtomatiko nitong ipi-print ang Acknowledgment Receipt/Official Receipt at ilo-lock ang box.'
+          ]
+        },
+        tips: {
+          en: [
+            'Rates (per annum × 3 years, triennial): President ₱400, every other Board officer (Vice President, Secretary, Treasurer, Auditor, P.R.O., Council Board, District Committee, Troop Leaders Representative, Young Adult, or a plain Board Member) ₱175, Standing Committee Member ₱50, Girl Representative ₱40, Council Staff ₱50.',
+            'A Board row with a blank Position or "N/A" — or whose Group Represented is explicitly "N/A" — is excluded from the ALLOCATION entirely (not even the default Board Member rate); any other typed title still bills as Board Member.',
+            'Unlike Troop/District/Barangay Committee/Trefoil Guild, Council Board doesn\'t post anywhere in Accounting (SCRD, Cash Receipts & Disbursements, or Council Budget) — it has no separate "council share" the way OAVF/Honorary/Associate Member do, so the only place it shows up is Membership Reports\' own Daily Cash Collection Report.',
+            "The exported PDF/Word always includes the printed form's own back page — Endorsement, Guidelines, Instructions, the B. Membership Fee rate table, and the Group Represented code legend — alongside the front page."
+          ],
+          tl: [
+            'Mga rate (bawat taon × 3 taon, triennial): President ₱400, lahat ng iba pang Board officer (Vice President, Secretary, Treasurer, Auditor, P.R.O., Council Board, District Committee, Troop Leaders Representative, Young Adult, o plain Board Member) ₱175, Standing Committee Member ₱50, Girl Representative ₱40, Council Staff ₱50.',
+            'Ang Board row na walang laman ang Position o "N/A" — o kung "N/A" ang Group Represented nito — ay hindi isasama sa ALLOCATION (wala kahit default na Board Member rate); kahit anong ibang na-type na titulo ay babayaran pa rin bilang Board Member.',
+            'Hindi tulad ng Troop/District/Barangay Committee/Trefoil Guild, hindi pumapasok ang Council Board kahit saan sa Accounting (SCRD, Cash Receipts & Disbursements, o Council Budget) — wala itong hiwalay na "council share" gaya ng OAVF/Honorary/Associate Member, kaya sa Membership Reports\' own Daily Cash Collection Report lang ito lumalabas.',
+            'Laging kasama sa na-export na PDF/Word ang likod na pahina ng naka-print na form — Endorsement, Guidelines, Instructions, ang B. Membership Fee rate table, at ang Group Represented code legend — kasabay ng front page.'
+          ]
+        }
+      },
+      {
         key: 'oavf',
         icon: <Briefcase size={16} />,
         summary: {
@@ -465,8 +497,8 @@ export const manualSections: ManualSection[] = [
         key: 'iccgRegistration',
         icon: <IdCard size={16} />,
         summary: {
-          en: 'ICCG (Catholic Guiding Section) — a persistent per-Troop girl/adult roster, national Registration filings, and an ongoing Payment ledger, same three-tab structure as Trefoil Guild/Barangay/District Committee, but tied to an existing Troop instead of its own entity.',
-          tl: 'ICCG (Catholic Guiding Section) — permanenteng roster ng girl/adult kada Troop, pambansang Registration filing, at ongoing Payment ledger, kaparehong tatlong-tab na istruktura ng Trefoil Guild/Barangay/District Committee, pero naka-link sa umiiral na Troop sa halip na sariling entity.'
+          en: 'CGS (Catholic Guiding Section) — a persistent per-Troop girl/adult roster, national Registration filings, and an ongoing Payment ledger, same three-tab structure as Trefoil Guild/Barangay/District Committee, but tied to an existing Troop instead of its own entity.',
+          tl: 'CGS (Catholic Guiding Section) — permanenteng roster ng girl/adult kada Troop, pambansang Registration filing, at ongoing Payment ledger, kaparehong tatlong-tab na istruktura ng Trefoil Guild/Barangay/District Committee, pero naka-link sa umiiral na Troop sa halip na sariling entity.'
         },
         steps: {
           en: [
@@ -482,12 +514,12 @@ export const manualSections: ManualSection[] = [
         },
         tips: {
           en: [
-            "The GSP Membership Fee is ₱20 per member — only ₱5 of that is the Council's own retained income (the other ₱15 is forwarded to National HQ as a pure pass-through). That ₱5 only counts toward SCRD/Council Budget once its own second Council Share Receipt is printed for that payment from the Payment tab — the ICCG Registration's own fee box is filing paperwork only and never posts anything on its own; only an actual Payment tab collection can be receipted. Both rates are editable in case National's split ever changes.",
-            'You can record a Payment for a Troop before ever filing an ICCG Registration for it — the fee inputs default to the standard ₱20/₱5 split. Filing a Registration afterward keeps the rate suggestion in sync going forward.'
+            "The GSP Membership Fee is ₱20 per member — only ₱5 of that is the Council's own retained income (the other ₱15 is forwarded to National HQ as a pure pass-through). That ₱5 only counts toward SCRD/Council Budget once its own second Council Share Receipt is printed for that payment from the Payment tab — the CGS Registration's own fee box is filing paperwork only and never posts anything on its own; only an actual Payment tab collection can be receipted. Both rates are editable in case National's split ever changes.",
+            'You can record a Payment for a Troop before ever filing a CGS Registration for it — the fee inputs default to the standard ₱20/₱5 split. Filing a Registration afterward keeps the rate suggestion in sync going forward.'
           ],
           tl: [
-            'Ang GSP Membership Fee ay ₱20 kada miyembro — ₱5 lang doon ang talagang retained income ng Council (ang ₱15 ay ipapasa sa National HQ bilang pure pass-through). Nabibilang lang ang ₱5 na iyon sa SCRD/Council Budget kapag na-print na ang sarili nitong pangalawang Council Share Receipt para sa bayad na iyon mula sa Payment tab — ang fee box ng ICCG Registration mismo ay filing paperwork lamang at hindi kailanman awtomatikong nagpo-post; isang aktwal na koleksyon sa Payment tab lang ang puwedeng ma-receipt. Pareho itong maeedit kung sakaling magbago ang split ng National.',
-            'Puwede kang magtala ng Payment para sa isang Troop kahit wala pang naisumiteng ICCG Registration para dito — ang fee inputs ay default sa standard na ₱20/₱5 split. Ang pagsumite ng Registration pagkatapos ay pinapanatiling naka-sync ang mungkahing rate paglipas ng panahon.'
+            'Ang GSP Membership Fee ay ₱20 kada miyembro — ₱5 lang doon ang talagang retained income ng Council (ang ₱15 ay ipapasa sa National HQ bilang pure pass-through). Nabibilang lang ang ₱5 na iyon sa SCRD/Council Budget kapag na-print na ang sarili nitong pangalawang Council Share Receipt para sa bayad na iyon mula sa Payment tab — ang fee box ng CGS Registration mismo ay filing paperwork lamang at hindi kailanman awtomatikong nagpo-post; isang aktwal na koleksyon sa Payment tab lang ang puwedeng ma-receipt. Pareho itong maeedit kung sakaling magbago ang split ng National.',
+            'Puwede kang magtala ng Payment para sa isang Troop kahit wala pang naisumiteng CGS Registration para dito — ang fee inputs ay default sa standard na ₱20/₱5 split. Ang pagsumite ng Registration pagkatapos ay pinapanatiling naka-sync ang mungkahing rate paglipas ng panahon.'
           ]
         }
       },
@@ -495,8 +527,8 @@ export const manualSections: ManualSection[] = [
         key: 'membershipStatusReport',
         icon: <ClipboardCheck size={16} />,
         summary: {
-          en: "A district-by-district roll-up of every registration module above (Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, ICCG), computed live, against the year's Goal.",
-          tl: 'District-by-district na roll-up ng lahat ng registration module sa itaas (Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, ICCG), live na kinukwenta, laban sa Goal ng taon.'
+          en: "A district-by-district roll-up of every registration module above (Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, CGS), computed live, against the year's Goal.",
+          tl: 'District-by-district na roll-up ng lahat ng registration module sa itaas (Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, CGS), live na kinukwenta, laban sa Goal ng taon.'
         },
         steps: {
           en: [
@@ -530,14 +562,14 @@ export const manualSections: ManualSection[] = [
         },
         steps: {
           en: [
-            'Pick a date — every payment/remittance event recorded that day across Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, and ICCG pre-fills as its own row automatically.',
+            'Pick a date — every payment/remittance event recorded that day across Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, and CGS pre-fills as its own row automatically.',
             'Widen the date range to review a past stretch read-only, or use "Add Line" to log a same-day collection that hasn\'t gone through its own module yet.',
             "Fill in each row's Total Deposited and Date Deposited as the cash actually gets banked, so (Under) Over Deposit reconciles to zero.",
             "Attach scanned proof (deposit slips, etc.) the same way Accounting's own Daily Collections does, and Save once the day is complete.",
             'Export the report as Excel, PDF, or Word, or View to preview it first.'
           ],
           tl: [
-            'Pumili ng petsa — bawat payment/remittance event na na-record sa araw na iyon sa Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, at ICCG ay awtomatikong mapupunan bilang sariling row.',
+            'Pumili ng petsa — bawat payment/remittance event na na-record sa araw na iyon sa Troops, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, at CGS ay awtomatikong mapupunan bilang sariling row.',
             'Palawakin ang date range para suriin nang read-only ang nakaraang saklaw, o gamitin ang "Add Line" para itala ang koleksyon sa parehong araw na wala pang dumaan sa sariling module.',
             'Punan ang Total Deposited at Date Deposited ng bawat row habang aktwal na naideposito ang cash, para maging zero ang (Under) Over Deposit.',
             'Mag-attach ng scanned proof (deposit slips, atbp.) tulad ng ginagawa ng Daily Collections ng Accounting, at i-Save kapag kumpleto na ang araw.',
@@ -547,11 +579,11 @@ export const manualSections: ManualSection[] = [
         tips: {
           en: [
             "This report deliberately shows the ORIGINAL/gross amount collected per payor, not the Council-retained share Accounting's own Daily Collections/SCRD/Council Budget recognize — the two reports track different things on purpose and won't match line for line.",
-            "Rows sharing the same physical receipt number (a Troop Leader paying more than one fee in one remittance) are merged into a single line, same as SCRD's own Cash Receipts Journal."
+            "Rows on the same receipt (a Troop Leader paying more than one fee in one remittance) are merged into a single line, same as SCRD's own Cash Receipts Journal."
           ],
           tl: [
             'Sadyang ipinapakita ng report na ito ang ORIHINAL/gross na halagang nakolekta bawat payor, hindi ang Council-retained share na kinikilala ng sariling Daily Collections/SCRD/Council Budget ng Accounting — sinasadyang magkaiba ang dalawang report at hindi ito magtutugma linya-por-linya.',
-            'Ang mga row na magkapareho ang pisikal na receipt number (nagbayad ang Troop Leader ng higit sa isang fee sa isang remittance) ay pinagsasama sa iisang linya, kagaya ng sariling Cash Receipts Journal ng SCRD.'
+            'Ang mga row na nasa iisang resibo (nagbayad ang Troop Leader ng higit sa isang fee sa isang remittance) ay pinagsasama sa iisang linya, kagaya ng sariling Cash Receipts Journal ng SCRD.'
           ]
         }
       },
@@ -564,13 +596,13 @@ export const manualSections: ManualSection[] = [
         },
         steps: {
           en: [
-            'Switch tabs to review a specific category — Troop, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, or ICCG.',
+            'Switch tabs to review a specific category — Troop, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, CGS, or Council Board.',
             'Click View to see everything the mobile submitter entered before deciding.',
             'Approve to create the real record from the submission; Reject to send it back with a required note, which the submitter sees in their own My Registrations screen.',
             'A still-pending submission can also be deleted outright if it was filed in error.'
           ],
           tl: [
-            'Lumipat ng tab para suriin ang partikular na category — Troop, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, o ICCG.',
+            'Lumipat ng tab para suriin ang partikular na category — Troop, District/Barangay Committee, Trefoil Guild, OAVF, Honorary/Associate Member, CGS, o Council Board.',
             'I-click ang View para makita lahat ng inilagay ng mobile submitter bago magpasya.',
             'I-Approve para gawin ang tunay na record mula sa submission; I-Reject para ibalik ito na may kasamang required na note, na makikita ng submitter sa sarili nilang My Registrations screen.',
             'Puwede ring buburahin nang tuluyan ang submission na pending pa kung mali itong naisumite.'
@@ -602,14 +634,14 @@ export const manualSections: ManualSection[] = [
           en: [
             "Review each line item's budgeted amount against its actual monthly spend.",
             "Accountants can update a line item's budgeted amount or monthly actuals; Managers can view but not edit.",
-            'Open Edit on a line item and use its "Source" section to link it to where its actual figures should come from — for an income line, tick the Cash Receipt categories that fund it (every registration module\'s fee, e.g. "Membership", "BC Group Fee", "ICCG Registration Fee" — Troop\'s own per-member roster payments are checkboxes here too, not a separate source), Point of Sale, or Rentals; for an expense line, pick voucher account names or a Payroll field. A line can combine more than one source at once.',
+            'Open Edit on a line item and use its "Source" section to link it to where its actual figures should come from — for an income line, tick the Cash Receipt categories that fund it (every registration module\'s fee, e.g. "Council Support Fund", "BC Group Fee", "CGS Registration Fee" — Troop\'s own per-member roster payments are checkboxes here too, not a separate source), Point of Sale, or Rentals; for an expense line, pick voucher account names or a Payroll field. A line can combine more than one source at once.',
             'Switch between fiscal years with the selector at the top, or start a new one with "New Fiscal Year" once the current one wraps up.',
             'Use Export (top right) to download the report as Excel, PDF, or Word, or View to preview it first.'
           ],
           tl: [
             'Suriin ang budgeted amount ng bawat line item kumpara sa aktwal na ginastos bawat buwan.',
             'Pwedeng i-update ng Accountant ang budgeted amount o monthly actuals; ang Manager ay makakatingin lang, hindi makakapag-edit.',
-            'Buksan ang Edit sa isang line item at gamitin ang "Source" section nito para i-link kung saan dapat kunin ang aktwal na figures — para sa income line, tsekan ang mga Cash Receipt category na pinagmumulan nito (bayad ng bawat registration module, hal. "Membership", "BC Group Fee", "ICCG Registration Fee" — checkbox din dito ang sariling per-member roster payments ng Troop, hindi ito hiwalay na source), Point of Sale, o Rentals; para sa expense line, pumili ng voucher account name o Payroll field. Pwedeng pagsamahin ang higit sa isang source sa isang line.',
+            'Buksan ang Edit sa isang line item at gamitin ang "Source" section nito para i-link kung saan dapat kunin ang aktwal na figures — para sa income line, tsekan ang mga Cash Receipt category na pinagmumulan nito (bayad ng bawat registration module, hal. "Council Support Fund", "BC Group Fee", "CGS Registration Fee" — checkbox din dito ang sariling per-member roster payments ng Troop, hindi ito hiwalay na source), Point of Sale, o Rentals; para sa expense line, pumili ng voucher account name o Payroll field. Pwedeng pagsamahin ang higit sa isang source sa isang line.',
             'Lumipat sa ibang fiscal year gamit ang selector sa itaas, o magsimula ng bago gamit ang "New Fiscal Year" kapag tapos na ang kasalukuyan.',
             'Gamitin ang Export (kanang itaas) para i-download ang report bilang Excel, PDF, o Word, o View para i-preview muna.'
           ]
@@ -699,7 +731,7 @@ export const manualSections: ManualSection[] = [
         steps: {
           en: [
             'Pick the report and period you need.',
-            'Daily Collections automatically rolls up cash from Point of Sale sales, paid invoices, confirmed rental bookings, and registration fees — the Council-retained share of BC Group Fee and ICCG Registration Fee payments land in their own "BC Fee"/"ICCG" columns, the same way Membership and Rentals do; anything else that doesn\'t fit a fixed column lands under "Others".',
+            'Daily Collections automatically rolls up cash from Point of Sale sales, paid invoices, confirmed rental bookings, and registration fees — the Council-retained share of BC Group Fee and CGS Registration Fee payments land in their own "BC Fee"/"CGS" columns, the same way Membership and Rentals do; anything else that doesn\'t fit a fixed column lands under "Others".',
             "Use the manual rows only to log same-day cash that hasn't gone through its own module yet (e.g. dues collected in person before the Registration is filed) — avoid re-entering an amount that's already showing up as an automatic row.",
             "This is Accounting's own daily cash blotter (every peso physically collected, in full) — Troops & Membership has its own parallel Daily Cash Collection Report under Membership Reports, which instead shows each payor's original/gross amount collected, not the Council-retained share this one tracks.",
             "Attach scanned proof (deposit slips, etc.) to a day's report, and open one to preview it in-app or download it — nothing opens in an outside browser.",
@@ -707,7 +739,7 @@ export const manualSections: ManualSection[] = [
           ],
           tl: [
             'Piliin ang report at panahon na kailangan.',
-            'Ang Daily Collections ay automatic na nagro-roll up ng cash mula sa Point of Sale sales, bayad na invoice, kumpirmadong rental booking, at registration fees — ang Council-retained share ng BC Group Fee at ICCG Registration Fee payments ay napupunta sa sarili nilang "BC Fee"/"ICCG" column, kagaya ng Membership at Rentals; anumang hindi nababagay sa nakatakdang column ay napupunta sa "Others".',
+            'Ang Daily Collections ay automatic na nagro-roll up ng cash mula sa Point of Sale sales, bayad na invoice, kumpirmadong rental booking, at registration fees — ang Council-retained share ng BC Group Fee at CGS Registration Fee payments ay napupunta sa sarili nilang "BC Fee"/"CGS" column, kagaya ng Membership at Rentals; anumang hindi nababagay sa nakatakdang column ay napupunta sa "Others".',
             'Gamitin lang ang manual rows para itala ang cash na nakolekta sa parehong araw na wala pang dumaan sa sariling module (hal. dues na nakolekta in person bago pa ma-file ang Registration) — iwasan ang muling pag-enter ng amount na lumalabas na bilang automatic row.',
             'Ito ang sariling daily cash blotter ng Accounting (bawat pisong pisikal na nakolekta, buo) — may sarili namang parehong Daily Cash Collection Report ang Troops & Membership sa ilalim ng Membership Reports, na sa halip ay nagpapakita ng orihinal/gross na halagang nakolekta ng bawat payor, hindi ang Council-retained share na sinusubaybayan nito.',
             'Mag-attach ng scanned proof (deposit slips, atbp.) sa report ng isang araw, at buksan ang isa para i-preview ito sa loob ng app o i-download — walang bubukas sa panlabas na browser.',

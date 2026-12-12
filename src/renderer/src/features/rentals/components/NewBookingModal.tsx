@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Modal } from '@/shared/components/ui/Modal'
 import { Button } from '@/shared/components/ui/Button'
 import { FormField, FieldInput, FieldSelect, FieldTextArea } from '@/shared/components/ui/FormField'
+import { NEGATIVE_AMOUNT_COLOR } from '@/shared/lib/negativeAmount'
 import { formatCurrency, todayLocalIso } from '@/shared/lib/utils'
 import { computeBookingAmounts } from '../lib/bookingPricing'
 import type { BookingDiscountType, RentalBooking, RentalSpace } from '../types/rentals.types'
@@ -163,7 +164,9 @@ export function NewBookingModal({
                 }}
               >
                 <span>{t('rentals.form.discountAmountLabel')}</span>
-                <span>-{formatCurrency(amounts.discountAmount)}</span>
+                <span style={{ color: NEGATIVE_AMOUNT_COLOR }}>
+                  -{formatCurrency(amounts.discountAmount)}
+                </span>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>

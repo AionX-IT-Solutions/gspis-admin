@@ -1,15 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '@/app/hooks/useToast'
 import { usePermissions } from '@/app/hooks/usePermissions'
 import { useOrgSettingsStore } from '@/app/store/orgSettings.store'
 import { getMembershipYearLabel } from '@/features/troops/lib/membershipYear'
+import { useDistrictCommitteeStore } from '@/features/districtCommittee/store/districtCommittee.store'
 import { todayLocalIso } from '@/shared/lib/utils'
+import { orgHeader } from '@/shared/data/signatories.data'
+import { ILOCOS_SUR_DISTRICTS } from '@/shared/data/districts.data'
 import { useBarangayCommitteeStore } from '../store/barangayCommittee.store'
 import { useBarangayCommitteeRegistrationStore } from '../store/barangayCommitteeRegistration.store'
+import { BARANGAY_COMMITTEE_POSITIONS } from '../types/barangayCommittee.types'
 import {
   emptyRemittance,
+  remittanceForHeadcount,
   type RegistrationMember,
   type RegistrationRemittance,
   type BarangayCommitteeRegistration
@@ -19,10 +24,18 @@ export interface MemberFormRow extends RegistrationMember {
   rowId: string
 }
 
-function emptyMemberRow(): MemberFormRow {
+// The real paper form pre-prints these 4 rows (Chairman through Treasurer) before any "Member"
+// rows — same "fixed, always-present slots" treatment as District Committee's own
+// FIXED_COMMITTEE_POSITIONS (see useDistrictCommitteeRegistrationForm.ts).
+const FIXED_COMMITTEE_POSITIONS = BARANGAY_COMMITTEE_POSITIONS.filter((p) => p !== 'Member')
+// ...then exactly 9 blank "Member" rows below them — a fixed 13-row page, not an open-ended
+// roster, so there's no Add/Remove Member affordance here at all.
+const MEMBER_ROW_COUNT = 9
+
+function emptyMemberRow(position = 'Member'): MemberFormRow {
   return {
     rowId: crypto.randomUUID(),
-    position: 'Member',
+    position,
     fullName: '',
     birthdate: '',
     groupRepresented: '',
@@ -31,11 +44,34 @@ function emptyMemberRow(): MemberFormRow {
   }
 }
 
+// Every one of the 4 fixed positions gets a row (existing or blank), in the printed form's own
+// order, then the remaining "Member" rows pad out to MEMBER_ROW_COUNT — same shape as District
+// Committee's own withFixedPositionRows. A registration that already has MORE than 9 Member
+// entries (an older filing saved back when this was an open-ended list) keeps every one of
+// them — this only ever adds blanks, never truncates real data.
+function withFixedPositionRows(members: RegistrationMember[]): MemberFormRow[] {
+  const used = new Set<number>()
+  const fixedRows: MemberFormRow[] = FIXED_COMMITTEE_POSITIONS.map((position) => {
+    const idx = members.findIndex(
+      (m, i) => !used.has(i) && m.position.trim().toLowerCase() === position.toLowerCase()
+    )
+    if (idx === -1) return emptyMemberRow(position)
+    used.add(idx)
+    return { ...members[idx], rowId: crypto.randomUUID() }
+  })
+  const extraRows = members
+    .filter((_, i) => !used.has(i))
+    .map((m) => ({ ...m, rowId: crypto.randomUUID() }))
+  const blankRows = Array.from({ length: Math.max(0, MEMBER_ROW_COUNT - extraRows.length) }, () =>
+    emptyMemberRow()
+  )
+  return [...fixedRows, ...extraRows, ...blankRows]
+}
+
 export function useBarangayCommitteeRegistrationForm() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { id } = useParams<{ id: string }>()
-  const [searchParams] = useSearchParams()
   const toast = useToast()
   const { hasPermission } = usePermissions()
   const canManage = hasPermission('manage:barangayCommittee')
@@ -48,30 +84,61 @@ export function useBarangayCommitteeRegistrationForm() {
   const existing = useMemo(() => registrations.find((r) => r.id === id), [registrations, id])
   const addRegistration = useBarangayCommitteeRegistrationStore((s) => s.addRegistration)
   const updateRegistration = useBarangayCommitteeRegistrationStore((s) => s.updateRegistration)
+  const addCommittee = useBarangayCommitteeStore((s) => s.addCommittee)
+  const updateCommittee = useBarangayCommitteeStore((s) => s.updateCommittee)
   const addMember = useBarangayCommitteeStore((s) => s.addMember)
   const members = useBarangayCommitteeStore((s) => s.members)
-  const startMonth = useOrgSettingsStore((s) => s.membershipYearStartMonth)
   const committees = useBarangayCommitteeStore((s) => s.committees)
-
-  const committeeIdParam = searchParams.get('barangayCommitteeId') ?? ''
-  const barangayCommitteeId = isNew ? committeeIdParam : (existing?.barangayCommitteeId ?? '')
-  const committee = useMemo(
-    () => committees.find((c) => c.id === barangayCommitteeId),
-    [committees, barangayCommitteeId]
-  )
-  const priorRegistrationsForCommittee = useMemo(
-    () => (isNew ? registrations.filter((r) => r.barangayCommitteeId === barangayCommitteeId) : []),
-    [registrations, isNew, barangayCommitteeId]
-  )
+  const districtCommittees = useDistrictCommitteeStore((s) => s.committees)
+  const startMonth = useOrgSettingsStore((s) => s.membershipYearStartMonth)
 
   const [seeded, setSeeded] = useState(false)
+  // There's no standalone Committees list to pick an existing Barangay Committee from anymore
+  // — this field IS the lookup, same "type it, match or create" pattern as Troops' own
+  // troopNumber and District Committee's own committee name. Typing a name that matches an
+  // existing committee resolves `committee` below (a re-registration); typing one that matches
+  // nothing leaves `committee` undefined, and Save creates a brand new committee from whatever's
+  // been typed into this form.
+  const [committeeName, setCommitteeName] = useState('')
+  const committeeId = isNew ? '' : (existing?.barangayCommitteeId ?? '')
+  const committee = useMemo(() => {
+    if (!isNew) return committees.find((c) => c.id === committeeId)
+    const q = committeeName.trim().toLowerCase()
+    if (!q) return undefined
+    return committees.find((c) => c.name.trim().toLowerCase() === q)
+  }, [committees, isNew, committeeId, committeeName])
+  const priorRegistrationsForCommittee = useMemo(
+    () =>
+      isNew && committee ? registrations.filter((r) => r.barangayCommitteeId === committee.id) : [],
+    [registrations, isNew, committee]
+  )
+  /** Existing committees' names, for the name field's own suggestions. */
+  const committeeNameOptions = useMemo(
+    () =>
+      committees
+        .filter((c) => c.isActive)
+        .map((c) => c.name)
+        .sort((a, b) => a.localeCompare(b)),
+    [committees]
+  )
+
+  // The linked committee's own header fields — edited here (there's no separate Committees page
+  // anymore) and persisted via addCommittee/updateCommittee alongside the registration on Save.
+  const [committeeAddress, setCommitteeAddress] = useState('')
+  const [committeeTelNo, setCommitteeTelNo] = useState('')
+  /** The parent District Committee — picked from the Council's districts (one District
+   *  Committee per district/municipality), so it doubles as this committee's own `district`. */
+  const [districtCommitteeName, setDistrictCommitteeName] = useState('')
   const [schoolYear, setSchoolYear] = useState('')
   const [dateApplied, setDateApplied] = useState('')
   const [registrationStatus, setRegistrationStatus] = useState<'new' | 're-registered'>('new')
   const [memberRows, setMemberRows] = useState<MemberFormRow[]>([])
   const [submittedByName, setSubmittedByName] = useState('')
   const [submittedByDate, setSubmittedByDate] = useState('')
-  const [remittance, setRemittance] = useState<RegistrationRemittance>(emptyRemittance())
+  // The saved/default remittance — its three amount lines and total are recomputed from the
+  // member headcount below (`remittance`), so only its other fields (e.g. memberFeePerMember)
+  // actually carry through from here.
+  const [savedRemittance, setRemittance] = useState<RegistrationRemittance>(emptyRemittance())
   const [bcGroupFee, setBcGroupFee] = useState('15.00')
   const [rorNo, setRorNo] = useState('')
   const [rorDate, setRorDate] = useState('')
@@ -80,19 +147,35 @@ export function useBarangayCommitteeRegistrationForm() {
   const [branchCode, setBranchCode] = useState('')
   const [adultsFrom, setAdultsFrom] = useState('')
   const [adultsTo, setAdultsTo] = useState('')
+  const [idCardSeriesYear, setIdCardSeriesYear] = useState('')
   const [processedByName, setProcessedByName] = useState('')
   const [approvedByName, setApprovedByName] = useState('')
 
-  // Seeds once data is actually available — from the frozen record when editing, or from the
-  // committee's current active roster when starting fresh. Guarded by `seeded` so it never
-  // re-runs and clobbers in-progress edits once the form is live.
+  // The parent District Committee's own Address/Tel. No. — printed beside this committee's on
+  // the paper form, read straight off that committee's own record (by name, then by the district
+  // it's filed under) rather than retyped here.
+  const parentCommittee = useMemo(() => {
+    const q = districtCommitteeName.trim().toLowerCase()
+    if (!q) return undefined
+    return (
+      districtCommittees.find((c) => c.name.trim().toLowerCase() === q) ??
+      districtCommittees.find((c) => c.district?.trim().toLowerCase() === q)
+    )
+  }, [districtCommittees, districtCommitteeName])
+
+  // Seeds once the frozen record is actually available (editing an existing registration).
+  // Guarded by `seeded` so it never re-runs and clobbers in-progress edits once the form is live.
   useEffect(() => {
     if (seeded) return
     if (!isNew && existing) {
+      setCommitteeName(committee?.name ?? '')
+      setCommitteeAddress(committee?.address ?? '')
+      setCommitteeTelNo(committee?.telNo ?? '')
+      setDistrictCommitteeName(committee?.district || committee?.districtCommitteeName || '')
       setSchoolYear(existing.schoolYear)
       setDateApplied(existing.dateApplied)
       setRegistrationStatus(existing.registrationStatus)
-      setMemberRows(existing.members.map((m) => ({ ...m, rowId: crypto.randomUUID() })))
+      setMemberRows(withFixedPositionRows(existing.members))
       setSubmittedByName(existing.submittedByName)
       setSubmittedByDate(existing.submittedByDate ?? '')
       setRemittance(existing.remittance)
@@ -104,46 +187,64 @@ export function useBarangayCommitteeRegistrationForm() {
       setBranchCode(existing.branchCode ?? '')
       setAdultsFrom(existing.cardsIssued.adultsFrom ?? '')
       setAdultsTo(existing.cardsIssued.adultsTo ?? '')
+      setIdCardSeriesYear(existing.idCardSeriesYear ?? '')
       setProcessedByName(existing.processedByName ?? '')
       setApprovedByName(existing.approvedByName ?? '')
       setSeeded(true)
-    } else if (isNew && committee) {
-      setSchoolYear(getMembershipYearLabel(startMonth))
-      setDateApplied(todayLocalIso())
-      setRegistrationStatus(priorRegistrationsForCommittee.length > 0 ? 're-registered' : 'new')
-      const roster = members.filter((m) => m.barangayCommitteeId === committee.id && m.isActive)
-      setMemberRows(
-        roster.length > 0
-          ? roster.map((m) => ({
-              rowId: crypto.randomUUID(),
-              memberId: m.id,
-              position: m.position,
-              fullName: m.fullName,
-              birthdate: m.birthdate,
-              groupRepresented: m.groupRepresented,
-              regStatus: m.lastRegistrationStatus ?? 'new',
-              beneficiary: m.beneficiary
-            }))
-          : [emptyMemberRow()]
-      )
-      setSeeded(true)
     }
-  }, [
-    seeded,
-    isNew,
-    existing,
-    committee,
-    priorRegistrationsForCommittee.length,
-    members,
-    startMonth
-  ])
+  }, [seeded, isNew, existing, committee])
 
-  function addMemberRow() {
-    setMemberRows((prev) => [...prev, emptyMemberRow()])
-  }
-  function removeMemberRow(rowId: string) {
-    setMemberRows((prev) => prev.filter((m) => m.rowId !== rowId))
-  }
+  // For a NEW registration, whenever the typed name resolves to a different existing committee
+  // (a re-registration), load that committee's saved info + its active roster into the rest of
+  // the form — same ref-keyed-on-id pattern as District Committee's own
+  // lastAutoSeededCommitteeId, so retyping the SAME name on every keystroke doesn't re-run and
+  // clobber other in-progress edits. Leaves everything alone when nothing matches — that's the
+  // brand-new-committee case, where the user types these fields in fresh.
+  const lastAutoSeededCommitteeId = useRef<string | undefined>(undefined)
+  useEffect(() => {
+    if (!isNew) return
+    if (!committee) {
+      lastAutoSeededCommitteeId.current = undefined
+      return
+    }
+    if (committee.id === lastAutoSeededCommitteeId.current) return
+    lastAutoSeededCommitteeId.current = committee.id
+    setCommitteeAddress(committee.address ?? '')
+    setCommitteeTelNo(committee.telNo ?? '')
+    setDistrictCommitteeName(committee.district || committee.districtCommitteeName || '')
+    setSchoolYear(getMembershipYearLabel(startMonth))
+    setDateApplied(todayLocalIso())
+    setRegistrationStatus(priorRegistrationsForCommittee.length > 0 ? 're-registered' : 'new')
+    const roster = members.filter((m) => m.barangayCommitteeId === committee.id && m.isActive)
+    setMemberRows(
+      withFixedPositionRows(
+        roster.map((m) => ({
+          memberId: m.id,
+          position: m.position,
+          fullName: m.fullName,
+          birthdate: m.birthdate,
+          groupRepresented: m.groupRepresented,
+          regStatus: m.lastRegistrationStatus ?? 'new',
+          beneficiary: m.beneficiary
+        }))
+      )
+    )
+  }, [isNew, committee, priorRegistrationsForCommittee.length, members, startMonth])
+
+  // A brand new committee name (isNew, nothing matched yet) still wants sensible defaults
+  // instead of sitting blank — same School Year/Date Applied a matched committee gets above,
+  // plus the same 4 fixed position rows. Runs once.
+  const [newDefaultsSet, setNewDefaultsSet] = useState(false)
+  useEffect(() => {
+    if (!isNew || newDefaultsSet) return
+    setSchoolYear(getMembershipYearLabel(startMonth))
+    setDateApplied(todayLocalIso())
+    setMemberRows(withFixedPositionRows([]))
+    setNewDefaultsSet(true)
+  }, [isNew, newDefaultsSet, startMonth])
+
+  // No addMemberRow/removeMemberRow — this is a fixed 13-row page (4 positions + 9 Member
+  // slots, see MEMBER_ROW_COUNT above), just rows to fill in.
   function updateMemberRow(rowId: string, patch: Partial<MemberFormRow>) {
     setMemberRows((prev) => prev.map((m) => (m.rowId === rowId ? { ...m, ...patch } : m)))
   }
@@ -163,24 +264,48 @@ export function useBarangayCommitteeRegistrationForm() {
     return { reReg, new: newCount }
   }, [memberRows])
 
-  // "Total Remittance" is A (Members fee) + B (Program Development Fund) + C (Mutual
-  // Assistance Fund) only, matching the printed form — the B.C. Group Fee is a separate,
-  // council-retained figure tracked in its own field (bcGroupFee), not folded in here.
-  function updateRemittance(patch: Partial<RegistrationRemittance>) {
-    setRemittance((prev) => {
-      const next = { ...prev, ...patch }
-      const total =
-        next.memberFeeTotal + next.programDevelopmentFund + next.mutualAssistanceFundContribution
-      return { ...next, totalRemittance: total }
-    })
-  }
+  // The Members fee, Program Development Fund, and Mutual Assistance Fund lines are computed
+  // from the member headcount at their own per-member rates (see remittanceForHeadcount), never
+  // typed — so they always match who's actually on the filing. "Total Remittance" is A + B + C
+  // only, matching the printed form; the B.C. Group Fee is a separate, council-retained figure
+  // tracked in its own field (bcGroupFee), not folded in here.
+  const remittance = useMemo(
+    () => remittanceForHeadcount(savedRemittance, memberCounts.reReg + memberCounts.new),
+    [savedRemittance, memberCounts]
+  )
 
   function handleSave() {
-    if (!canManage || !committee) return
+    if (!canManage) return
     if (!isNew && !existing) return
-    if (!schoolYear.trim()) {
+    if (!committeeName.trim() || !schoolYear.trim()) {
       toast.error(t('barangayCommitteeRegistration.toast.validationRequired'))
       return
+    }
+
+    // No standalone Committees list to create/edit a committee from anymore — this form does
+    // both at once. `committee` resolved (the typed name matched an existing record): update
+    // it. Nothing resolved: this name is new, so create the committee record right here, using
+    // whatever's been typed into this form. The parent District Committee picked here IS one of
+    // the Council's districts — mirrored into `district` for the Membership Status Report's own
+    // grouping; a legacy free-typed parent name that isn't keeps whatever district the
+    // committee already had.
+    const parent = districtCommitteeName.trim()
+    const committeePatch = {
+      name: committeeName.trim(),
+      address: committeeAddress.trim() || undefined,
+      telNo: committeeTelNo.trim() || undefined,
+      region: orgHeader.region,
+      council: orgHeader.council,
+      districtCommitteeName: parent || undefined,
+      district: (ILOCOS_SUR_DISTRICTS as readonly string[]).includes(parent)
+        ? parent
+        : committee?.district
+    }
+    const resolvedCommitteeId = committee?.id ?? crypto.randomUUID()
+    if (committee) {
+      updateCommittee(committee.id, committeePatch)
+    } else {
+      addCommittee({ id: resolvedCommitteeId, ...committeePatch, isActive: true })
     }
 
     // Any member row typed in fresh (no memberId) becomes a real roster entry too — filing a
@@ -196,7 +321,7 @@ export function useBarangayCommitteeRegistrationForm() {
         const newMemberId = crypto.randomUUID()
         addMember({
           id: newMemberId,
-          barangayCommitteeId: committee.id,
+          barangayCommitteeId: resolvedCommitteeId,
           position: m.position,
           fullName: m.fullName.trim(),
           birthdate: m.birthdate,
@@ -218,7 +343,7 @@ export function useBarangayCommitteeRegistrationForm() {
       })
 
     const payload: Omit<BarangayCommitteeRegistration, 'id' | 'createdAt' | 'updatedAt'> = {
-      barangayCommitteeId: committee.id,
+      barangayCommitteeId: resolvedCommitteeId,
       schoolYear: schoolYear.trim(),
       dateApplied,
       registrationStatus,
@@ -236,6 +361,7 @@ export function useBarangayCommitteeRegistrationForm() {
         adultsFrom: adultsFrom.trim() || undefined,
         adultsTo: adultsTo.trim() || undefined
       },
+      idCardSeriesYear: idCardSeriesYear.trim() || undefined,
       processedByName: processedByName.trim() || undefined,
       approvedByName: approvedByName.trim() || undefined
     }
@@ -258,15 +384,24 @@ export function useBarangayCommitteeRegistrationForm() {
       toast.success(t('barangayCommitteeRegistration.toast.updated'))
     }
 
-    // Registrations live as a tab on the Barangay Committee page, not a standalone route —
-    // send the user back to that tab specifically.
-    navigate('/barangay-committee?tab=registrations')
+    navigate('/barangay-committee')
   }
 
   return {
     canManage,
     isNew,
     committee,
+    committeeName,
+    setCommitteeName,
+    committeeNameOptions,
+    committeeAddress,
+    setCommitteeAddress,
+    committeeTelNo,
+    setCommitteeTelNo,
+    districtCommitteeName,
+    setDistrictCommitteeName,
+    parentCommitteeAddress: parentCommittee?.address ?? '',
+    parentCommitteeTelNo: parentCommittee?.telNo ?? '',
     schoolYear,
     setSchoolYear,
     dateApplied,
@@ -274,15 +409,12 @@ export function useBarangayCommitteeRegistrationForm() {
     registrationStatus,
     setRegistrationStatus,
     memberRows,
-    addMemberRow,
-    removeMemberRow,
     updateMemberRow,
     submittedByName,
     setSubmittedByName,
     submittedByDate,
     setSubmittedByDate,
     remittance,
-    updateRemittance,
     memberCounts,
     bcGroupFee,
     setBcGroupFee,
@@ -300,6 +432,8 @@ export function useBarangayCommitteeRegistrationForm() {
     setAdultsFrom,
     adultsTo,
     setAdultsTo,
+    idCardSeriesYear,
+    setIdCardSeriesYear,
     processedByName,
     setProcessedByName,
     approvedByName,

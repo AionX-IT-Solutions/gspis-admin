@@ -6,6 +6,7 @@ import { formatCurrency } from '@/shared/lib/utils'
 import { useToast } from '@/app/hooks/useToast'
 import { useHardwareScanner } from '@/shared/hooks/useHardwareScanner'
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
+import { printFailureKey, usePrintJob } from '@/shared/hooks/usePrintJob'
 import { silentPrintReceipt } from '../lib/receipt'
 import {
   exportMonthlySalesReport,
@@ -13,12 +14,14 @@ import {
   exportMonthlySalesReportDocx,
   buildMonthlySalesReportPdfDoc
 } from '../lib/nesExcelExport'
-import type { PaymentMethod, Sale } from '../types/pos.types'
+import { memberDiscount, memberDiscountLabel } from '../lib/memberDiscount'
+import { saleSkus, type PaymentMethod, type Sale } from '../types/pos.types'
 
 export function usePOS() {
   const { t } = useTranslation()
   const toast = useToast()
   const salesReportPreview = useDocumentPreview()
+  const { printingId: printingSaleId, runPrint } = usePrintJob()
   const currentUser = useAppStore((s) => s.currentUser)
   const products = usePOSStore((s) => s.products)
   const members = usePOSStore((s) => s.members)
@@ -27,6 +30,8 @@ export function usePOS() {
   const selectedMemberId = usePOSStore((s) => s.selectedMemberId)
   const manualMemberName = usePOSStore((s) => s.manualMemberName)
   const setManualMemberName = usePOSStore((s) => s.setManualMemberName)
+  const customerAddress = usePOSStore((s) => s.customerAddress)
+  const setCustomerAddress = usePOSStore((s) => s.setCustomerAddress)
   const addToCart = usePOSStore((s) => s.addToCart)
   const removeFromCart = usePOSStore((s) => s.removeFromCart)
   const setCartQuantity = usePOSStore((s) => s.setCartQuantity)
@@ -76,13 +81,16 @@ export function usePOS() {
     const q = historySearch.trim().toLowerCase()
     if (!q) return sales
     return sales.filter(
-      (s) => s.saleNumber.toLowerCase().includes(q) || s.cashierName.toLowerCase().includes(q)
+      (s) =>
+        s.saleNumber.toLowerCase().includes(q) ||
+        s.cashierName.toLowerCase().includes(q) ||
+        saleSkus(s).some((sku) => sku.toLowerCase().includes(q))
     )
   }, [sales, historySearch])
 
   const member = members.find((m) => m.id === selectedMemberId)
   const subtotal = cart.reduce((sum, l) => sum + l.unitPrice * l.quantity, 0)
-  const discount = member ? Math.round(subtotal * member.discountRate * 100) / 100 : 0
+  const discount = member ? memberDiscount(member, subtotal) : 0
   const total = subtotal - discount
 
   // Suggestions for the member picker (same "auto search, or just type a name" pattern as
@@ -103,7 +111,7 @@ export function usePOS() {
       toast.success(
         t('pos.toast.memberScanned', {
           name: memberMatch.name,
-          rate: memberMatch.discountRate * 100
+          discount: memberDiscountLabel(memberMatch)
         })
       )
       return
@@ -148,9 +156,9 @@ export function usePOS() {
     )
 
     if (printReceipt) {
-      const result = await silentPrintReceipt(sale, printerDeviceName)
+      const result = await runPrint(sale.id, () => silentPrintReceipt(sale, printerDeviceName))
       if (!result.ok) {
-        toast.error(t('pos.toast.silentPrintFailed'))
+        toast.error(t(printFailureKey(result, 'pos.toast.silentPrintFailed')))
       }
     }
   }
@@ -198,8 +206,8 @@ export function usePOS() {
   // OS "Save Print Output As" dialog. Used both for the Sale-Complete modal's
   // Print Receipt button and for reprinting from Sales History.
   async function handlePrintReceipt(sale: Sale) {
-    const result = await silentPrintReceipt(sale, printerDeviceName)
-    if (!result.ok) toast.error(t('pos.toast.silentPrintFailed'))
+    const result = await runPrint(sale.id, () => silentPrintReceipt(sale, printerDeviceName))
+    if (!result.ok) toast.error(t(printFailureKey(result, 'pos.toast.silentPrintFailed')))
   }
 
   async function handleViewSalesReport() {
@@ -245,6 +253,8 @@ export function usePOS() {
     setSelectedMember,
     manualMemberName,
     setManualMemberName,
+    customerAddress,
+    setCustomerAddress,
     filteredMembers,
     paymentMethod,
     setPaymentMethod,
@@ -267,6 +277,7 @@ export function usePOS() {
     closeDeleteConfirm,
     handleConfirmDeleteSale,
     handlePrintReceipt,
+    printingSaleId,
     handleExportSalesReport,
     handleViewSalesReport,
     salesReportPreview

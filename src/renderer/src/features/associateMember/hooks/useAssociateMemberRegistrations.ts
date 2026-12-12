@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useSkeletonLoading } from '@/shared/hooks/useSkeletonLoading'
 import { useToast } from '@/app/hooks/useToast'
@@ -9,6 +10,7 @@ import type { AssociateMemberRegistration } from '../types/associateMemberRegist
 
 export function useAssociateMemberRegistrations() {
   const { t } = useTranslation()
+  const navigate = useNavigate()
   const loading = useSkeletonLoading()
   const toast = useToast()
   const { hasPermission } = usePermissions()
@@ -19,11 +21,7 @@ export function useAssociateMemberRegistrations() {
 
   const memberById = useMemo(() => new Map(members.map((m) => [m.id, m])), [members])
 
-  const [showDialog, setShowDialog] = useState(false)
-  const [editTarget, setEditTarget] = useState<AssociateMemberRegistration | null>(null)
-  const [presetMemberId, setPresetMemberId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<AssociateMemberRegistration | null>(null)
-  const [paymentTarget, setPaymentTarget] = useState<AssociateMemberRegistration | null>(null)
   const [search, setSearch] = useState('')
 
   const filteredRegistrations = useMemo(() => {
@@ -38,16 +36,14 @@ export function useAssociateMemberRegistrations() {
     })
   }, [registrations, search, memberById])
 
-  function openAdd(forMemberId?: string) {
-    setEditTarget(null)
-    setPresetMemberId(forMemberId ?? null)
-    setShowDialog(true)
+  // No standalone Members list to pick an existing applicant from any more — a new
+  // registration's own Last Name/First Name field IS the lookup (match or create), same as
+  // Honorary Member's own useHonoraryMemberRegistrations.ts.
+  function startNewRegistration() {
+    navigate('/associate-member-registration/new')
   }
-
-  function openEdit(registration: AssociateMemberRegistration) {
-    setEditTarget(registration)
-    setPresetMemberId(null)
-    setShowDialog(true)
+  function openRegistration(registration: AssociateMemberRegistration) {
+    navigate(`/associate-member-registration/${registration.id}`)
   }
 
   function handleConfirmDelete() {
@@ -64,16 +60,10 @@ export function useAssociateMemberRegistrations() {
     memberById,
     search,
     setSearch,
-    showDialog,
-    setShowDialog,
-    editTarget,
-    presetMemberId,
-    openAdd,
-    openEdit,
+    startNewRegistration,
+    openRegistration,
     deleteTarget,
     setDeleteTarget,
-    handleConfirmDelete,
-    paymentTarget,
-    setPaymentTarget
+    handleConfirmDelete
   }
 }

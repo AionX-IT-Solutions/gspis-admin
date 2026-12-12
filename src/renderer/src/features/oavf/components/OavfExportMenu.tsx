@@ -4,7 +4,6 @@ import { DocumentPreviewModal } from '@/shared/components/ui/DocumentPreviewModa
 import { useDocumentPreview } from '@/shared/hooks/useDocumentPreview'
 import { useToast } from '@/app/hooks/useToast'
 import {
-  exportOavfRegistrationExcel,
   exportOavfRegistrationPdf,
   exportOavfRegistrationDocx,
   buildOavfRegistrationPdfDoc,
@@ -23,13 +22,8 @@ export function OavfExportMenu({ data }: OavfExportMenuProps) {
   return (
     <>
       <ExportMenu
-        iconOnly
-        title={t('oavf.exportLabel')}
+        label={t('oavf.exportLabel')}
         onView={async () => preview.openPreview(await buildOavfRegistrationPdfDoc(data))}
-        onExportExcel={() => {
-          exportOavfRegistrationExcel(data)
-          toast.success(t('oavf.toast.exportedExcel'))
-        }}
         onExportPdf={() => {
           exportOavfRegistrationPdf(data)
           toast.success(t('oavf.toast.exportedPdf'))
@@ -44,10 +38,6 @@ export function OavfExportMenu({ data }: OavfExportMenuProps) {
         onClose={preview.closePreview}
         url={preview.url}
         title={`${t('oavf.title')} — ${data.member.lastName}, ${data.member.firstName}`}
-        onDownloadExcel={() => {
-          exportOavfRegistrationExcel(data)
-          toast.success(t('oavf.toast.exportedExcel'))
-        }}
         onDownloadPdf={() => {
           exportOavfRegistrationPdf(data)
           toast.success(t('oavf.toast.exportedPdf'))

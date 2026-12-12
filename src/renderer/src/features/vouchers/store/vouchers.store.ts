@@ -21,7 +21,7 @@ interface VouchersState {
   addVoucher: (
     voucher: Omit<Voucher, 'id' | 'status' | 'createdAt' | 'createdBy'>,
     options?: { autoApprove?: boolean }
-  ) => void
+  ) => Voucher
   updateVoucher: (id: string, patch: Partial<Voucher>) => void
   deleteVoucher: (id: string) => void
   decideVoucher: (id: string, status: VoucherStatus) => void
@@ -59,6 +59,9 @@ export const useVouchersStore = create<VouchersState>()((set, get) => ({
       entityType: 'voucher',
       summary: `${created.voucherNumber} created for ${created.payee}.`
     })
+    // Returned so a caller can file records keyed by the new voucher's id right away — e.g.
+    // a Petty Cash voucher's Petty Cash Fund Expenses (expenseSummaries/{voucherId}).
+    return created
   },
 
   updateVoucher: (id, patch) => {

@@ -13,10 +13,11 @@ import {
   type Column
 } from '@/shared/components/ui/DataTable'
 import { TableToolbar } from '@/shared/components/ui/TableToolbar'
-import { FormField, FieldInput } from '@/shared/components/ui/FormField'
+import { FormField, FieldInput, FieldSelect } from '@/shared/components/ui/FormField'
 import { RefreshButton } from '@/shared/components/ui/RefreshButton'
 import { actionsColumn } from '@/shared/lib/columnHelpers'
-import type { Member } from '../types/pos.types'
+import { memberDiscountLabel } from '../lib/memberDiscount'
+import type { Member, MemberDiscountType } from '../types/pos.types'
 import { useMembers } from '../hooks/useMembers'
 import { usePOSStore } from '../store/pos.store'
 import { LoyaltyCardModal } from '../components/LoyaltyCardModal'
@@ -66,7 +67,8 @@ export function Members() {
       key: 'discountRate',
       header: t('members.table.discount'),
       align: 'right',
-      render: (r) => `${(r.discountRate * 100).toFixed(0)}%`
+      sortable: false,
+      render: (r) => memberDiscountLabel(r)
     },
     actionsColumn<Member>(
       (r) => (
@@ -182,17 +184,37 @@ export function Members() {
               onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
             />
           </FormField>
-          <FormField label={t('members.form.discountRate')}>
-            <FieldInput
-              type="number"
-              min={0}
-              max={100}
-              value={form.discountRate}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, discountRate: parseFloat(e.target.value) || 0 }))
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+            <FormField label={t('members.form.discountType')}>
+              <FieldSelect
+                value={form.discountType}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, discountType: e.target.value as MemberDiscountType }))
+                }
+                options={[
+                  { value: 'percent', label: t('members.form.discountPercent') },
+                  { value: 'fixed', label: t('members.form.discountFixed') }
+                ]}
+              />
+            </FormField>
+            <FormField
+              label={
+                form.discountType === 'fixed'
+                  ? t('members.form.discountAmount')
+                  : t('members.form.discountRate')
               }
-            />
-          </FormField>
+            >
+              <FieldInput
+                type="number"
+                min={0}
+                max={form.discountType === 'fixed' ? undefined : 100}
+                value={form.discountValue}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, discountValue: parseFloat(e.target.value) || 0 }))
+                }
+              />
+            </FormField>
+          </div>
         </div>
       </Modal>
 

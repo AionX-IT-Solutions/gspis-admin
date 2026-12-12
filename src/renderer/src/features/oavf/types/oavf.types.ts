@@ -24,6 +24,12 @@ export type OavfPosition = (typeof OAVF_POSITIONS)[number]
 export interface OavfRegistration {
   id: string
   oavfMemberId: string
+  /** The physical booklet page's own "OAVF No." control number — blank on an unused page, but
+   *  editable here since Council staff do write one in once a copy is actually filed, same
+   *  convention as Troop Registration's own `formNo`. */
+  controlNo?: string
+  /** The booklet's own print-run year ("Series Year 2025" on the physical form). */
+  series?: string
   /** e.g. "2026-2027" — same membership-year label used across every other registration
    *  module, letting one applicant have a distinct filing (and payment history) per year. */
   schoolYear: string

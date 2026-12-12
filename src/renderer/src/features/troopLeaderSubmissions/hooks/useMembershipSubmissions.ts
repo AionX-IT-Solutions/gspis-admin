@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { appendAuditLog } from '@/app/store/auditLog.store'
 import { useAppStore } from '@/app/store/app.store'
 import { useUsersStore, type StaffUser } from '@/features/users/store/users.store'
-import { setStaffUserActive } from '@/features/users/lib/staffUserFunctions'
+import { setStaffUserActive, deleteStaffUserDirect } from '@/features/users/lib/staffUserFunctions'
 import { MEMBERSHIP_CATEGORIES } from '../config/membershipCategories'
 import type { TroopLeaderSubmissionDecisionTarget } from '../components/TroopLeaderSubmissionDecisionModal'
 import type {
@@ -23,7 +23,7 @@ export interface SubmissionRow {
   createdAt: string
 }
 
-// Generalizes the original, Troop-only useTroopLeaderSubmissions.ts across all 8 Troops &
+// Generalizes the original, Troop-only useTroopLeaderSubmissions.ts across all Troops &
 // Membership categories, driven by MEMBERSHIP_CATEGORIES instead of one hardcoded store.
 export function useMembershipSubmissions() {
   const { t } = useTranslation()
@@ -35,7 +35,7 @@ export function useMembershipSubmissions() {
   const subscribeUsers = useUsersStore((s) => s.subscribe)
 
   // Rules of Hooks are safe here — MEMBERSHIP_CATEGORIES is a fixed-length module constant, so
-  // every render calls the same 8 store hooks, in the same order, every time.
+  // every render calls the same store hooks, in the same order, every time.
   const categoryStates = MEMBERSHIP_CATEGORIES.map((category) => ({
     category,
     ...category.useStore()
@@ -60,6 +60,8 @@ export function useMembershipSubmissions() {
   const [deleteTarget, setDeleteTarget] = useState<SubmissionRow | null>(null)
   const [toggleTarget, setToggleTarget] = useState<StaffUser | null>(null)
   const [toggling, setToggling] = useState(false)
+  const [deleteAccountTarget, setDeleteAccountTarget] = useState<StaffUser | null>(null)
+  const [deletingAccount, setDeletingAccount] = useState(false)
 
   function setActiveTab(key: string) {
     setActiveTabRaw(key)
@@ -162,6 +164,30 @@ export function useMembershipSubmissions() {
     }
   }
 
+  async function handleConfirmDeleteAccount() {
+    if (!deleteAccountTarget) return
+    setDeletingAccount(true)
+    try {
+      const result = await deleteStaffUserDirect(deleteAccountTarget.uid)
+      if (!result.ok) {
+        toast.error(result.error ?? t('troopLeaderSubmissions.toast.accountDeleteFailed'))
+        return
+      }
+      appendAuditLog({
+        action: 'user_deleted',
+        actorName: useAppStore.getState().currentUser?.fullName ?? 'System',
+        entityType: 'user',
+        summary: `Member account "${deleteAccountTarget.fullName}" deleted.`
+      })
+      toast.success(t('troopLeaderSubmissions.toast.accountDeleted'))
+    } catch {
+      toast.error(t('troopLeaderSubmissions.toast.accountDeleteFailed'))
+    } finally {
+      setDeletingAccount(false)
+      setDeleteAccountTarget(null)
+    }
+  }
+
   return {
     loading,
     categories: MEMBERSHIP_CATEGORIES,
@@ -185,6 +211,10 @@ export function useMembershipSubmissions() {
     toggleTarget,
     setToggleTarget,
     toggling,
-    handleConfirmToggleActive
+    handleConfirmToggleActive,
+    deleteAccountTarget,
+    setDeleteAccountTarget,
+    deletingAccount,
+    handleConfirmDeleteAccount
   }
 }

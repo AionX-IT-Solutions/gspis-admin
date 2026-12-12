@@ -7,10 +7,17 @@ import type { Voucher } from '@/features/vouchers/types/vouchers.types'
 import { useVouchersStore } from '@/features/vouchers/store/vouchers.store'
 import {
   hasCashAdvance,
-  deriveCashAdvanceLiquidation
+  deriveCashAdvanceLiquidation,
+  derivePettyCashLines,
+  isPettyCashVoucher
 } from '@/features/vouchers/lib/expenseVouchers'
 import { useExpenseSummaryStore } from '../store/expenseSummary.store'
-import { emptyExpenseSummaryItem, type ExpenseSummaryItem } from '../types/expenseSummary.types'
+import {
+  emptyExpenseSummaryItem,
+  insertItemBelow,
+  pettyCashRowMissingColumn,
+  type ExpenseSummaryItem
+} from '../types/expenseSummary.types'
 import {
   buildExpenseSummaryPdfDoc,
   exportExpenseSummaryExcel,
@@ -32,6 +39,11 @@ export function useExpenseSummaryModal() {
   const [target, setTarget] = useState<Voucher | null>(null)
   const [items, setItems] = useState<ExpenseSummaryItem[]>([])
   const [budgetCategory, setBudgetCategory] = useState('')
+  // A Petty Cash replenishment's summary is the Council's "Petty Cash Fund Expenses" sheet
+  // instead of a Summary of Expenses: a PCV No. per row, a category picked per row (its
+  // items span several Budget lines, so there's no single "charge to"), and it generates the
+  // voucher's debit lines on save.
+  const isPettyCash = !!target && isPettyCashVoucher(target)
 
   // The Check Voucher this JV's cash advance liquidation traces back to — the Council's
   // real Summary of Expenses cites it in its subtitle as "(CV #___)".
@@ -62,6 +74,10 @@ export function useExpenseSummaryModal() {
     setItems((prev) => [...prev, emptyExpenseSummaryItem()])
   }
 
+  function addItemBelow(id: string) {
+    setItems((prev) => insertItemBelow(prev, id))
+  }
+
   function removeItem(id: string) {
     setItems((prev) => (prev.length > 1 ? prev.filter((i) => i.id !== id) : prev))
   }
@@ -73,7 +89,11 @@ export function useExpenseSummaryModal() {
   function handleSave() {
     if (!target || !canManage) return
     const valid = items.filter((i) => i.particulars.trim() && i.amount > 0)
-    saveSummary(target.id, valid, budgetCategory)
+    if (isPettyCash && valid.some(pettyCashRowMissingColumn)) {
+      toast.error(t('expenseSummary.toast.pettyCashMissingColumn'))
+      return
+    }
+    saveSummary(target.id, valid, isPettyCash ? '' : budgetCategory)
     // The liquidating JV's own debit/credit lines are never hand-typed — they're a
     // mechanical consequence of these itemized receipts, recomputed on every save so the
     // JV always reflects exactly what's on file here.
@@ -87,8 +107,16 @@ export function useExpenseSummaryModal() {
           budgetCategory
         )
       )
+    } else if (isPettyCash) {
+      // Same for a Petty Cash replenishment: one debit line per category column, the
+      // sheet's grand total as the voucher's amount. Read fresh from the store so a credit
+      // account itemized since this modal opened isn't lost.
+      const current = vouchers.find((v) => v.id === target.id) ?? target
+      updateVoucher(target.id, derivePettyCashLines(valid, current.accountLines))
     }
-    toast.success(t('expenseSummary.toast.saved'))
+    toast.success(
+      t(isPettyCash ? 'expenseSummary.toast.pettyCashSaved' : 'expenseSummary.toast.saved')
+    )
     close()
   }
 
@@ -120,8 +148,10 @@ export function useExpenseSummaryModal() {
     open,
     close,
     canManage,
+    isPettyCash,
     items,
     addItem,
+    addItemBelow,
     removeItem,
     updateItem,
     budgetCategory,

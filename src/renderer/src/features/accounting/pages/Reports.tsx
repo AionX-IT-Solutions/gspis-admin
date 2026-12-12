@@ -1,14 +1,11 @@
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { BarChart3 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '@/shared/components/ui/PageHeader'
 import { RefreshButton } from '@/shared/components/ui/RefreshButton'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/components/ui/Tabs'
-import { useVouchersStore } from '@/features/vouchers/store/vouchers.store'
-import { usePOSStore } from '@/features/pos/store/pos.store'
-import { useRentalsStore } from '@/features/rentals/store/rentals.store'
-import { useTroopsStore } from '@/features/troops/store/troops.store'
-import { useDailyCollectionsStore } from '../store/dailyCollections.store'
+import { useRefreshReportSources } from '../hooks/useRefreshReportSources'
 import { IncomeStatementTab } from '../components/IncomeStatementTab'
 import { DailyCollectionsTab } from '../components/DailyCollectionsTab'
 
@@ -25,21 +22,13 @@ const pageVariants = {
 export function Reports() {
   const { t } = useTranslation()
   const periodLabel = new Date().toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })
-  const hydrateVouchers = useVouchersStore((s) => s.hydrate)
-  const hydratePOS = usePOSStore((s) => s.hydrate)
-  const hydrateRentals = useRentalsStore((s) => s.hydrate)
-  const hydrateTroops = useTroopsStore((s) => s.hydrate)
-  const hydrateDailyCollections = useDailyCollectionsStore((s) => s.hydrate)
+  const handleRefresh = useRefreshReportSources()
 
-  async function handleRefresh() {
-    await Promise.all([
-      hydrateVouchers(true),
-      hydratePOS(true),
-      hydrateRentals(true),
-      hydrateTroops(true),
-      hydrateDailyCollections(true)
-    ])
-  }
+  // Opening Reports reloads its data, so it matches gspis-app, which is always live, without
+  // anyone having to remember the Refresh button first.
+  useEffect(() => {
+    void handleRefresh()
+  }, [handleRefresh])
 
   return (
     <motion.div

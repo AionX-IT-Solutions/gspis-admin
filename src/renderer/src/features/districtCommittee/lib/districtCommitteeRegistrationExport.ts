@@ -1,30 +1,46 @@
-import { Paragraph, TextRun } from 'docx'
-import ExcelJS from 'exceljs'
-import { orgHeader, signatories } from '@/shared/data/signatories.data'
+import type { jsPDF } from 'jspdf'
+import autoTable, { type RowInput } from 'jspdf-autotable'
+import {
+  AlignmentType,
+  BorderStyle,
+  HeightRule,
+  ImageRun,
+  LeaderType,
+  LineRuleType,
+  Paragraph,
+  Tab,
+  Table,
+  TableCell,
+  TableLayoutType,
+  TableRow,
+  TabStopType,
+  TextRun,
+  UnderlineType,
+  VerticalAlign,
+  VerticalMergeType,
+  WidthType
+} from 'docx'
+import { orgHeader } from '@/shared/data/signatories.data'
 import { formatDate } from '@/shared/lib/utils'
 import type { DistrictCommittee } from '../types/districtCommittee.types'
-import {
-  createPdf,
-  addHeaderLines,
-  addTable,
-  addSignatories,
-  type PdfSignatoryColumn,
-  savePdf
-} from '@/shared/lib/pdfExport'
-import {
-  headerParagraphs,
-  headerLineSplit,
-  buildTable,
-  signatoryTable,
-  spacer,
-  saveDocx
-} from '@/shared/lib/docxExport'
-import { addWorksheetLogo } from '@/shared/lib/excelReport'
+import { createPdf, drawCheckmark, savePdf } from '@/shared/lib/pdfExport'
+import { saveDocx } from '@/shared/lib/docxExport'
+import { getReportLogoDataUrl } from '@/shared/lib/reportLogo'
 import type {
   CardsIssued,
   RegistrationMember,
   RegistrationRemittance
 } from '../types/districtCommitteeRegistration.types'
+
+// ───────────────────────── Shared layout ─────────────────────────
+// Every format here prints the same form: N°/Series top-left, "Regional Copy" top-right beside
+// the letterhead; District Committee Name/Address, Tel. No., Registration Status; a 17-row
+// Position/Name/Birthdate/Group Represented/Beneficiary table (8 fixed officer rows + 9 blank
+// Member rows, never more or fewer — see FIXED_DC_POSITIONS/MEMBER_ROW_COUNT); Submitted By
+// beside the Council Action Remittance box on the left, Noted/Processed/Approved By stacked on
+// the right. Both the PDF (View) and Word exports copy the printed paper form itself, line for
+// line (see their own section comments below) — no Excel export for this form (or any other
+// Troops & Membership registration form).
 
 // Decoupled from the persisted `DistrictCommitteeRegistration` record (districtCommitteeId
 // only) so the same builders work from either a saved record (looked up + joined with its
@@ -32,6 +48,10 @@ import type {
 // object) — same pattern as features/troopRegistration/lib/troopRegistrationExport.ts.
 export interface DistrictCommitteeRegistrationExportData {
   committee: DistrictCommittee
+  /** The physical booklet page's own "N°" control number — blank on an unused page. */
+  controlNo?: string
+  /** The booklet's own print-run year ("Series 2019" on the physical form). */
+  series?: string
   schoolYear: string
   dateApplied: string
   registrationStatus: 'new' | 're-registered'
@@ -53,38 +73,33 @@ export interface DistrictCommitteeRegistrationExportData {
   approvedByName?: string
 }
 
+interface SignatoryColumn {
+  label: string
+  name: string
+  role: string
+  date?: string
+}
+
 function peso(n: number | undefined): string {
   return (n ?? 0).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
-function registrationStatusLine(status: 'new' | 're-registered'): string {
-  return `[${status === 're-registered' ? 'X' : ' '}] Re-registered    [${status === 'new' ? 'X' : ' '}] New`
-}
-
-// The printed form's "Members" remittance line reads "Members : Re-reg____ New_____   P____"
-// — Re-reg/New there are headcounts (for hand-tallying off the roster above), not two
-// separate peso amounts, and only ONE peso field follows. Derived live from `members[]`
-// rather than stored, so it can never drift from who's actually on the filing.
+// Counted live off the roster rather than stored — can never drift from who's actually on the
+// filing, same reasoning as useDistrictCommitteeRegistrationForm.ts's own memberCounts.
 function memberCounts(members: RegistrationMember[]): { reReg: number; new: number } {
   let reReg = 0
   let newCount = 0
   for (const m of members) {
+    if (!m.fullName.trim()) continue
     if (m.regStatus === 're-reg') reReg++
     else newCount++
   }
   return { reReg, new: newCount }
 }
 
-function membersLineLabel(members: RegistrationMember[]): string {
-  const counts = memberCounts(members)
-  return `Members — Re-Reg ${counts.reReg}, New ${counts.new}`
-}
-
-// The real paper form pre-prints these exact position rows (Chairman through DFA) before its
-// blank "Member" rows — mirrors the Acknowledgment Receipt's fixedRows pattern (see
-// shared/lib/receiptCategories.ts) for the same reason: the booklet's row labels are fixed by
-// the form itself, not derived from whatever was typed in. A filing with nobody in a given
-// position still shows that row, blank, matching the unfilled booklet.
+// The real paper form pre-prints these exact 8 position rows (Chairman through DFA), then
+// exactly 9 blank "Member" rows — a fixed 17-row page, not an open-ended roster. Matches
+// useDistrictCommitteeRegistrationForm.ts's FIXED_COMMITTEE_POSITIONS/MEMBER_ROW_COUNT exactly.
 const FIXED_DC_POSITIONS = [
   'Chairman',
   'Vice-Chairman',
@@ -95,10 +110,12 @@ const FIXED_DC_POSITIONS = [
   'Program Officer',
   'DFA'
 ] as const
+const MEMBER_ROW_COUNT = 9
 
 // Matches each fixed position back to its member (case-insensitively, first match only), then
-// appends everyone else as "Member" rows — same two-part shape as the paper form's fixed
-// leadership rows followed by open "Member" rows.
+// pads the remaining "Member" rows out to MEMBER_ROW_COUNT — a registration that already has
+// more than 9 real Member entries (an older filing saved before this fixed-count rule) keeps
+// every one of them; this only ever adds blanks, never truncates real data.
 function orderedMemberRows(members: RegistrationMember[]): RegistrationMember[] {
   const used = new Set<number>()
   const fixedRows: RegistrationMember[] = FIXED_DC_POSITIONS.map((position) => {
@@ -109,53 +126,61 @@ function orderedMemberRows(members: RegistrationMember[]): RegistrationMember[] 
     used.add(idx)
     return members[idx]
   })
-  const memberRows = members
+  const extraRows = members
     .filter((_, i) => !used.has(i))
     .map((m) => ({ ...m, position: m.position.trim() || 'Member' }))
-  return [...fixedRows, ...memberRows]
+  const blankCount = Math.max(0, MEMBER_ROW_COUNT - extraRows.length)
+  const blankRows: RegistrationMember[] = Array.from({ length: blankCount }, () => ({
+    position: 'Member',
+    fullName: '',
+    regStatus: 'new' as const
+  }))
+  return [...fixedRows, ...extraRows, ...blankRows]
 }
 
 /** The paper form's Birthdate column is itself split into MM/DD/YY sub-columns rather than
  *  one free-text date — same split for every export format. */
 function splitBirthdate(birthdate?: string): [string, string, string] {
   if (!birthdate) return ['', '', '']
-  const d = new Date(birthdate)
-  if (Number.isNaN(d.getTime())) return ['', '', '']
-  return [
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-    String(d.getFullYear()).slice(-2)
-  ]
+  const [y, m, d] = birthdate.split('-')
+  if (!y || !m || !d) return ['', '', '']
+  return [m, d, y.slice(-2)]
 }
 
-function signatoryColumns(data: DistrictCommitteeRegistrationExportData): PdfSignatoryColumn[] {
-  return [
-    {
-      label: 'SUBMITTED BY:',
+function signatoryColumns(data: DistrictCommitteeRegistrationExportData): {
+  submitted: SignatoryColumn
+  noted: SignatoryColumn
+  processed: SignatoryColumn
+  approved: SignatoryColumn
+} {
+  return {
+    submitted: {
+      label: 'Submitted by:',
       name: data.submittedByName.toUpperCase(),
-      role: 'District Field Adviser'
+      role: 'District Field Adviser',
+      date: data.submittedByDate
     },
-    {
-      label: 'NOTED BY:',
+    noted: {
+      label: 'Noted by:',
       name: (data.notedByName ?? '').toUpperCase(),
-      role: 'Dist. Com. Chairman/Dist. Commissioner'
-    }
-  ]
-}
-
-function approvalColumns(data: DistrictCommitteeRegistrationExportData): PdfSignatoryColumn[] {
-  return [
-    {
-      label: 'PROCESSED BY:',
+      role: 'Dist. Com. Chairman/ Dist. Commissioner',
+      date: data.notedByDate
+    },
+    // Processed/Approved By print the same "Date" caption as the other two, but have no bound
+    // date value anywhere in the data model — same gap the on-screen replica has (see
+    // RegistrationSignatureBlock usage in DistrictCommitteeRegistrationForm.tsx), kept
+    // consistent here rather than inventing one export-only.
+    processed: {
+      label: 'Processed by:',
       name: (data.processedByName ?? '').toUpperCase(),
       role: 'Registration Processor'
     },
-    {
-      label: 'APPROVED BY:',
-      name: (data.approvedByName || signatories.councilExecutive).toUpperCase(),
+    approved: {
+      label: 'Approved by:',
+      name: (data.approvedByName ?? '').toUpperCase(),
       role: 'Council Executive'
     }
-  ]
+  }
 }
 
 function filenameFor(data: DistrictCommitteeRegistrationExportData): string {
@@ -165,372 +190,412 @@ function filenameFor(data: DistrictCommitteeRegistrationExportData): string {
   )
 }
 
-// Shared committee-header field pairs — row order/pairing follows the reference paper form
-// exactly (District Committee Name/Address on one line, District Committee Tel. No. alone on
-// its own, Registration Status checkboxes alone on its own — the form has nothing paired
-// alongside either of the last two). Region/Council are already printed once, centered, right
-// under the form title (see addCenteredHeader below) — not repeated here. Date Applied/School
-// Year have no slot on the paper form itself but are real data this app needs, so they're
-// tucked into the otherwise-empty right side of the Tel. No./Registration Status rows rather
-// than being dropped.
-function committeeInfoRows(
-  data: DistrictCommitteeRegistrationExportData
-): [string, string, string, string][] {
-  return [
-    ['District Committee Name', data.committee.name, 'Address', data.committee.address ?? ''],
-    [
-      'District Committee Tel. No.',
-      data.committee.telNo ?? '',
-      'Date Applied',
-      data.dateApplied ? formatDate(data.dateApplied) : ''
-    ],
-    [
-      'Registration Status',
-      registrationStatusLine(data.registrationStatus),
-      'School Year',
-      data.schoolYear
-    ]
-  ]
+// ───────────────────────── PDF (also the View preview) ─────────────────────────
+// A copy of the printed District Committee Registration Form booklet page itself, not the
+// on-screen replica's app styling: black ink only, the trefoil beside "GIRL SCOUTS OF THE
+// PHILIPPINES", Times for the form's own printed wording and Helvetica inside the roster table,
+// blank lines with "Region"/"Council" printed after them, fill-in underlines rather than boxes,
+// a plain unfilled table header, and "P" (not ₱) before every amount — same as the paper.
+// Every position below is measured off a scan of that page and scaled onto A4 portrait (30pt
+// side margins). The footer is laid out from the roster table's bottom edge, so it still
+// follows the table if an older filing carries more than the form's 9 Member rows.
+
+type Rgb = [number, number, number]
+const PDF_INK: Rgb = [0, 0, 0]
+const SERIF = 'times'
+const SANS = 'helvetica'
+const PDF_PAGE_WIDTH = 595.28
+const PDF_MARGIN = 30
+const PDF_RIGHT = PDF_PAGE_WIDTH - PDF_MARGIN
+/** Position, Name, MM, DD, YY, Group Represented, Beneficiary — the scan's own proportions. */
+const TABLE_COLUMN_WIDTHS = [98, 206, 21, 21, 21, 87, 81.28]
+/** Where the footer's right-hand column (Noted/Processed/Approved by) starts. */
+const FOOTER_RIGHT_X = 309
+/** Every remittance amount's "P", and the blank after it. */
+const AMOUNT_P_X = 206
+const AMOUNT_BLANK: [number, number] = [217, 266]
+const NBSP = ' '
+
+const sum = (values: number[]): number => values.reduce((s, v) => s + v, 0)
+
+function countText(n: number): string {
+  return n ? String(n) : ''
 }
 
-// ─── Excel — mirrors the boxed-form pattern features/troopRegistration/lib/
-// troopRegistrationExport.ts established (itself mirroring voucherExcelExport.ts): raw cell
-// addressing + ruled sub-boxes, not a generic tabular report. ───
-
-const THIN_BORDER: Partial<ExcelJS.Border> = { style: 'thin' }
-// A, B-C (Name), D-F (Birthdate MM/DD/YY), G (Group Represented), H (Beneficiary).
-const SHEET_SPAN = 8
-
-function downloadWorkbook(wb: ExcelJS.Workbook, filename: string) {
-  wb.xlsx.writeBuffer().then((buffer) => {
-    const blob = new Blob([buffer], {
-      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = filename
-    a.click()
-    URL.revokeObjectURL(url)
-  })
+function amountText(n: number | undefined): string {
+  return n ? peso(n) : ''
 }
 
-function setCell(
-  sheet: ExcelJS.Worksheet,
-  addr: string,
-  value: unknown,
-  font: Partial<ExcelJS.Font>,
-  center = false
-) {
-  const cell = sheet.getCell(addr)
-  cell.value = value as ExcelJS.CellValue
-  cell.font = font
-  if (center) cell.alignment = { horizontal: 'center' }
+/** "Northern Luzon Region" → "Northern Luzon" — the form prints the word "Region"/"Council"
+ *  itself after its blank, so only the name goes on the line. */
+function withoutTrailingWord(value: string, word: string): string {
+  return value.toLowerCase().endsWith(` ${word.toLowerCase()}`)
+    ? value.slice(0, -(word.length + 1))
+    : value
 }
 
-function applyArialFont(sheet: ExcelJS.Worksheet) {
-  sheet.eachRow({ includeEmpty: true }, (row) => {
-    row.eachCell({ includeEmpty: true }, (cell) => {
-      cell.font = { size: 9, ...cell.font, name: 'Arial' }
-    })
-  })
-}
-
-function addRowRule(sheet: ExcelJS.Worksheet, row: number, span: number, side: 'top' | 'bottom') {
-  for (let c = 1; c <= span; c++) {
-    const cell = sheet.getCell(row, c)
-    cell.border = { ...cell.border, [side]: THIN_BORDER }
-  }
-}
-
-function addOuterBox(sheet: ExcelJS.Worksheet, span: number, lastRow: number) {
-  for (let r = 1; r <= lastRow; r++) {
-    const left = sheet.getCell(r, 1)
-    left.border = { ...left.border, left: THIN_BORDER }
-    const right = sheet.getCell(r, span)
-    right.border = { ...right.border, right: THIN_BORDER }
-  }
-  addRowRule(sheet, lastRow, span, 'bottom')
-}
-
-const SECTION_FONT = { bold: true, size: 10 }
-const SIGNATURE_LABEL_FONT = { bold: true, size: 9 }
-const SIGNATURE_NAME_FONT = { bold: true, underline: true, size: 9 }
-const SIGNATURE_ROLE_FONT = { size: 9 }
-
-function addCenteredHeader(sheet: ExcelJS.Worksheet) {
-  // Row 1 stays outside the centered-title merge below (which starts at row 2) so the
-  // paper form's own top-left "No. / Series ____" control-number block and top-right
-  // "Regional Copy" label both have somewhere to sit without overlapping the title.
-  setCell(sheet, 'A1', 'No.', { bold: true, size: 9 })
-  setCell(sheet, 'B1', 'Series', { bold: true, size: 9 })
-  setCell(
-    sheet,
-    `${String.fromCharCode(64 + SHEET_SPAN)}1`,
-    'Regional Copy',
-    { italic: true, size: 9 },
-    true
-  )
-  const lines: { text: string; bold?: boolean; size?: number }[] = [
-    { text: orgHeader.orgName, bold: true, size: 12 },
-    { text: 'National Headquarters', size: 10 },
-    { text: '901 Padre Faura St., Ermita, 1000 Manila', size: 9 },
-    { text: 'DISTRICT COMMITTEE REGISTRATION FORM', bold: true, size: 14 },
-    { text: orgHeader.region, size: 10 },
-    { text: orgHeader.council, size: 10 }
-  ]
-  lines.forEach((line, i) => {
-    const row = i + 2
-    sheet.mergeCells(row, 1, row, SHEET_SPAN)
-    setCell(sheet, `A${row}`, line.text, { bold: !!line.bold, size: line.size ?? 10 }, true)
-  })
-  sheet.getRow(5).height = 22
-  addRowRule(sheet, 7, SHEET_SPAN, 'bottom')
-}
-
-function writeSignaturePair(
-  sheet: ExcelJS.Worksheet,
-  startRow: number,
-  columns: { label: string; name: string; role: string }[]
-): number {
-  let r = startRow
-  addRowRule(sheet, r, SHEET_SPAN, 'top')
-  const colStarts = ['A', 'D']
-  columns.forEach((c, i) => setCell(sheet, `${colStarts[i]}${r}`, c.label, SIGNATURE_LABEL_FONT))
-  r += 3
-  columns.forEach((c, i) =>
-    setCell(sheet, `${colStarts[i]}${r}`, c.name, SIGNATURE_NAME_FONT, true)
-  )
-  r++
-  columns.forEach((c, i) =>
-    setCell(sheet, `${colStarts[i]}${r}`, c.role, SIGNATURE_ROLE_FONT, true)
-  )
-  return r + 2
-}
-
-export async function exportDistrictCommitteeRegistrationExcel(
-  data: DistrictCommitteeRegistrationExportData
-) {
-  const wb = new ExcelJS.Workbook()
-  const sheet = wb.addWorksheet('District Committee Registration')
-  sheet.columns = Array.from({ length: SHEET_SPAN }, () => ({ width: 17 }))
-  await addWorksheetLogo(wb, sheet)
-
-  addCenteredHeader(sheet)
-
-  let r = 8
-  for (const [labelA, valueA, labelB, valueB] of committeeInfoRows(data)) {
-    setCell(sheet, `A${r}`, labelA, { size: 9, bold: true })
-    setCell(sheet, `B${r}`, valueA, { size: 9 })
-    if (labelB) {
-      setCell(sheet, `D${r}`, labelB, { size: 9, bold: true })
-      setCell(sheet, `E${r}`, valueB, { size: 9 })
+/** The trefoil in solid black — the printed form is one-colour, so its mark prints black, not
+ *  the app's green. Recoloured on a canvas (green ribbon → black; the white details and the
+ *  transparent background stay clear); falls back to the original mark if that's unavailable. */
+async function inkLogoDataUrl(): Promise<string | null> {
+  const logo = await getReportLogoDataUrl()
+  if (!logo) return null
+  try {
+    const img = document.createElement('img')
+    img.src = logo
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = img.naturalWidth
+    canvas.height = img.naturalHeight
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return logo
+    ctx.drawImage(img, 0, 0)
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    const d = pixels.data
+    for (let i = 0; i < d.length; i += 4) {
+      const luminance = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255
+      d[i + 3] = Math.round(d[i + 3] * Math.min(1, (1 - luminance) / 0.6))
+      d[i] = 0
+      d[i + 1] = 0
+      d[i + 2] = 0
     }
-    r++
+    ctx.putImageData(pixels, 0, 0)
+    return canvas.toDataURL('image/png')
+  } catch {
+    return logo
   }
-  addRowRule(sheet, r, SHEET_SPAN, 'top')
-  r += 1
-
-  setCell(sheet, `A${r}`, 'REGISTRATION OF COMMITTEE MEMBERS', SECTION_FONT)
-  r++
-  addRowRule(sheet, r, SHEET_SPAN, 'top')
-  setCell(sheet, `A${r}`, 'Position', SECTION_FONT)
-  sheet.mergeCells(r, 2, r, 3)
-  setCell(sheet, `B${r}`, 'Name (Last, First, M.I.)', SECTION_FONT)
-  sheet.mergeCells(r, 4, r, 6)
-  setCell(sheet, `D${r}`, 'Birthdate', SECTION_FONT, true)
-  setCell(sheet, `G${r}`, 'Group Represented', SECTION_FONT)
-  setCell(sheet, `H${r}`, 'Beneficiary', SECTION_FONT)
-  addRowRule(sheet, r, SHEET_SPAN, 'bottom')
-  r++
-  setCell(sheet, `D${r}`, 'MM', SECTION_FONT, true)
-  setCell(sheet, `E${r}`, 'DD', SECTION_FONT, true)
-  setCell(sheet, `F${r}`, 'YY', SECTION_FONT, true)
-  addRowRule(sheet, r, SHEET_SPAN, 'bottom')
-  r++
-  for (const member of orderedMemberRows(data.members)) {
-    const [mm, dd, yy] = splitBirthdate(member.birthdate)
-    setCell(sheet, `A${r}`, member.position, { size: 9 })
-    sheet.mergeCells(r, 2, r, 3)
-    setCell(sheet, `B${r}`, member.fullName, { size: 9 })
-    setCell(sheet, `D${r}`, mm, { size: 9 }, true)
-    setCell(sheet, `E${r}`, dd, { size: 9 }, true)
-    setCell(sheet, `F${r}`, yy, { size: 9 }, true)
-    setCell(sheet, `G${r}`, member.groupRepresented ?? '', { size: 9 })
-    setCell(sheet, `H${r}`, member.beneficiary ?? '', { size: 9 })
-    r++
-  }
-  addRowRule(sheet, r - 1, SHEET_SPAN, 'bottom')
-  r += 1
-
-  r = writeSignaturePair(sheet, r, signatoryColumns(data))
-  r += 1
-
-  setCell(sheet, `A${r}`, 'COUNCIL ACTION REMITTANCE', SECTION_FONT)
-  r++
-  const remittanceRows: [string, number][] = [
-    [membersLineLabel(data.members), data.remittance.memberFeeTotal],
-    ['Program Development Fund', data.remittance.programDevelopmentFund],
-    ['Contribution to the Mutual Assistance Fund', data.remittance.mutualAssistanceFundContribution]
-  ]
-  for (const [label, amount] of remittanceRows) {
-    setCell(sheet, `A${r}`, label, { size: 9 })
-    setCell(sheet, `C${r}`, amount, { size: 9 }, true)
-    sheet.getCell(`C${r}`).numFmt = '"₱"#,##0.00'
-    r++
-  }
-  setCell(sheet, `A${r}`, 'Total Remittance', { bold: true, size: 10 })
-  setCell(sheet, `C${r}`, data.remittance.totalRemittance, { bold: true, size: 10 }, true)
-  sheet.getCell(`C${r}`).numFmt = '"₱"#,##0.00'
-  addRowRule(sheet, r, 3, 'top')
-  r++
-
-  // The D.C. Group Fee is the one figure the Council fully retains (see totalRemittance's
-  // doc comment) — its own row right below Total Remittance, matching the paper form, rather
-  // than folded into that total or set off in a separate side box.
-  setCell(sheet, `A${r}`, 'D.C. Group Fee (To be retained by Council)', { bold: true, size: 9 })
-  setCell(sheet, `C${r}`, data.dcGroupFee ?? '', { size: 9 }, true)
-  if (data.dcGroupFee != null) sheet.getCell(`C${r}`).numFmt = '"₱"#,##0.00'
-  r++
-
-  setCell(sheet, `A${r}`, 'Paid under R.O.R. No.', { bold: true, size: 9 })
-  setCell(sheet, `B${r}`, data.rorNo ?? '', { size: 9 })
-  setCell(sheet, `D${r}`, 'Date', { bold: true, size: 9 })
-  setCell(sheet, `E${r}`, data.rorDate ? formatDate(data.rorDate) : '', { size: 9 })
-  r++
-  setCell(sheet, `A${r}`, 'DCCR No.', { bold: true, size: 9 })
-  setCell(sheet, `B${r}`, data.dccrNo ?? '', { size: 9 })
-  setCell(sheet, `D${r}`, 'Date of Deposit', { bold: true, size: 9 })
-  setCell(sheet, `E${r}`, data.dateOfDeposit ? formatDate(data.dateOfDeposit) : '', { size: 9 })
-  r++
-  setCell(sheet, `A${r}`, 'DCCR Sum No.', { bold: true, size: 9 })
-  setCell(sheet, `B${r}`, data.dccrSumNo ?? '', { size: 9 })
-  setCell(sheet, `D${r}`, 'Branch Code', { bold: true, size: 9 })
-  setCell(sheet, `E${r}`, data.branchCode ?? '', { size: 9 })
-  r++
-  setCell(sheet, `A${r}`, 'Adult Cards Issued', { bold: true, size: 9 })
-  setCell(sheet, `B${r}`, data.cardsIssued.adultsFrom ?? '', { size: 9 })
-  setCell(sheet, `D${r}`, 'To', { bold: true, size: 9 })
-  setCell(sheet, `E${r}`, data.cardsIssued.adultsTo ?? '', { size: 9 })
-  r += 2
-
-  r = writeSignaturePair(sheet, r, approvalColumns(data))
-
-  applyArialFont(sheet)
-  addOuterBox(sheet, SHEET_SPAN, r - 1)
-
-  downloadWorkbook(wb, `${filenameFor(data)}.xlsx`)
 }
 
-// ─── PDF ───
+interface PdfTextOptions {
+  size?: number
+  bold?: boolean
+  font?: string
+  align?: 'left' | 'center' | 'right'
+}
+
+/** Draws `text` (when non-empty) and returns its width in the given font. */
+function pdfText(
+  doc: jsPDF,
+  text: string,
+  x: number,
+  y: number,
+  opts: PdfTextOptions = {}
+): number {
+  doc.setFont(opts.font ?? SERIF, opts.bold ? 'bold' : 'normal')
+  doc.setFontSize(opts.size ?? 8.5)
+  if (text) doc.text(text, x, y, { align: opts.align ?? 'left' })
+  return doc.getTextWidth(text)
+}
+
+/** A fill-in blank — an underline from x1 to x2 just under baseline y, `value` typed on it. */
+function pdfBlank(
+  doc: jsPDF,
+  x1: number,
+  x2: number,
+  y: number,
+  value = '',
+  align: 'left' | 'center' = 'center'
+): void {
+  doc.setLineWidth(0.5)
+  doc.line(x1, y + 1.5, x2, y + 1.5)
+  if (!value) return
+  pdfText(doc, value, align === 'center' ? (x1 + x2) / 2 : x1 + 3, y, {
+    font: SANS,
+    size: 8,
+    align
+  })
+}
+
+/** The form's own "------" leader running from a label out to its "P". */
+function pdfDashes(doc: jsPDF, x1: number, x2: number, y: number): void {
+  doc.setFont(SERIF, 'normal')
+  doc.setFontSize(8.5)
+  const count = Math.floor((x2 - x1) / doc.getTextWidth('-'))
+  if (count > 0) doc.text('-'.repeat(count), x1, y)
+}
+
+function pdfAmount(doc: jsPDF, y: number, value: string): void {
+  pdfText(doc, 'P', AMOUNT_P_X, y)
+  pdfBlank(doc, AMOUNT_BLANK[0], AMOUNT_BLANK[1], y, value)
+}
+
+/** Label/blank pairs along one indented line, each blank running out to its own fixed end. */
+function pdfFillLine(
+  doc: jsPDF,
+  y: number,
+  parts: [label: string, value: string, end: number][]
+): void {
+  let x = 40
+  for (const [label, value, end] of parts) {
+    x += pdfText(doc, label, x, y) + 2
+    pdfBlank(doc, x, Math.max(end, x + 12), y, value)
+    x = end + 3
+  }
+}
+
+/** A signature line plus its Date line, the role and "Date" captioned under each. */
+function pdfSignature(
+  doc: jsPDF,
+  s: SignatoryColumn,
+  x1: number,
+  x2: number,
+  date: [number, number],
+  y: number
+): void {
+  doc.setLineWidth(0.5)
+  doc.line(x1, y, x2, y)
+  doc.line(date[0], y, date[1], y)
+  const nameMid = (x1 + x2) / 2
+  const dateMid = (date[0] + date[1]) / 2
+  if (s.name)
+    pdfText(doc, s.name, nameMid, y - 2.5, { font: SANS, size: 8, bold: true, align: 'center' })
+  if (s.date)
+    pdfText(doc, formatDate(s.date), dateMid, y - 2.5, { font: SANS, size: 7.5, align: 'center' })
+  pdfText(doc, s.role, nameMid, y + 10.5, { align: 'center' })
+  pdfText(doc, 'Date', dateMid, y + 10.5, { align: 'center' })
+}
+
+function drawPdfHeader(
+  doc: jsPDF,
+  data: DistrictCommitteeRegistrationExportData,
+  logo: string | null
+): void {
+  const mid = PDF_PAGE_WIDTH / 2
+  doc.setTextColor(...PDF_INK)
+  doc.setDrawColor(...PDF_INK)
+
+  // Nº / Series top-left, "Regional Copy" top-right.
+  const noWidth = pdfText(doc, 'Nº', PDF_MARGIN, 50, { size: 14, bold: true })
+  if (data.controlNo) {
+    pdfText(doc, data.controlNo, PDF_MARGIN + noWidth + 6, 50, { font: SANS, size: 11 })
+  }
+  const seriesX = PDF_MARGIN + 3
+  const seriesWidth = pdfText(doc, 'Series', seriesX, 63)
+  if (data.series) pdfText(doc, data.series, seriesX + seriesWidth + 3, 63)
+  else pdfBlank(doc, seriesX + seriesWidth + 3, seriesX + seriesWidth + 33, 63)
+  pdfText(doc, 'Regional Copy', PDF_RIGHT, 54, { size: 9, bold: true, align: 'right' })
+
+  // The trefoil and "GIRL SCOUTS OF THE PHILIPPINES" centered as one unit, the HQ lines
+  // centered under the title text itself.
+  const title = 'GIRL SCOUTS OF THE PHILIPPINES'
+  doc.setFont(SERIF, 'bold')
+  doc.setFontSize(12.5)
+  const titleWidth = doc.getTextWidth(title)
+  const logoWidth = 31
+  const logoHeight = 32
+  const gap = 7
+  const unitX = mid - (logoWidth + gap + titleWidth) / 2
+  if (logo) doc.addImage(logo, 'PNG', unitX, 42, logoWidth, logoHeight, undefined, 'FAST')
+  const titleX = unitX + logoWidth + gap
+  const titleMid = titleX + titleWidth / 2
+  pdfText(doc, title, titleX, 64, { size: 12.5, bold: true })
+  pdfText(doc, 'NATIONAL HEADQUARTERS', titleMid, 76, { size: 9, align: 'center' })
+  pdfText(doc, '901 Padre Faura St., Ermita, 1000 Manila', titleMid, 85, {
+    size: 7,
+    align: 'center'
+  })
+
+  pdfText(doc, 'DISTRICT COMMITTEE REGISTRATION FORM', mid, 114, {
+    size: 12,
+    bold: true,
+    align: 'center'
+  })
+
+  // "__________ Region" / "__________ Council" — two blanks of one shared width, centered as a
+  // unit, the Council's own region/council name typed on each.
+  const regionName = withoutTrailingWord(orgHeader.region, 'Region')
+  const councilName = withoutTrailingWord(orgHeader.council, 'Council')
+  doc.setFont(SANS, 'normal')
+  doc.setFontSize(8)
+  const blankWidth = Math.max(
+    64,
+    doc.getTextWidth(regionName) + 12,
+    doc.getTextWidth(councilName) + 12
+  )
+  doc.setFont(SERIF, 'normal')
+  doc.setFontSize(8.5)
+  const blankX = mid - (blankWidth + 3 + doc.getTextWidth('Council')) / 2
+  pdfBlank(doc, blankX, blankX + blankWidth, 125, regionName)
+  pdfText(doc, 'Region', blankX + blankWidth + 3, 125)
+  pdfBlank(doc, blankX, blankX + blankWidth, 136.5, councilName)
+  pdfText(doc, 'Council', blankX + blankWidth + 3, 136.5)
+}
+
+function drawPdfCommitteeInfo(doc: jsPDF, data: DistrictCommitteeRegistrationExportData): void {
+  const committee = data.committee
+  let w = pdfText(doc, 'District Committee Name:', PDF_MARGIN, 159)
+  pdfBlank(doc, PDF_MARGIN + w + 3, 306, 159, committee.name, 'left')
+
+  // The form gives the address two lines — the second runs under "Address" itself, beside
+  // Tel. No. — so a long one wraps onto it instead of running off the first.
+  w = pdfText(doc, 'Address', 315, 159)
+  const addressX = 315 + w + 4
+  doc.setFont(SANS, 'normal')
+  doc.setFontSize(8)
+  const [address1 = '', ...addressRest] = committee.address
+    ? (doc.splitTextToSize(committee.address, PDF_RIGHT - addressX - 6) as string[])
+    : []
+  const address2 = addressRest.length
+    ? ((doc.splitTextToSize(addressRest.join(' '), PDF_RIGHT - 320 - 6) as string[])[0] ?? '')
+    : ''
+  pdfBlank(doc, addressX, PDF_RIGHT, 159, address1, 'left')
+
+  w = pdfText(doc, 'District Committee Tel. No. :', PDF_MARGIN, 175)
+  pdfBlank(doc, PDF_MARGIN + w + 3, 306, 175, committee.telNo ?? '', 'left')
+  pdfBlank(doc, 320, PDF_RIGHT, 175, address2, 'left')
+
+  // "Registration Status : Re-registered ____ New ____" — the chosen status checked on its blank.
+  w = pdfText(doc, 'Registration Status : Re-registered', PDF_MARGIN, 192)
+  const reRegX = PDF_MARGIN + w + 3
+  pdfBlank(doc, reRegX, reRegX + 40, 192)
+  w = pdfText(doc, 'New', reRegX + 44, 192)
+  const newX = reRegX + 44 + w + 3
+  pdfBlank(doc, newX, newX + 48, 192)
+  drawCheckmark(doc, data.registrationStatus === 're-registered' ? reRegX + 20 : newX + 24, 189, 6)
+}
+
+/** Draws the 17-row roster and returns its bottom edge. */
+function drawPdfMembersTable(doc: jsPDF, data: DistrictCommitteeRegistrationExportData): number {
+  const head: RowInput[] = [
+    [
+      { content: 'POSITION', rowSpan: 2 },
+      { content: 'NAME', styles: { minCellHeight: 14 } },
+      { content: 'Birthdate', colSpan: 3, styles: { minCellHeight: 14 } },
+      { content: 'Group\nRepresented', rowSpan: 2 },
+      { content: 'Beneficiary', rowSpan: 2 }
+    ],
+    ['(Last Name, First Name, M.I.)', 'MM', 'DD', 'YY']
+  ]
+  const body: RowInput[] = orderedMemberRows(data.members).map((m) => {
+    const [mm, dd, yy] = splitBirthdate(m.birthdate)
+    return [m.position, m.fullName, mm, dd, yy, m.groupRepresented ?? '', m.beneficiary ?? '']
+  })
+  autoTable(doc, {
+    startY: 205,
+    margin: { left: PDF_MARGIN, right: PDF_PAGE_WIDTH - PDF_MARGIN - sum(TABLE_COLUMN_WIDTHS) },
+    theme: 'grid',
+    head,
+    body,
+    rowPageBreak: 'avoid',
+    styles: {
+      font: SANS,
+      fontSize: 7.5,
+      fontStyle: 'normal',
+      textColor: PDF_INK,
+      lineColor: PDF_INK,
+      lineWidth: 0.5,
+      fillColor: false,
+      cellPadding: { top: 1, bottom: 1, left: 3, right: 3 },
+      valign: 'middle',
+      overflow: 'linebreak'
+    },
+    headStyles: {
+      fontSize: 7,
+      fontStyle: 'normal',
+      textColor: PDF_INK,
+      fillColor: false,
+      halign: 'center',
+      minCellHeight: 11.5
+    },
+    bodyStyles: { minCellHeight: 19.8 },
+    columnStyles: Object.fromEntries(
+      TABLE_COLUMN_WIDTHS.map((cellWidth, i) => [
+        i,
+        { cellWidth, halign: i >= 2 && i <= 4 ? ('center' as const) : ('left' as const) }
+      ])
+    )
+  })
+  return (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY
+}
+
+function drawPdfFooter(
+  doc: jsPDF,
+  data: DistrictCommitteeRegistrationExportData,
+  tableBottom: number
+): void {
+  let t = tableBottom
+  if (t + 205 > doc.internal.pageSize.getHeight() - 20) {
+    doc.addPage('a4', 'portrait')
+    t = 30
+  }
+  const sig = signatoryColumns(data)
+  const counts = memberCounts(data.members)
+  const r = data.remittance
+  const dateText = (value?: string) => (value ? formatDate(value) : '')
+
+  // Left column — Submitted by, then the Council Action Remittance block.
+  pdfText(doc, 'Submitted by:', PDF_MARGIN, t + 16, { size: 9, bold: true })
+  pdfSignature(doc, sig.submitted, PDF_MARGIN, 151, [173, 266], t + 31)
+  pdfText(doc, 'COUNCIL ACTION REMITTANCE', 155, t + 64, { size: 9.5, bold: true, align: 'center' })
+
+  let y = t + 76.5
+  pdfText(doc, 'Members :', PDF_MARGIN, y)
+  let x = 71 + pdfText(doc, 'Re-reg.', 71, y) + 1
+  pdfBlank(doc, x, x + 22, y, countText(counts.reReg))
+  x += 25
+  x += pdfText(doc, 'New', x, y) + 1
+  pdfBlank(doc, x, x + 22, y, countText(counts.new))
+  pdfAmount(doc, y, amountText(r.memberFeeTotal))
+
+  y = t + 89
+  pdfDashes(
+    doc,
+    PDF_MARGIN + pdfText(doc, 'Program Development Fund', PDF_MARGIN, y) + 3,
+    AMOUNT_P_X - 3,
+    y
+  )
+  pdfAmount(doc, y, amountText(r.programDevelopmentFund))
+
+  y = t + 102
+  pdfText(doc, 'Contribution to the Mutual Assistance Fund', PDF_MARGIN, y)
+  pdfAmount(doc, y, amountText(r.mutualAssistanceFundContribution))
+
+  y = t + 115.5
+  pdfDashes(doc, 99.5 + pdfText(doc, 'Total Remittance', 99.5, y) + 3, AMOUNT_P_X - 3, y)
+  pdfAmount(doc, y, amountText(r.totalRemittance))
+
+  // The D.C. Group Fee is printed on the form itself ("P   22.50"), no blank under it.
+  y = t + 141
+  const feeLabel = 'D.C. Group Fee (To be retained by Council)'
+  pdfDashes(doc, PDF_MARGIN + pdfText(doc, feeLabel, PDF_MARGIN, y) + 1, AMOUNT_P_X - 3, y)
+  pdfText(doc, 'P', AMOUNT_P_X, y)
+  if (data.dcGroupFee != null) pdfText(doc, peso(data.dcGroupFee), AMOUNT_BLANK[0] + 18, y)
+
+  pdfFillLine(doc, t + 153.5, [
+    ['Paid under R.O.R. No.', data.rorNo ?? '', 170],
+    ['Date', dateText(data.rorDate), 266]
+  ])
+  pdfFillLine(doc, t + 167, [
+    ['DCCR No.', data.dccrNo ?? '', 133],
+    ['Date of Deposit', dateText(data.dateOfDeposit), 266]
+  ])
+  pdfFillLine(doc, t + 180.5, [
+    ['DCCR Sum No.', data.dccrSumNo ?? '', 133],
+    ['Branch Code', data.branchCode ?? '', 266]
+  ])
+  pdfFillLine(doc, t + 194.5, [
+    ['Adult Cards Issued : From', data.cardsIssued.adultsFrom ?? '', 182],
+    ['To', data.cardsIssued.adultsTo ?? '', 266]
+  ])
+
+  // Right column — Noted, Processed, and Approved by. Noted by sits level with Submitted by
+  // (label and signature line both), side by side across the two columns.
+  const dateLine: [number, number] = [473, PDF_RIGHT]
+  pdfText(doc, 'Noted by:', FOOTER_RIGHT_X, t + 16, { size: 9, bold: true })
+  pdfSignature(doc, sig.noted, FOOTER_RIGHT_X, 460, dateLine, t + 31)
+  pdfText(doc, 'Processed by:', FOOTER_RIGHT_X, t + 78)
+  pdfSignature(doc, sig.processed, FOOTER_RIGHT_X, 460, dateLine, t + 112.5)
+  pdfText(doc, 'Approved by:', FOOTER_RIGHT_X, t + 151)
+  pdfSignature(doc, sig.approved, FOOTER_RIGHT_X, 460, dateLine, t + 182)
+}
 
 export async function buildDistrictCommitteeRegistrationPdfDoc(
   data: DistrictCommitteeRegistrationExportData
 ) {
   const doc = createPdf('portrait')
-  // Left/right corner line — the control-number block belongs at the left margin and
-  // "(Regional Copy)" at the right, matching the paper form, not centered together as one
-  // string.
-  const pageWidth = doc.internal.pageSize.getWidth()
-  const margin = 30
-  doc.setFont('helvetica', 'normal')
-  doc.setFontSize(8)
-  doc.text('No.: __________   Series: __________', margin, 20)
-  doc.text('(Regional Copy)', pageWidth - margin, 20, { align: 'right' })
-
-  let y = await addHeaderLines(doc, [
-    { text: orgHeader.orgName, bold: true },
-    { text: 'National Headquarters' },
-    { text: '901 Padre Faura St., Ermita, 1000 Manila' },
-    { text: 'DISTRICT COMMITTEE REGISTRATION FORM', bold: true, size: 13 },
-    { text: orgHeader.region },
-    { text: orgHeader.council }
-  ])
-
-  y = addTable(doc, {
-    startY: y,
-    head: [],
-    body: committeeInfoRows(data).map(([labelA, valueA, labelB, valueB]) => [
-      labelA,
-      valueA,
-      labelB,
-      valueB
-    ]),
-    columnStyles: { 0: { fontStyle: 'bold' }, 2: { fontStyle: 'bold' } }
-  })
-
-  y = addTable(doc, {
-    startY: y + 8,
-    head: [
-      ['Position', 'Name (Last, First, M.I.)', 'MM', 'DD', 'YY', 'Group Represented', 'Beneficiary']
-    ],
-    body: orderedMemberRows(data.members).map((m) => {
-      const [mm, dd, yy] = splitBirthdate(m.birthdate)
-      return [m.position, m.fullName, mm, dd, yy, m.groupRepresented ?? '', m.beneficiary ?? '']
-    }),
-    columnStyles: { 2: { halign: 'center' }, 3: { halign: 'center' }, 4: { halign: 'center' } }
-  })
-
-  y = addSignatories(doc, y, signatoryColumns(data))
-
-  y += 20
-  y = addTable(doc, {
-    startY: y,
-    head: [['Council Action Remittance', '']],
-    body: [
-      [membersLineLabel(data.members), peso(data.remittance.memberFeeTotal)],
-      ['Program Development Fund', peso(data.remittance.programDevelopmentFund)],
-      [
-        'Contribution to the Mutual Assistance Fund',
-        peso(data.remittance.mutualAssistanceFundContribution)
-      ]
-    ],
-    foot: [['Total Remittance', peso(data.remittance.totalRemittance)]],
-    columnStyles: { 1: { halign: 'right' } }
-  })
-
-  // The D.C. Group Fee is the one figure the Council fully retains — its own row right below
-  // Total Remittance, matching the paper form, rather than paired with Adult Cards Issued.
-  y = addTable(doc, {
-    startY: y + 8,
-    head: [],
-    body: [
-      [
-        'D.C. Group Fee (To be retained by Council)',
-        data.dcGroupFee != null ? peso(data.dcGroupFee) : ''
-      ]
-    ],
-    columnStyles: { 0: { fontStyle: 'bold' }, 1: { halign: 'right' } }
-  })
-
-  y = addTable(doc, {
-    startY: y + 4,
-    head: [],
-    body: [
-      [
-        'Paid under R.O.R. No.',
-        data.rorNo ?? '',
-        'Date',
-        data.rorDate ? formatDate(data.rorDate) : ''
-      ],
-      [
-        'DCCR No.',
-        data.dccrNo ?? '',
-        'Date of Deposit',
-        data.dateOfDeposit ? formatDate(data.dateOfDeposit) : ''
-      ],
-      ['DCCR Sum No.', data.dccrSumNo ?? '', 'Branch Code', data.branchCode ?? ''],
-      [
-        'Adult Cards Issued',
-        data.cardsIssued.adultsFrom ?? '',
-        'To',
-        data.cardsIssued.adultsTo ?? ''
-      ]
-    ],
-    columnStyles: { 0: { fontStyle: 'bold' }, 2: { fontStyle: 'bold' } }
-  })
-
-  addSignatories(doc, y, approvalColumns(data))
+  drawPdfHeader(doc, data, await inkLogoDataUrl())
+  drawPdfCommitteeInfo(doc, data)
+  drawPdfFooter(doc, data, drawPdfMembersTable(doc, data))
   return doc
 }
 
@@ -541,106 +606,566 @@ export async function exportDistrictCommitteeRegistrationPdf(
   savePdf(doc, `${filenameFor(data)}.pdf`)
 }
 
-// ─── Word ───
+// ───────────────────────── Word ─────────────────────────
+// The same paper-form copy as the PDF above, with the same measurements (twips: 1pt = 20).
+// Word has no absolute positioning, so the layout is built from fixed-width borderless tables
+// instead — one per line of fill-in blanks (a blank is a cell carrying only a bottom rule), the
+// roster as the one ruled table, and the footer as a two-column table holding each side's own
+// stack. The "------" leaders are real hyphen-leader tab stops, like a typed form's.
+
+const W_SERIF = 'Times New Roman'
+const W_SANS = 'Arial'
+/** Same 30pt side margins as the PDF — A4 portrait is 11906 twips wide. */
+const W_MARGIN = 600
+const twips = (pt: number): number => Math.round(pt * 20)
+const W_NONE = { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+const W_RULE = { style: BorderStyle.SINGLE, size: 4, color: '000000' }
+const W_NO_BORDERS = {
+  top: W_NONE,
+  bottom: W_NONE,
+  left: W_NONE,
+  right: W_NONE,
+  insideHorizontal: W_NONE,
+  insideVertical: W_NONE
+}
+
+interface WRunOptions {
+  size?: number
+  bold?: boolean
+  font?: string
+  underline?: boolean
+}
+
+function wRun(text: string, opts: WRunOptions = {}): TextRun {
+  return new TextRun({
+    text,
+    font: opts.font ?? W_SERIF,
+    size: Math.round((opts.size ?? 8.5) * 2),
+    bold: opts.bold,
+    underline: opts.underline ? { type: UnderlineType.SINGLE, color: '000000' } : undefined
+  })
+}
+
+/** A value typed onto the form, as opposed to its own printed wording. */
+const wValue = (text: string): TextRun => wRun(text, { font: W_SANS, size: 8 })
+const wTab = (): TextRun => new TextRun({ children: [new Tab()] })
+
+/** An inline underlined blank (`value` centered on it) for blanks too short to be a cell. */
+function wInlineBlank(value: string, width: number): TextRun {
+  const pad = Math.max(2, Math.round((width - value.length * 2.4) / 2))
+  return wRun(NBSP.repeat(pad) + value + NBSP.repeat(pad), {
+    font: W_SANS,
+    size: 8,
+    underline: true
+  })
+}
+
+interface WParaOptions {
+  align?: 'left' | 'center' | 'right'
+  /** Space above, in points. */
+  before?: number
+  /** An exact line height in points — pins empty/spacer paragraphs, which Word would otherwise
+   *  size by its own (much larger) default font. */
+  line?: number
+  indentLeft?: number
+  indentRight?: number
+  tabStops?: {
+    type: (typeof TabStopType)[keyof typeof TabStopType]
+    position: number
+    leader?: (typeof LeaderType)[keyof typeof LeaderType]
+  }[]
+}
+
+function wPara(children: (TextRun | ImageRun)[], opts: WParaOptions = {}): Paragraph {
+  return new Paragraph({
+    alignment:
+      opts.align === 'center'
+        ? AlignmentType.CENTER
+        : opts.align === 'right'
+          ? AlignmentType.RIGHT
+          : AlignmentType.LEFT,
+    spacing: opts.line
+      ? {
+          before: twips(opts.before ?? 0),
+          after: 0,
+          line: twips(opts.line),
+          lineRule: LineRuleType.EXACT
+        }
+      : { before: twips(opts.before ?? 0), after: 0, line: 240, lineRule: LineRuleType.AUTO },
+    indent:
+      opts.indentLeft || opts.indentRight
+        ? { left: twips(opts.indentLeft ?? 0), right: twips(opts.indentRight ?? 0) }
+        : undefined,
+    tabStops: opts.tabStops?.map((stop) => ({ ...stop, position: twips(stop.position) })),
+    children
+  })
+}
+
+/** Exactly `pt` points of vertical space. */
+const wSpace = (pt: number): Paragraph => wPara([], { line: pt })
+
+interface WCellSpec {
+  /** In points. */
+  width: number
+  text?: string
+  runs?: TextRun[]
+  children?: (Paragraph | Table)[]
+  /** A fill-in blank — the cell carries just a bottom rule. */
+  rule?: boolean
+  align?: 'left' | 'center' | 'right'
+  run?: WRunOptions
+  para?: WParaOptions
+  top?: boolean
+}
+
+function wCell(spec: WCellSpec): TableCell {
+  const runs = spec.runs ?? (spec.text ? [wRun(spec.text, spec.run)] : [])
+  return new TableCell({
+    width: { size: twips(spec.width), type: WidthType.DXA },
+    borders: { top: W_NONE, left: W_NONE, right: W_NONE, bottom: spec.rule ? W_RULE : W_NONE },
+    margins: { top: 0, bottom: 0, left: 0, right: 0 },
+    verticalAlign: spec.top ? VerticalAlign.TOP : VerticalAlign.BOTTOM,
+    children: spec.children ?? [
+      runs.length
+        ? wPara(runs, { align: spec.align ?? (spec.rule ? 'center' : 'left'), ...spec.para })
+        : wSpace(10)
+    ]
+  })
+}
+
+/** A borderless fixed-width layout table — every row takes the first row's column widths. */
+function wLayout(rows: WCellSpec[][], opts: { center?: boolean } = {}): Table {
+  const widths = rows[0].map((c) => twips(c.width))
+  return new Table({
+    width: { size: sum(widths), type: WidthType.DXA },
+    columnWidths: widths,
+    layout: TableLayoutType.FIXED,
+    alignment: opts.center ? AlignmentType.CENTER : undefined,
+    borders: W_NO_BORDERS,
+    rows: rows.map((cells) => new TableRow({ children: cells.map(wCell) }))
+  })
+}
+
+/** A signature line + Date line with their captions — `widths` is [name, gap, date, rest]. */
+function wSignature(s: SignatoryColumn, widths: [number, number, number, number]): Table {
+  const [nameWidth, gap, dateWidth, rest] = widths
+  const tail = rest > 0 ? [{ width: rest }] : []
+  return wLayout([
+    [
+      {
+        width: nameWidth,
+        rule: true,
+        runs: s.name ? [wRun(s.name, { font: W_SANS, size: 8, bold: true })] : []
+      },
+      { width: gap },
+      { width: dateWidth, rule: true, runs: s.date ? [wValue(formatDate(s.date))] : [] },
+      ...tail
+    ],
+    [
+      { width: nameWidth, text: s.role, align: 'center' },
+      { width: gap },
+      { width: dateWidth, text: 'Date', align: 'center' },
+      ...tail
+    ]
+  ])
+}
+
+function wHeader(data: DistrictCommitteeRegistrationExportData, logo: string | null): Table {
+  const corner: (Paragraph | Table)[] = [
+    wPara([
+      wRun('Nº', { size: 14, bold: true }),
+      ...(data.controlNo ? [wRun(`  ${data.controlNo}`, { font: W_SANS, size: 11 })] : [])
+    ]),
+    wPara([wRun('Series '), data.series ? wRun(data.series) : wInlineBlank('', 14)])
+  ]
+  // The title's own cell is sized to the title itself (Times New Roman Bold 12.5pt) so the
+  // trefoil sits right beside it, like the form's, with the HQ lines centered under the title.
+  const letterhead = wLayout(
+    [
+      [
+        {
+          width: 36,
+          top: true,
+          children: [
+            wPara(
+              logo
+                ? [
+                    new ImageRun({
+                      type: 'png',
+                      data: logo,
+                      transformation: { width: 41, height: 43 }
+                    })
+                  ]
+                : []
+            )
+          ]
+        },
+        {
+          width: 226,
+          top: true,
+          children: [
+            wPara([wRun('GIRL SCOUTS OF THE PHILIPPINES', { size: 12.5, bold: true })], {
+              align: 'center',
+              before: 7
+            }),
+            wPara([wRun('NATIONAL HEADQUARTERS', { size: 9 })], { align: 'center' }),
+            wPara([wRun('901 Padre Faura St., Ermita, 1000 Manila', { size: 7 })], {
+              align: 'center'
+            })
+          ]
+        }
+      ]
+    ],
+    { center: true }
+  )
+  return wLayout([
+    [
+      { width: 120, top: true, children: corner },
+      { width: 295.28, top: true, children: [letterhead, wSpace(1)] },
+      {
+        width: 120,
+        top: true,
+        children: [
+          wPara([wRun('Regional Copy', { size: 9, bold: true })], { align: 'right', before: 6 })
+        ]
+      }
+    ]
+  ])
+}
+
+function wRegionCouncil(): Table {
+  return wLayout(
+    [
+      [
+        { width: 100, rule: true, runs: [wValue(withoutTrailingWord(orgHeader.region, 'Region'))] },
+        { width: 3 },
+        { width: 34, text: 'Region' }
+      ],
+      [
+        {
+          width: 100,
+          rule: true,
+          runs: [wValue(withoutTrailingWord(orgHeader.council, 'Council'))]
+        },
+        { width: 3 },
+        { width: 34, text: 'Council' }
+      ]
+    ],
+    { center: true }
+  )
+}
+
+/** Splits text at the last space that keeps the first part within `maxChars` characters. */
+function splitAtChars(text: string, maxChars: number): [string, string] {
+  if (text.length <= maxChars) return [text, '']
+  const cut = text.lastIndexOf(' ', maxChars)
+  const at = cut > 0 ? cut : maxChars
+  return [text.slice(0, at), text.slice(at).trim()]
+}
+
+function wCommitteeInfo(data: DistrictCommitteeRegistrationExportData): (Paragraph | Table)[] {
+  const committee = data.committee
+  const [address1, address2] = splitAtChars(committee.address ?? '', 48)
+  const check = [wRun('✓', { font: 'Segoe UI Symbol', size: 9 })]
+  const reReg = data.registrationStatus === 're-registered'
+  // Each label cell is sized to its own Times New Roman 8.5pt text so the blank starts right
+  // after it, the way the form's underlines do.
+  return [
+    wLayout([
+      [
+        { width: 92, text: 'District Committee Name:' },
+        { width: 184, rule: true, align: 'left', runs: [wValue(` ${committee.name}`)] },
+        { width: 9 },
+        { width: 32, text: 'Address' },
+        { width: 218.28, rule: true, align: 'left', runs: [wValue(` ${address1}`)] }
+      ]
+    ]),
+    wSpace(5),
+    wLayout([
+      [
+        { width: 102, text: 'District Committee Tel. No. :' },
+        { width: 174, rule: true, align: 'left', runs: [wValue(` ${committee.telNo ?? ''}`)] },
+        { width: 14 },
+        { width: 245.28, rule: true, align: 'left', runs: [wValue(` ${address2}`)] }
+      ]
+    ]),
+    wSpace(5),
+    wLayout([
+      [
+        { width: 119, text: 'Registration Status : Re-registered' },
+        { width: 40, rule: true, runs: reReg ? check : [] },
+        { width: 4 },
+        { width: 17, text: 'New' },
+        { width: 48, rule: true, runs: reReg ? [] : check },
+        { width: 307.28 }
+      ]
+    ])
+  ]
+}
+
+function wMembersTable(data: DistrictCommitteeRegistrationExportData): Table {
+  const widths = TABLE_COLUMN_WIDTHS.map(twips)
+  const cell = (
+    text: string | string[],
+    col: number,
+    opts: { span?: number; merge?: 'restart' | 'continue'; center?: boolean; size?: number } = {}
+  ) => {
+    const lines = (Array.isArray(text) ? text : [text]).filter(Boolean)
+    return new TableCell({
+      columnSpan: opts.span,
+      verticalMerge:
+        opts.merge === 'restart'
+          ? VerticalMergeType.RESTART
+          : opts.merge === 'continue'
+            ? VerticalMergeType.CONTINUE
+            : undefined,
+      width: { size: sum(widths.slice(col, col + (opts.span ?? 1))), type: WidthType.DXA },
+      verticalAlign: VerticalAlign.CENTER,
+      margins: { top: 0, bottom: 0, left: 60, right: 60 },
+      children: lines.length
+        ? lines.map((line) =>
+            wPara([wRun(line, { font: W_SANS, size: opts.size ?? 7.5 })], {
+              align: opts.center ? 'center' : 'left'
+            })
+          )
+        : [wSpace(8)]
+    })
+  }
+  const head = { center: true, size: 7 }
+  const rows = [
+    new TableRow({
+      height: { value: twips(14), rule: HeightRule.ATLEAST },
+      children: [
+        cell('POSITION', 0, { ...head, merge: 'restart' }),
+        cell('NAME', 1, head),
+        cell('Birthdate', 2, { ...head, span: 3 }),
+        cell(['Group', 'Represented'], 5, { ...head, merge: 'restart' }),
+        cell('Beneficiary', 6, { ...head, merge: 'restart' })
+      ]
+    }),
+    new TableRow({
+      height: { value: twips(11.5), rule: HeightRule.ATLEAST },
+      children: [
+        cell('', 0, { merge: 'continue' }),
+        cell('(Last Name, First Name, M.I.)', 1, head),
+        cell('MM', 2, head),
+        cell('DD', 3, head),
+        cell('YY', 4, head),
+        cell('', 5, { merge: 'continue' }),
+        cell('', 6, { merge: 'continue' })
+      ]
+    }),
+    ...orderedMemberRows(data.members).map((m) => {
+      const [mm, dd, yy] = splitBirthdate(m.birthdate)
+      return new TableRow({
+        height: { value: twips(19.8), rule: HeightRule.ATLEAST },
+        children: [
+          cell(m.position, 0),
+          cell(m.fullName, 1),
+          cell(mm, 2, { center: true }),
+          cell(dd, 3, { center: true }),
+          cell(yy, 4, { center: true }),
+          cell(m.groupRepresented ?? '', 5),
+          cell(m.beneficiary ?? '', 6)
+        ]
+      })
+    })
+  ]
+  return new Table({
+    width: { size: sum(widths), type: WidthType.DXA },
+    columnWidths: widths,
+    layout: TableLayoutType.FIXED,
+    borders: {
+      top: W_RULE,
+      bottom: W_RULE,
+      left: W_RULE,
+      right: W_RULE,
+      insideHorizontal: W_RULE,
+      insideVertical: W_RULE
+    },
+    rows
+  })
+}
+
+function wFooter(data: DistrictCommitteeRegistrationExportData): Table {
+  const sig = signatoryColumns(data)
+  const counts = memberCounts(data.members)
+  const r = data.remittance
+  const dateText = (value?: string) => (value ? formatDate(value) : '')
+  const leftWidth = FOOTER_RIGHT_X - PDF_MARGIN
+  const rightWidth = PDF_RIGHT - FOOTER_RIGHT_X
+
+  // Remittance lines: label (to the "P"), "P", the amount blank, then the column's remainder.
+  const labelWidth = AMOUNT_P_X - PDF_MARGIN
+  const leader = [{ type: TabStopType.RIGHT, position: labelWidth - 3, leader: LeaderType.HYPHEN }]
+  // The form spaces these lines out a little more than plain single spacing.
+  const lineGap = 2.5
+  const amount = (value: string): WCellSpec[] => [
+    { width: AMOUNT_BLANK[0] - AMOUNT_P_X, text: 'P' },
+    { width: AMOUNT_BLANK[1] - AMOUNT_BLANK[0], rule: true, runs: value ? [wValue(value)] : [] },
+    { width: FOOTER_RIGHT_X - AMOUNT_BLANK[1] }
+  ]
+  const remittance = wLayout([
+    [
+      {
+        width: labelWidth,
+        runs: [
+          wRun('Members :'),
+          wTab(),
+          wRun('Re-reg.'),
+          wInlineBlank(countText(counts.reReg), 9),
+          wRun(' New'),
+          wInlineBlank(countText(counts.new), 9)
+        ],
+        para: { before: lineGap, tabStops: [{ type: TabStopType.LEFT, position: 71 - PDF_MARGIN }] }
+      },
+      ...amount(amountText(r.memberFeeTotal))
+    ],
+    [
+      {
+        width: labelWidth,
+        runs: [wRun('Program Development Fund'), wTab()],
+        para: { before: lineGap, tabStops: leader }
+      },
+      ...amount(amountText(r.programDevelopmentFund))
+    ],
+    [
+      {
+        width: labelWidth,
+        text: 'Contribution to the Mutual Assistance Fund',
+        para: { before: lineGap }
+      },
+      ...amount(amountText(r.mutualAssistanceFundContribution))
+    ],
+    [
+      {
+        width: labelWidth,
+        runs: [wRun('Total Remittance'), wTab()],
+        para: { before: lineGap, indentLeft: 99.5 - PDF_MARGIN, tabStops: leader }
+      },
+      ...amount(amountText(r.totalRemittance))
+    ]
+  ])
+  const groupFee = wLayout([
+    [
+      {
+        width: labelWidth,
+        runs: [wRun('D.C. Group Fee (To be retained by Council)'), wTab()],
+        para: { tabStops: leader }
+      },
+      { width: AMOUNT_BLANK[0] - AMOUNT_P_X, text: 'P' },
+      {
+        width: AMOUNT_BLANK[1] - AMOUNT_BLANK[0],
+        runs: data.dcGroupFee != null ? [wRun(peso(data.dcGroupFee))] : [],
+        para: { indentLeft: 18 }
+      },
+      { width: FOOTER_RIGHT_X - AMOUNT_BLANK[1] }
+    ]
+  ])
+  // The indented fill-in lines under it — [label width, value, blank width] per pair.
+  const fillLine = (parts: [label: string, labelW: number, value: string, blankW: number][]) => {
+    const cells: WCellSpec[] = [{ width: 10 }]
+    parts.forEach(([label, labelW, value, blankW], i) => {
+      if (i > 0) cells.push({ width: 3 })
+      cells.push({ width: labelW, text: label })
+      cells.push({ width: blankW, rule: true, runs: value ? [wValue(value)] : [] })
+    })
+    cells.push({ width: leftWidth - sum(cells.map((c) => c.width)) })
+    return wLayout([cells])
+  }
+
+  const left: (Paragraph | Table)[] = [
+    wSpace(9),
+    wPara([wRun('Submitted by:', { size: 9, bold: true })]),
+    wSpace(9),
+    wSignature(sig.submitted, [121, 22, 93, leftWidth - 236]),
+    wPara([wRun('COUNCIL ACTION REMITTANCE', { size: 9.5, bold: true })], {
+      align: 'center',
+      before: 11,
+      indentRight: leftWidth - 2 * (155 - PDF_MARGIN)
+    }),
+    wSpace(3),
+    remittance,
+    wSpace(14),
+    groupFee,
+    wSpace(2),
+    fillLine([
+      ['Paid under R.O.R. No.', 81, data.rorNo ?? '', 49],
+      ['Date', 18, dateText(data.rorDate), 75]
+    ]),
+    wSpace(2),
+    fillLine([
+      ['DCCR No.', 40, data.dccrNo ?? '', 55],
+      ['Date of Deposit', 56, dateText(data.dateOfDeposit), 72]
+    ]),
+    wSpace(2),
+    fillLine([
+      ['DCCR Sum No.', 57, data.dccrSumNo ?? '', 36],
+      ['Branch Code', 47, data.branchCode ?? '', 83]
+    ]),
+    wSpace(2),
+    fillLine([
+      ['Adult Cards Issued : From', 92, data.cardsIssued.adultsFrom ?? '', 47],
+      ['To', 13, data.cardsIssued.adultsTo ?? '', 71]
+    ]),
+    wSpace(1)
+  ]
+  const signatureWidths: [number, number, number, number] = [151, 13, rightWidth - 164, 0]
+  // Noted by mirrors the left column's Submitted by spacing exactly, so the two labels and
+  // their signature lines sit level with each other.
+  const right: (Paragraph | Table)[] = [
+    wSpace(9),
+    wPara([wRun('Noted by:', { size: 9, bold: true })]),
+    wSpace(9),
+    wSignature(sig.noted, signatureWidths),
+    wPara([wRun('Processed by:')], { before: 22 }),
+    wSpace(24),
+    wSignature(sig.processed, signatureWidths),
+    wPara([wRun('Approved by:')], { before: 14 }),
+    wSpace(20),
+    wSignature(sig.approved, signatureWidths),
+    wSpace(1)
+  ]
+  const column = (width: number, children: (Paragraph | Table)[]) =>
+    new TableCell({
+      width: { size: twips(width), type: WidthType.DXA },
+      borders: { top: W_NONE, bottom: W_NONE, left: W_NONE, right: W_NONE },
+      margins: { top: 0, bottom: 0, left: 0, right: 0 },
+      verticalAlign: VerticalAlign.TOP,
+      children
+    })
+  return new Table({
+    width: { size: twips(leftWidth + rightWidth), type: WidthType.DXA },
+    columnWidths: [twips(leftWidth), twips(rightWidth)],
+    layout: TableLayoutType.FIXED,
+    borders: W_NO_BORDERS,
+    rows: [new TableRow({ children: [column(leftWidth, left), column(rightWidth, right)] })]
+  })
+}
 
 export async function exportDistrictCommitteeRegistrationDocx(
   data: DistrictCommitteeRegistrationExportData
 ) {
-  const children = [
-    // Left/right corner line — the control-number block belongs at the left margin and
-    // "(Regional Copy)" at the right, matching the paper form, not centered together.
-    headerLineSplit('No.: __________   Series: __________', '(Regional Copy)'),
-    ...(await headerParagraphs([
-      { text: orgHeader.orgName, bold: true },
-      { text: 'National Headquarters' },
-      { text: '901 Padre Faura St., Ermita, 1000 Manila' },
-      { text: 'DISTRICT COMMITTEE REGISTRATION FORM', bold: true, size: 26 },
-      { text: orgHeader.region },
-      { text: orgHeader.council }
-    ])),
-    spacer(),
-    buildTable(
-      [],
-      committeeInfoRows(data).map(([labelA, valueA, labelB, valueB]) => [
-        labelA,
-        valueA,
-        labelB,
-        valueB
-      ])
-    ),
-    spacer(),
-    new Paragraph({
-      children: [new TextRun({ text: 'Registration of Committee Members', bold: true })]
+  const logo = await inkLogoDataUrl()
+  const children: (Paragraph | Table)[] = [
+    wHeader(data, logo),
+    wPara([wRun('DISTRICT COMMITTEE REGISTRATION FORM', { size: 12, bold: true })], {
+      align: 'center',
+      before: 16
     }),
-    buildTable(
-      [
-        'Position',
-        'Name (Last, First, M.I.)',
-        'MM',
-        'DD',
-        'YY',
-        'Group Represented',
-        'Beneficiary'
-      ],
-      orderedMemberRows(data.members).map((m) => {
-        const [mm, dd, yy] = splitBirthdate(m.birthdate)
-        return [m.position, m.fullName, mm, dd, yy, m.groupRepresented ?? '', m.beneficiary ?? '']
-      })
-    ),
-    spacer(),
-    signatoryTable(signatoryColumns(data)),
-    spacer(),
-    new Paragraph({ children: [new TextRun({ text: 'Council Action Remittance', bold: true })] }),
-    buildTable(
-      [],
-      [
-        [membersLineLabel(data.members), peso(data.remittance.memberFeeTotal)],
-        ['Program Development Fund', peso(data.remittance.programDevelopmentFund)],
-        [
-          'Contribution to the Mutual Assistance Fund',
-          peso(data.remittance.mutualAssistanceFundContribution)
-        ]
-      ],
-      ['Total Remittance', peso(data.remittance.totalRemittance)]
-    ),
-    spacer(),
-    buildTable(
-      [],
-      [
-        [
-          'D.C. Group Fee (To be retained by Council)',
-          data.dcGroupFee != null ? peso(data.dcGroupFee) : ''
-        ]
-      ]
-    ),
-    spacer(),
-    buildTable(
-      [],
-      [
-        [
-          'Paid under R.O.R. No.',
-          data.rorNo ?? '',
-          'Date',
-          data.rorDate ? formatDate(data.rorDate) : ''
-        ],
-        [
-          'DCCR No.',
-          data.dccrNo ?? '',
-          'Date of Deposit',
-          data.dateOfDeposit ? formatDate(data.dateOfDeposit) : ''
-        ],
-        ['DCCR Sum No.', data.dccrSumNo ?? '', 'Branch Code', data.branchCode ?? ''],
-        [
-          'Adult Cards Issued',
-          data.cardsIssued.adultsFrom ?? '',
-          'To',
-          data.cardsIssued.adultsTo ?? ''
-        ]
-      ]
-    ),
-    spacer(),
-    signatoryTable(approvalColumns(data))
+    wSpace(3),
+    wRegionCouncil(),
+    wSpace(12),
+    ...wCommitteeInfo(data),
+    wSpace(9),
+    wMembersTable(data),
+    wSpace(3),
+    wFooter(data)
   ]
-
-  await saveDocx(children, `${filenameFor(data)}.docx`)
+  await saveDocx(children, `${filenameFor(data)}.docx`, false, {
+    top: 760,
+    right: W_MARGIN,
+    bottom: 400,
+    left: W_MARGIN
+  })
 }

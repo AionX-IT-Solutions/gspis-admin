@@ -10,6 +10,12 @@ import type { ReceiptRecord } from '@/shared/types/receipt.types'
 export interface HonoraryMemberRegistration {
   id: string
   honoraryMemberId: string
+  /** The physical booklet page's own "HMF Nº" control number — blank on an unused page, but
+   *  editable since Council staff do write one in once a copy is actually filed, same
+   *  convention as OavfRegistration's own `controlNo`. */
+  controlNo?: string
+  /** The booklet's own print-run year ("Series 2023" on the physical form). */
+  series?: string
   /** e.g. "2026-2027" — same membership-year label used across every other registration
    *  module, letting one honoree have a distinct filing (and payment history) per year. */
   schoolYear: string
@@ -31,7 +37,7 @@ export interface HonoraryMemberRegistration {
   arDate: string
   processedByName: string
   linkedVoucherId?: string
-  /** The receipt printed when "Record Payment" was submitted — kept so the Payment tab can
+  /** The receipt printed when "Record Payment" was submitted — kept so the Payments page can
    *  reprint it later. Unset on a filing that hasn't been paid yet. */
   receipt?: ReceiptRecord
   /** The SECOND, internal receipt documenting the Council's own retained share of this fee (see

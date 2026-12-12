@@ -134,7 +134,7 @@ describe('buildRegistrationCashReceipts — Troops', () => {
       scoutMembers: [baseScoutMember({ payments: [membershipPayment()] })]
     })
     expect(rows).toHaveLength(1)
-    expect(rows[0].category).toBe('Membership')
+    expect(rows[0].category).toBe('Council Support Fund')
     expect(rows[0].id).toBe('reg-1-troop-fees')
     // The council-share receipt's own date, not the underlying Troop-level payment's date —
     // that's when Council actually recognizes this as its own income.
@@ -343,7 +343,7 @@ describe('buildRegistrationCashReceipts — ICCG', () => {
       iccgMembers: [baseIccgMember({ payments: [iccgMembershipPayment()] })]
     })
     expect(rows).toHaveLength(1)
-    expect(rows[0].category).toBe('ICCG Registration Fee')
+    expect(rows[0].category).toBe('CGS Registration Fee')
     expect(rows[0].amount).toBe(5)
     // The council-share receipt's own date, not the underlying payment's date.
     expect(rows[0].date).toBe('2026-09-27T00:00:00.000Z')

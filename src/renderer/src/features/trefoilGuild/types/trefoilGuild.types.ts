@@ -9,8 +9,9 @@ export const TREFOIL_GUILD_POSITIONS = ['Chairman', 'Secretary', 'Treasurer', 'M
 export interface TrefoilGuild {
   id: string
   name: string
-  /** The paper form's own "Trefoil Guild Number" field — a Council-assigned guild number,
-   *  distinct from this record's internal `id`. */
+  /** The paper form's own "Trefoil Guild Number" field — picked from the Council's districts on
+   *  the registration form (see useTrefoilGuildRegistrationForm.ts), so it doubles as `district`
+   *  below. An older guild may still carry a free-typed number here. */
   guildNumber?: string
   address?: string
   telNo?: string

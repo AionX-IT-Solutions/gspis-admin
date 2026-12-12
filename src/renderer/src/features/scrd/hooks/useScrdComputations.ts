@@ -17,6 +17,11 @@ import type { JournalRow, BankAccountBalance } from '../lib/scrdExcelExport'
 
 export interface JournalDisplayRow extends JournalRow {
   id: string
+  /** Scopes JournalTab.tsx's "same reference number = same physical receipt" display grouping
+   *  to rows that could plausibly share one real receipt — see CashReceipt.sourceModule's own
+   *  comment for why. Rows with no family concept of their own (POS sales, rentals, Daily
+   *  Collections manual lines) each get a fixed tag naming their own row-building branch below. */
+  sourceModule?: string
 }
 
 // Categories excluded from "A. General Operations" because they're broken out
@@ -27,6 +32,15 @@ const RECEIPT_SECTION_CATEGORIES = [
   'Interest Income',
   'Other Operations'
 ]
+
+// More specific labels for the council-share-gated membership fees. Display-only: the stored
+// category stays as-is, which Council Budget source rules and Daily Collections match on. The
+// Troop Registration's council share is stored as 'Council Support Fund' and shows as that.
+const RECEIPT_CATEGORY_LABELS: Record<string, string> = {
+  'OAVF/Career Woman Membership Fee': 'Membership — Career Woman',
+  'Honorary Member Fee': 'Membership — Honorary',
+  'Associate Member Fee': 'Membership — Associate'
+}
 
 // Real account names (per the Council's April 2026 Cash Disbursement ledger)
 // that belong under "II. Capital Outlay" / "III. Other Expenses" instead of
@@ -69,6 +83,7 @@ export function useScrdComputations() {
   const bookings = useRentalsStore((s) => s.bookings)
   const spaces = useRentalsStore((s) => s.spaces)
   const purchases = usePOSStore((s) => s.purchases)
+  const receivedPurchaseOrders = usePOSStore((s) => s.receivedPurchaseOrders)
   const dailyCollectionReports = useDailyCollectionsStore((s) => s.reports)
 
   const [manualInterestIncome, setManualInterestIncome] = useState(0)
@@ -94,7 +109,8 @@ export function useScrdComputations() {
       category: r.category,
       bankAccount: r.bankAccount,
       amount: safeAmount(r.amount),
-      receiptType: r.receiptType
+      receiptType: r.receiptType,
+      sourceModule: r.sourceModule
     }))
     const fromSales: JournalDisplayRow[] = sales
       .filter((s) => !s.voided)
@@ -107,7 +123,8 @@ export function useScrdComputations() {
         category: 'NES Sales',
         bankAccount: 'Cash on Hand',
         amount: safeAmount(s.totalAmount),
-        receiptType: 'Sales Invoice'
+        receiptType: 'Sales Invoice',
+        sourceModule: 'pos-sale'
       }))
     const fromRentals: JournalDisplayRow[] = bookings
       .filter((b) => b.status === 'confirmed' || b.status === 'completed')
@@ -121,7 +138,8 @@ export function useScrdComputations() {
         // What was actually collected (down payment or full settlement), not
         // the contract price — see useBankBalances for the same fallback.
         amount: safeAmount(b.amountPaid ?? b.totalAmount),
-        receiptType: b.receipt ? RECEIPT_KIND_LABELS[b.receipt.receiptType] : undefined
+        receiptType: b.receipt ? RECEIPT_KIND_LABELS[b.receipt.receiptType] : undefined,
+        sourceModule: 'rental'
       }))
     // Daily Collections' hand-entered rows — only the categories with no automated source of
     // their own (BC Fee/CSF/ICCG). The NES/Mem. Reg./Rentals columns on that same form are
@@ -140,13 +158,14 @@ export function useScrdComputations() {
               reference: line.siNo,
               category,
               bankAccount: 'Cash on Hand',
-              amount: safeAmount(amount)
+              amount: safeAmount(amount),
+              sourceModule: 'daily-collections-manual'
             })
           }
         }
         push('BC Fee', line.bcFee)
         push('CSF', line.csf)
-        push('ICCG', line.iccg)
+        push('CGS', line.iccg)
         return rows
       })
     )
@@ -224,12 +243,18 @@ export function useScrdComputations() {
       if (RECEIPT_SECTION_CATEGORIES.includes(r.category)) continue
       map.set(r.category, (map.get(r.category) ?? 0) + r.amount)
     }
-    return Array.from(map.entries()).map(([category, amount]) => ({ category, amount }))
+    return Array.from(map.entries()).map(([category, amount]) => ({
+      category: RECEIPT_CATEGORY_LABELS[category] ?? category,
+      amount
+    }))
   }, [receiptRows])
 
+  // Restocks recorded here plus purchase orders received on gspis-app, same total as its SCRD.
   const nesPurchasesTotal = useMemo(
-    () => purchases.reduce((sum, p) => sum + safeAmount(p.amount), 0),
-    [purchases]
+    () =>
+      purchases.reduce((sum, p) => sum + safeAmount(p.amount), 0) +
+      receivedPurchaseOrders.reduce((sum, po) => sum + safeAmount(po.total), 0),
+    [purchases, receivedPurchaseOrders]
   )
 
   const disbursementCategoryTotals = useMemo(() => {

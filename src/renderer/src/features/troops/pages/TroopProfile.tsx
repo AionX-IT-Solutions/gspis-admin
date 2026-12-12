@@ -1,12 +1,11 @@
 import { useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeft, Eye, Plus, Pencil, RefreshCw, UserX, Trash2 } from 'lucide-react'
+import { ArrowLeft, Plus } from 'lucide-react'
 import { PageHeader } from '@/shared/components/ui/PageHeader'
 import { Button } from '@/shared/components/ui/Button'
 import { Badge } from '@/shared/components/ui/Badge'
 import { Card } from '@/shared/components/ui/Card'
-import { ConfirmDialog } from '@/shared/components/ui/ConfirmDialog'
 import {
   DataTable,
   useColumnVisibility,
@@ -14,13 +13,11 @@ import {
   type Column
 } from '@/shared/components/ui/DataTable'
 import { TableToolbar } from '@/shared/components/ui/TableToolbar'
-import { actionsColumn } from '@/shared/lib/columnHelpers'
 import { formatDate } from '@/shared/lib/utils'
 import { useTrainingProfilesStore } from '@/features/trainingProfiles/store/trainingProfiles.store'
 import { useTroopsStore } from '../store/troops.store'
 import { useTroopProfile } from '../hooks/useTroopProfile'
 import { ScoutMemberFormModal } from '../components/ScoutMemberFormModal'
-import { ViewMemberModal } from '../components/ViewMemberModal'
 import { RosterExportMenu } from '../components/RosterExportMenu'
 import type { RosterExportRow } from '../lib/rosterExport'
 import type { ScoutMember } from '../types/troop.types'
@@ -53,20 +50,7 @@ export function TroopProfile() {
     showDialog,
     setShowDialog,
     editTarget,
-    openAdd,
-    openEdit,
-    toggleTarget,
-    setToggleTarget,
-    handleConfirmToggleActive,
-    deleteTarget,
-    setDeleteTarget,
-    handleConfirmDelete,
-    forceDeleteTarget,
-    setForceDeleteTarget,
-    handleConfirmForceDelete,
-    handleRenew,
-    viewMemberId,
-    setViewMemberId
+    openAdd
   } = useTroopProfile(troop)
 
   const rosterExportRows: RosterExportRow[] = useMemo(
@@ -106,57 +90,7 @@ export function TroopProfile() {
             {t('troops.roster.table.needsRenewalBadge', { year: r.membershipYear })}
           </Badge>
         )
-    },
-    actionsColumn<ScoutMember>(
-      (r) => (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setViewMemberId(r.id)}
-            title={t('common.view')}
-          >
-            <Eye size={13} />
-          </Button>
-          {canManage && !isCurrent(r) && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => handleRenew(r)}
-              title={t('troops.roster.renewButton')}
-            >
-              <RefreshCw size={13} />
-            </Button>
-          )}
-          {canManage && (
-            <Button size="sm" variant="ghost" onClick={() => openEdit(r)} title={t('common.edit')}>
-              <Pencil size={13} />
-            </Button>
-          )}
-          {canManage && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setToggleTarget(r)}
-              title={r.isActive ? t('troops.table.deactivate') : t('troops.table.reactivate')}
-            >
-              <UserX size={13} />
-            </Button>
-          )}
-          {canManage && (
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setDeleteTarget(r)}
-              title={t('common.delete')}
-            >
-              <Trash2 size={13} />
-            </Button>
-          )}
-        </div>
-      ),
-      t('common.actions')
-    )
+    }
   ]
 
   const { hiddenColumns, toggleColumn } = useColumnVisibility(columns)
@@ -301,50 +235,6 @@ export function TroopProfile() {
         troopId={troop.id}
         currentMembershipYear={currentMembershipYear}
         editTarget={editTarget}
-      />
-
-      <ViewMemberModal memberId={viewMemberId} onClose={() => setViewMemberId(null)} />
-
-      <ConfirmDialog
-        open={!!toggleTarget}
-        title={
-          toggleTarget?.isActive
-            ? t('troops.roster.confirmDeactivate.title')
-            : t('troops.roster.confirmReactivate.title')
-        }
-        message={
-          toggleTarget?.isActive
-            ? t('troops.roster.confirmDeactivate.message', { name: toggleTarget?.fullName ?? '' })
-            : t('troops.roster.confirmReactivate.message', { name: toggleTarget?.fullName ?? '' })
-        }
-        confirmLabel={
-          toggleTarget?.isActive ? t('troops.table.deactivate') : t('troops.table.reactivate')
-        }
-        danger={toggleTarget?.isActive}
-        onConfirm={handleConfirmToggleActive}
-        onCancel={() => setToggleTarget(null)}
-      />
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        title={t('troops.roster.confirmDelete.title')}
-        message={t('troops.roster.confirmDelete.message', { name: deleteTarget?.fullName ?? '' })}
-        confirmLabel={t('common.delete')}
-        danger
-        onConfirm={handleConfirmDelete}
-        onCancel={() => setDeleteTarget(null)}
-      />
-
-      <ConfirmDialog
-        open={!!forceDeleteTarget}
-        title={t('troops.roster.confirmForceDelete.title')}
-        message={t('troops.roster.confirmForceDelete.message', {
-          name: forceDeleteTarget?.fullName ?? ''
-        })}
-        confirmLabel={t('common.delete')}
-        danger
-        onConfirm={handleConfirmForceDelete}
-        onCancel={() => setForceDeleteTarget(null)}
       />
     </div>
   )

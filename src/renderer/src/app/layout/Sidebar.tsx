@@ -25,6 +25,7 @@ import {
   Building2,
   ShieldCheck,
   ClipboardList,
+  Medal,
   UserCog2,
   Target,
   Usb,
@@ -138,6 +139,12 @@ const navGroups: NavGroup[] = [
         permission: MODULE_PERMISSIONS.trefoilGuild
       },
       {
+        path: '/council-board-registrations',
+        labelKey: 'sidebar.nav.councilBoardRegistration',
+        icon: <ClipboardList size={16} />,
+        permission: MODULE_PERMISSIONS.councilBoardRegistration
+      },
+      {
         path: '/oavf',
         labelKey: 'sidebar.nav.oavf',
         icon: <Briefcase size={16} />,
@@ -160,6 +167,12 @@ const navGroups: NavGroup[] = [
         labelKey: 'sidebar.nav.iccgRegistration',
         icon: <IdCard size={16} />,
         permission: MODULE_PERMISSIONS.iccgRegistration
+      },
+      {
+        path: '/payments',
+        labelKey: 'sidebar.nav.payments',
+        icon: <Wallet2 size={16} />,
+        permission: MODULE_PERMISSIONS.troops
       },
       {
         path: '/membership-status-report',
@@ -249,6 +262,13 @@ const navGroups: NavGroup[] = [
         path: '/program-reports',
         labelKey: 'sidebar.nav.programReports',
         icon: <ClipboardList size={16} />,
+        permission: MODULE_PERMISSIONS.programReports
+      },
+      {
+        // Members' monthly Badgework numbers from gspis-website, approved into Program Reports.
+        path: '/badgework-reports',
+        labelKey: 'sidebar.nav.badgeworkReports',
+        icon: <Medal size={16} />,
         permission: MODULE_PERMISSIONS.programReports
       },
       {
@@ -599,8 +619,13 @@ export function Sidebar() {
   const navigate = useNavigate()
   const location = useLocation()
 
+  // A plain startsWith would wrongly light up e.g. "Members" (/members) while viewing
+  // "Membership Reports" (/membership-reports), since the latter literally starts with the
+  // former's characters — require a full path-segment boundary (exact match, or the next
+  // character is '/') so a nav item only stays active for its own genuine sub-routes (e.g.
+  // /troops/:id for "Troops").
   const isActive = (path: string) =>
-    location.pathname === path || (path !== '/' && location.pathname.startsWith(path))
+    location.pathname === path || (path !== '/' && location.pathname.startsWith(`${path}/`))
 
   const filterItems = (items: NavItem[]) => items.filter((item) => hasPermission(item.permission))
 

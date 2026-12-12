@@ -6,6 +6,19 @@ export type PaymentType =
   | 'districtCommittee'
   | 'trefoilGuild'
   | 'iccgRegistration'
+  | 'oavf'
+  | 'honoraryMember'
+  | 'associateMember'
+  | 'councilBoard'
+
+/** The single-applicant types — no roster to bulk-pay, so each is recorded one registration at
+ *  a time through the Payments page's own "Record Payment" button, not the combined flow.
+ *  Council Board joins them: its one filing a year is paid as a whole, for the form's own
+ *  ALLOCATION Grand Total. */
+export type SinglePaymentType = Extract<
+  PaymentType,
+  'oavf' | 'honoraryMember' | 'associateMember' | 'councilBoard'
+>
 
 /** One underlying store's own bulk-payment transaction, reshaped into the Payments page's
  *  common row shape — one per `bulkKey` within its own store, same as before the combined
@@ -42,6 +55,7 @@ export interface DisplayPaymentRow {
   totalAmount: number
   receipt?: ReceiptRecord
   councilShareAmount: number
+  councilShareReceipt?: ReceiptRecord
 }
 
 /** One entity a cashier can check off in the combined cross-type bulk payment flow — always

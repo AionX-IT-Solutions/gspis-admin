@@ -85,7 +85,7 @@ export interface Troop {
 // deliberately excluded from the Daily Collections/Cash Receipts journals (see
 // membershipCollectionRows.ts/registrationCashReceipts.ts's fromTroopFlatFeePayments), which
 // already count that same money via the filed Registration's own headcount — but its
-// COUNCIL-SHARE portion does feed findRecordedMembershipPayment/findReceiptedCouncilShare
+// COUNCIL-SHARE portion does feed findRecordedMembershipPayment/findReceiptedCouncilShares
 // right alongside 'membership' MemberPayments (see registrationPaymentStatus.ts), so the
 // Payment tab's Paid status, the Print Council Share Receipt amount, and SCRD's own
 // council-share income line all include it.

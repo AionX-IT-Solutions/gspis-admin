@@ -48,7 +48,7 @@ import type { MembershipCollectionRow, PersonTag } from '../types/membershipDail
  * 2. A row is dated by when the cash was actually receipted to the payor (a payment's own
  *    `date`, or the first member-facing receipt's `date` for the single-applicant modules),
  *    never gated behind a second, internal "Council Share Receipt" the way
- *    `findReceiptedCouncilShare`/`fromOavfRegistrations` etc. gate accounting recognition.
+ *    `findReceiptedCouncilShares`/`fromOavfRegistrations` etc. gate accounting recognition.
  */
 export interface MembershipCollectionSources {
   troops: Troop[]

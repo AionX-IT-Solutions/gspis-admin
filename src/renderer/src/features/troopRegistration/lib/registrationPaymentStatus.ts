@@ -38,7 +38,7 @@ export function membershipPaymentCouncilShare(
 // A 'membership' MemberPayment and a 'leader_membership' FlatFeePayment both count toward the
 // registration's council-retained share (see FlatFeeCategory's own comment on why) — this
 // pulls the qualifying amount/date/receipt out of either shape into one common list so
-// findRecordedMembershipPayment/findReceiptedCouncilShare below don't have to special-case
+// findRecordedMembershipPayment/findReceiptedCouncilShares below don't have to special-case
 // which structure each one lives in.
 interface QualifyingPayment {
   amount: number
@@ -47,31 +47,52 @@ interface QualifyingPayment {
   councilShareReceipt?: ReceiptRecord
 }
 
+// A troop's filings, oldest first — same-day filings by when each was created, so a re-filing
+// made later the same day comes after the one it follows.
+function troopFilings(registrations: TroopRegistration[], troopId: string): TroopRegistration[] {
+  return registrations
+    .filter((r) => r.troopId === troopId)
+    .sort(
+      (a, b) => a.dateApplied.localeCompare(b.dateApplied) || a.createdAt.localeCompare(b.createdAt)
+    )
+}
+
+// The filing a payment made on `date` counts toward: the troop's latest filing dated on or
+// before it. Filing again — for added members, or for a new School Year — never takes earlier
+// payments away from the filing they were made under. Undefined for a payment dated before the
+// troop's first filing.
+function filingInEffect(filings: TroopRegistration[], date: string): TroopRegistration | undefined {
+  let inEffect: TroopRegistration | undefined
+  for (const filing of filings) {
+    if (filing.dateApplied > date) break
+    inEffect = filing
+  }
+  return inEffect
+}
+
 function qualifyingPayments(
   registration: TroopRegistration,
+  registrations: TroopRegistration[],
   scoutMembers: ScoutMember[],
   troops: Troop[]
 ): QualifyingPayment[] {
-  const memberPayments: QualifyingPayment[] = scoutMembers
+  const memberPayments = scoutMembers
     .filter((m) => m.troopId === registration.troopId)
     .flatMap((m) => m.payments ?? [])
-    .filter((p) => p.category === 'membership' && p.date >= registration.dateApplied)
-    .map((p) => ({
-      amount: p.amount,
-      date: p.date,
-      receipt: p.receipt,
-      councilShareReceipt: p.councilShareReceipt
-    }))
+    .filter((p) => p.category === 'membership')
   const troop = troops.find((t) => t.id === registration.troopId)
-  const leaderPayments: QualifyingPayment[] = (troop?.flatFeePayments ?? [])
-    .filter((p) => p.category === 'leader_membership' && p.date >= registration.dateApplied)
+  const leaderPayments = (troop?.flatFeePayments ?? []).filter(
+    (p) => p.category === 'leader_membership'
+  )
+  const filings = troopFilings(registrations, registration.troopId)
+  return [...memberPayments, ...leaderPayments]
+    .filter((p) => filingInEffect(filings, p.date)?.id === registration.id)
     .map((p) => ({
       amount: p.amount,
       date: p.date,
       receipt: p.receipt,
       councilShareReceipt: p.councilShareReceipt
     }))
-  return [...memberPayments, ...leaderPayments]
 }
 
 export interface RecordedMembershipPayment {
@@ -93,19 +114,16 @@ export interface RecordedMembershipPayment {
  *  bulk-payment ledger (ScoutMember.payments + the Troop's own 'leader_membership'
  *  FlatFeePayments, both written by addBulkPayment in troops.store.ts) instead of a separate
  *  recorded-payment flag, so there's only ever one place ("Record Bulk Payment" on the Payment
- *  tab) that marks a Membership Fee as paid. Only ever set for a troop's most recently filed
- *  registration — the Payment tab always pays toward that one (see findLatestRegistration
- *  above), so an older, superseded filing has no reliable way to be distinguished from the
- *  current one by payment date alone and is simply never shown as paid. */
+ *  tab) that marks a Membership Fee as paid. Counts the payments made while this filing was the
+ *  troop's latest (see filingInEffect above): a filing stays Paid after the troop files again,
+ *  and a re-filing for added members shows Paid only once they pay. */
 export function findRecordedMembershipPayment(
   registration: TroopRegistration,
   registrations: TroopRegistration[],
   scoutMembers: ScoutMember[],
   troops: Troop[]
 ): RecordedMembershipPayment | undefined {
-  const latest = findLatestRegistration(registrations, registration.troopId)
-  if (latest?.id !== registration.id) return undefined
-  const payments = qualifyingPayments(registration, scoutMembers, troops)
+  const payments = qualifyingPayments(registration, registrations, scoutMembers, troops)
   if (payments.length === 0) return undefined
   const ratio = membershipFeeCouncilShareRatio(registration.remittance)
   const totalCollected = payments.reduce((sum, p) => sum + p.amount, 0)
@@ -118,47 +136,44 @@ export function findRecordedMembershipPayment(
 }
 
 export interface ReceiptedCouncilShare {
-  /** The Council-retained share of every qualifying payment that has ALREADY had its
-   *  council-share receipt printed — never a partial/pending amount still waiting on that
-   *  second receipt. */
+  /** The Council-retained share of the qualifying payments this one council-share receipt
+   *  covers — never a partial/pending amount still waiting on that second receipt. */
   amount: number
-  /** The most recent qualifying council-share receipt's own date — when Council recognized
-   *  this income, not when the Troop-level payment was originally collected. */
+  /** That council-share receipt's own date — when Council recognized this income, not when
+   *  the Troop-level payment was originally collected. */
   date: string
-  receipt?: ReceiptRecord
+  receipt: ReceiptRecord
 }
 
-/** Whether — and how much of — this registration's council-retained share of the GSP
- *  Membership Fee has been receipted a SECOND time via "Print Council Share Receipt" (see
- *  PrintCouncilShareReceiptModal) — the actual trigger for recognizing this money as Council
- *  income in Cash Receipts/SCRD/Budget/Daily Collections (see registrationCashReceipts.ts's
- *  fromTroopRegistrations and useDailyCollectionsTab.ts). Deliberately a SEPARATE function from
+/** This registration's council-retained share of the GSP Membership Fee that has been receipted
+ *  a SECOND time via "Print Council Share Receipt" (see PrintCouncilShareReceiptModal), one entry
+ *  per council-share receipt — the actual trigger for recognizing this money as Council income
+ *  in Cash Receipts/SCRD/Budget (see registrationCashReceipts.ts's fromTroopRegistrations). One
+ *  per receipt so each posts on its own date: a later receipt (e.g. for members a troop added)
+ *  never moves an earlier one's income into its own month. Deliberately a SEPARATE function from
  *  findRecordedMembershipPayment above, which reflects only whether the Troop Leader has paid
  *  (drives the Registrations tab's Paid/Unpaid badge) — a payment can sit "Paid" for a while
- *  with this staying undefined the whole time, until staff actually prints the Council's own
- *  receipt for its cut. Only ever counts payments that qualify for findRecordedMembershipPayment
- *  in the first place (same troop/latest-registration/date-filed rules), further narrowed to
- *  the ones whose councilShareReceipt has been stamped. */
-export function findReceiptedCouncilShare(
+ *  with nothing here, until staff actually prints the Council's own receipt for its cut. Only
+ *  ever counts payments that qualify for findRecordedMembershipPayment in the first place (same
+ *  troop/filing-in-effect rules), further narrowed to the ones whose councilShareReceipt has
+ *  been stamped. Oldest receipt first. */
+export function findReceiptedCouncilShares(
   registration: TroopRegistration,
   registrations: TroopRegistration[],
   scoutMembers: ScoutMember[],
   troops: Troop[]
-): ReceiptedCouncilShare | undefined {
-  const latest = findLatestRegistration(registrations, registration.troopId)
-  if (latest?.id !== registration.id) return undefined
-  const receiptedPayments = qualifyingPayments(registration, scoutMembers, troops).flatMap((p) =>
-    p.councilShareReceipt ? [{ amount: p.amount, receipt: p.councilShareReceipt }] : []
-  )
-  if (receiptedPayments.length === 0) return undefined
-  const ratio = membershipFeeCouncilShareRatio(registration.remittance)
-  const totalCollected = receiptedPayments.reduce((sum, p) => sum + p.amount, 0)
-  const latestReceipt = [...receiptedPayments].sort((a, b) =>
-    a.receipt.date.localeCompare(b.receipt.date)
-  )[receiptedPayments.length - 1].receipt
-  return {
-    amount: totalCollected * ratio,
-    date: latestReceipt.date,
-    receipt: latestReceipt
+): ReceiptedCouncilShare[] {
+  const collectedByReceipt = new Map<string, { collected: number; receipt: ReceiptRecord }>()
+  for (const p of qualifyingPayments(registration, registrations, scoutMembers, troops)) {
+    const receipt = p.councilShareReceipt
+    if (!receipt) continue
+    const key = `${receipt.receiptType}|${receipt.receiptNumber}|${receipt.date}`
+    const entry = collectedByReceipt.get(key)
+    if (entry) entry.collected += p.amount
+    else collectedByReceipt.set(key, { collected: p.amount, receipt })
   }
+  const ratio = membershipFeeCouncilShareRatio(registration.remittance)
+  return [...collectedByReceipt.values()]
+    .map(({ collected, receipt }) => ({ amount: collected * ratio, date: receipt.date, receipt }))
+    .sort((a, b) => a.date.localeCompare(b.date))
 }

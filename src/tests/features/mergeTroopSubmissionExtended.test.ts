@@ -192,3 +192,38 @@ describe('mergeTroopSubmission with website fields', () => {
     expect(onlyRegistration().leaders).toHaveLength(1)
   })
 })
+
+// Thinking Day is once a school year — a second filing that year (added members) was already
+// charged it on the first.
+describe('mergeTroopSubmission Thinking Day on a re-filing', () => {
+  function thinkingDayFees() {
+    return useTroopRegistrationStore
+      .getState()
+      .registrations.map((r) => r.remittance.thinkingDayFee)
+  }
+
+  it('leaves Thinking Day off a second filing in the same school year', () => {
+    mergeTroopSubmission({ ...legacySubmission(), schoolYear: '2026-2027' })
+    mergeTroopSubmission({
+      ...legacySubmission(),
+      schoolYear: '2026-2027',
+      members: [{ fullName: 'Dina Uy', birthdate: '2015-08-08' }]
+    })
+
+    expect(thinkingDayFees().sort()).toEqual([0, 10])
+  })
+
+  it('keeps Thinking Day on the first filing of a new school year', () => {
+    mergeTroopSubmission({ ...legacySubmission(), schoolYear: '2025-2026' })
+    mergeTroopSubmission({ ...legacySubmission(), schoolYear: '2026-2027' })
+
+    expect(thinkingDayFees()).toEqual([10, 10])
+  })
+
+  it('keeps Thinking Day for a different troop filing the same school year', () => {
+    mergeTroopSubmission({ ...legacySubmission(), schoolYear: '2026-2027' })
+    mergeTroopSubmission({ ...legacySubmission(), troopNumber: '202', schoolYear: '2026-2027' })
+
+    expect(thinkingDayFees()).toEqual([10, 10])
+  })
+})

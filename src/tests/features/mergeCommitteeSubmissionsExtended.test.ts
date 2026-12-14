@@ -77,6 +77,31 @@ describe('mergeBarangayCommitteeSubmission with website fields', () => {
     expect(registration.members.map((m) => m.beneficiary)).toEqual([undefined, undefined])
   })
 
+  // The Group Fee is once a school year — a second filing that year (added members) was
+  // already charged it on the first.
+  it('leaves the Group Fee off a second filing in the same school year', () => {
+    mergeBarangayCommitteeSubmission(bcSubmission())
+    mergeBarangayCommitteeSubmission(bcSubmission())
+
+    const fees = useBarangayCommitteeRegistrationStore
+      .getState()
+      .registrations.map((r) => r.bcGroupFee)
+    expect(fees.sort()).toEqual([15, undefined])
+  })
+
+  it('keeps the Group Fee on the first filing of a new school year', () => {
+    mergeBarangayCommitteeSubmission(bcSubmission())
+    useBarangayCommitteeRegistrationStore.setState((s) => ({
+      registrations: s.registrations.map((r) => ({ ...r, schoolYear: '2000-2001' }))
+    }))
+    mergeBarangayCommitteeSubmission(bcSubmission())
+
+    const fees = useBarangayCommitteeRegistrationStore
+      .getState()
+      .registrations.map((r) => r.bcGroupFee)
+    expect(fees).toEqual([15, 15])
+  })
+
   it('carries status, row status, beneficiary and signature', () => {
     mergeBarangayCommitteeSubmission({
       ...bcSubmission(),
@@ -188,6 +213,29 @@ describe('mergeDistrictCommitteeSubmission with website fields', () => {
     expect(registration.submittedByName).toBe('Ella Sy')
     expect(registration.notedByName).toBe('Nora Lim')
   })
+
+  it('leaves the Group Fee off a second filing in the same school year', () => {
+    mergeDistrictCommitteeSubmission(dcSubmission())
+    mergeDistrictCommitteeSubmission(dcSubmission())
+
+    const fees = useDistrictCommitteeRegistrationStore
+      .getState()
+      .registrations.map((r) => r.dcGroupFee)
+    expect(fees.sort()).toEqual([22.5, undefined])
+  })
+
+  it('keeps the Group Fee on the first filing of a new school year', () => {
+    mergeDistrictCommitteeSubmission(dcSubmission())
+    useDistrictCommitteeRegistrationStore.setState((s) => ({
+      registrations: s.registrations.map((r) => ({ ...r, schoolYear: '2000-2001' }))
+    }))
+    mergeDistrictCommitteeSubmission(dcSubmission())
+
+    const fees = useDistrictCommitteeRegistrationStore
+      .getState()
+      .registrations.map((r) => r.dcGroupFee)
+    expect(fees).toEqual([22.5, 22.5])
+  })
 })
 
 describe('mergeTrefoilGuildSubmission with website fields', () => {
@@ -231,5 +279,24 @@ describe('mergeTrefoilGuildSubmission with website fields', () => {
     expect(registration.registrationStatus).toBe('new')
     expect(registration.members[0].regStatus).toBe('new')
     expect(registration.submittedByName).toBe('Ines Go')
+  })
+
+  it('leaves the Group Fee off a second filing in the same school year', () => {
+    mergeTrefoilGuildSubmission(tgSubmission())
+    mergeTrefoilGuildSubmission(tgSubmission())
+
+    const fees = useTrefoilGuildRegistrationStore.getState().registrations.map((r) => r.tgGroupFee)
+    expect(fees.sort()).toEqual([200, undefined])
+  })
+
+  it('keeps the Group Fee on the first filing of a new school year', () => {
+    mergeTrefoilGuildSubmission(tgSubmission())
+    useTrefoilGuildRegistrationStore.setState((s) => ({
+      registrations: s.registrations.map((r) => ({ ...r, schoolYear: '2000-2001' }))
+    }))
+    mergeTrefoilGuildSubmission(tgSubmission())
+
+    const fees = useTrefoilGuildRegistrationStore.getState().registrations.map((r) => r.tgGroupFee)
+    expect(fees).toEqual([200, 200])
   })
 })

@@ -7,6 +7,7 @@ import { useTrefoilGuildStore } from '@/features/trefoilGuild/store/trefoilGuild
 import { useTrefoilGuildRegistrationStore } from '@/features/trefoilGuild/store/trefoilGuildRegistration.store'
 import { MODULE_PERMISSIONS } from '@/app/lib/permissions'
 import type { GroupEntityRosterInfo, GroupPaymentTypeConfig } from '../types/groupPayment.types'
+import { paidSince, registrationYearFee, registrationYearStart } from '../lib/registrationYear'
 
 // `useEntities`/`useRosterIndex` below select the raw, referentially-stable array from their
 // store with useMemo wrapping the actual filter/sort/map — an inline `.filter()` straight off a
@@ -37,7 +38,7 @@ function registeredMemberIds(
 // differing only in which field holds the entity id and which holds the group fee amount
 // (passed in by the caller below instead of hardcoded here).
 function buildRosterIndex<
-  M extends { id: string; isActive: boolean },
+  M extends { id: string; isActive: boolean; payments?: { date: string; category: string }[] },
   R extends {
     schoolYear: string
     dateApplied: string
@@ -53,36 +54,59 @@ function buildRosterIndex<
   getGroupFeeAmount: (r: R) => number,
   getPayorName: (r: R) => string | undefined
 ): Map<string, GroupEntityRosterInfo> {
-  const activeByEntity = new Map<string, string[]>()
-  for (const m of members) {
-    if (!m.isActive) continue
-    const entityId = getMemberEntityId(m)
-    const arr = activeByEntity.get(entityId)
-    if (arr) arr.push(m.id)
-    else activeByEntity.set(entityId, [m.id])
-  }
   // Sorted ascending so the last write for a given entity id (in the loop below) is always
   // that entity's most recently filed registration — same-day filings by when each was created,
   // so a later re-filing the same day still wins.
   const latestByEntity = new Map<string, R>()
+  const filingsByEntity = new Map<string, R[]>()
   for (const r of [...registrations].sort(
     (a, b) => a.dateApplied.localeCompare(b.dateApplied) || a.createdAt.localeCompare(b.createdAt)
   )) {
-    latestByEntity.set(getRegEntityId(r), r)
+    const entityId = getRegEntityId(r)
+    latestByEntity.set(entityId, r)
+    filingsByEntity.set(entityId, [...(filingsByEntity.get(entityId) ?? []), r])
   }
-  const entityIds = new Set([...activeByEntity.keys(), ...latestByEntity.keys()])
+  const yearStartByEntity = new Map<string, string>()
+  for (const [entityId, latest] of latestByEntity) {
+    yearStartByEntity.set(
+      entityId,
+      registrationYearStart(filingsByEntity.get(entityId) ?? [], latest)
+    )
+  }
+  // A member who already paid Membership this registration year isn't billed again when the
+  // entity adds members (see lib/registrationYear.ts).
+  const unpaidByEntity = new Map<string, string[]>()
+  for (const m of members) {
+    if (!m.isActive) continue
+    const entityId = getMemberEntityId(m)
+    const yearStart = yearStartByEntity.get(entityId)
+    if (
+      yearStart &&
+      (m.payments ?? []).some((p) => p.category === 'membership' && paidSince(p, yearStart))
+    )
+      continue
+    const arr = unpaidByEntity.get(entityId)
+    if (arr) arr.push(m.id)
+    else unpaidByEntity.set(entityId, [m.id])
+  }
+  const entityIds = new Set([...unpaidByEntity.keys(), ...latestByEntity.keys()])
   const index = new Map<string, GroupEntityRosterInfo>()
   for (const id of entityIds) {
     const latest = latestByEntity.get(id)
-    const activeIds = activeByEntity.get(id) ?? []
+    const unpaidIds = unpaidByEntity.get(id) ?? []
     index.set(id, {
-      activeMemberIds: latest ? registeredMemberIds(latest, activeIds) : activeIds,
+      unpaidMemberIds: latest ? registeredMemberIds(latest, unpaidIds) : unpaidIds,
       registration: latest
         ? {
             schoolYear: latest.schoolYear,
             dateApplied: latest.dateApplied,
+            yearStart: yearStartByEntity.get(id) ?? latest.dateApplied,
             membershipRate: latest.remittance.memberFeePerMember,
-            groupFeeAmount: getGroupFeeAmount(latest),
+            groupFeeAmount: registrationYearFee(
+              filingsByEntity.get(id) ?? [],
+              latest,
+              getGroupFeeAmount
+            ),
             payorName: getPayorName(latest)
           }
         : undefined

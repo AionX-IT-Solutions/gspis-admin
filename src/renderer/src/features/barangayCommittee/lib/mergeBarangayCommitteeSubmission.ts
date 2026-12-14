@@ -37,7 +37,7 @@ export function mergeBarangayCommitteeSubmission(
 
   const { committees, members, addCommittee, updateCommittee, addMember, updateMember } =
     useBarangayCommitteeStore.getState()
-  const { addRegistration } = useBarangayCommitteeRegistrationStore.getState()
+  const { registrations, addRegistration } = useBarangayCommitteeRegistrationStore.getState()
   const membershipYear = getMembershipYearLabel(
     useOrgSettingsStore.getState().membershipYearStartMonth
   )
@@ -142,6 +142,12 @@ export function mergeBarangayCommitteeSubmission(
   // Same per-member computation the registration form itself uses (remittanceForHeadcount).
   const remittance = remittanceForHeadcount(emptyRemittance(), newCount + reRegCount)
 
+  // The Group Fee is once a school year: a second filing that year (added members) was
+  // already charged it on the first.
+  const groupFeeAlreadyFiled = registrations.some(
+    (r) => r.barangayCommitteeId === committee.id && r.schoolYear === membershipYear
+  )
+
   const registration: BarangayCommitteeRegistration = {
     id: crypto.randomUUID(),
     barangayCommitteeId: committee.id,
@@ -154,7 +160,7 @@ export function mergeBarangayCommitteeSubmission(
     submittedByName: submission.signedByName || chairman?.fullName || submission.submittedByName,
     submittedByDate: submission.signedByDate,
     remittance,
-    bcGroupFee: BC_GROUP_FEE_DEFAULT,
+    bcGroupFee: groupFeeAlreadyFiled ? undefined : BC_GROUP_FEE_DEFAULT,
     cardsIssued: {},
     createdAt: now,
     updatedAt: now

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useBanksStore } from '../store/banks.store'
+import { bankDisplayName, useBanksStore } from '../store/banks.store'
+import { periodPosition, scrdPeriodLabels, type ScrdPeriod } from '../lib/scrdPeriod'
 import { safeAmount, useBankBalances } from './useBankBalances'
 import { useVouchersStore } from '@/features/vouchers/store/vouchers.store'
 import {
@@ -55,9 +56,15 @@ function bucketDisbursementCategory(category: string): 'capital' | 'other' | 'ge
   return 'general'
 }
 
-export function useScrdComputations() {
+/** The SCRD for one period (the page's From/To): the journals' rows stay all-time for the page to
+ *  filter, while every Summary figure covers the period only — its Beginning Balance being the
+ *  banks' opening balances (their historical anchor, see Bank.openingBalance) carried forward
+ *  through everything dated before From. */
+export function useScrdComputations({ dateFrom, dateTo }: ScrdPeriod) {
   const { t } = useTranslation()
-  const { banks, bankAccountBalances: baseBankAccountBalances } = useBankBalances()
+  const { banks, movements } = useBankBalances()
+  const range = useMemo(() => ({ dateFrom, dateTo }), [dateFrom, dateTo])
+  const { monthLabel, periodLabel } = useMemo(() => scrdPeriodLabels(range), [range])
   const addBank = useBanksStore((s) => s.addBank)
   const updateBank = useBanksStore((s) => s.updateBank)
   const deleteBank = useBanksStore((s) => s.deleteBank)
@@ -88,13 +95,12 @@ export function useScrdComputations() {
 
   const [manualInterestIncome, setManualInterestIncome] = useState(0)
   const [manualOtherIncome, setManualOtherIncome] = useState(0)
-  const monthLabel = new Date().toLocaleDateString('en-PH', { month: 'long', year: 'numeric' })
 
   function setOpeningBalance(bankId: string, openingBalance: number) {
     updateBank(bankId, { openingBalance })
   }
 
-  const beginningBalance = useMemo(
+  const openingBalanceTotal = useMemo(
     () => banks.reduce((sum, b) => sum + safeAmount(b.openingBalance), 0),
     [banks]
   )
@@ -201,33 +207,46 @@ export function useScrdComputations() {
     [vouchers, cashAdvanceReimbursementRows]
   )
 
+  // The Summary covers the period only; the journals filter receiptRows/disbursementRows
+  // themselves (see SCRD.tsx), so those stay all-time.
+  const periodReceiptRows = useMemo(
+    () => receiptRows.filter((r) => periodPosition(r.date, range) === 'in'),
+    [receiptRows, range]
+  )
+  const periodDisbursementRows = useMemo(
+    () => disbursementRows.filter((r) => periodPosition(r.date, range) === 'in'),
+    [disbursementRows, range]
+  )
+
   // Matches the Council's real SCRD format: NES Sales, Rental Income, Interest
   // Income and Other Income are their own sections; everything else manually
   // recorded falls under "A. General Operations".
   const nesSalesTotal = useMemo(
     () =>
-      receiptRows.filter((r) => r.category === 'NES Sales').reduce((sum, r) => sum + r.amount, 0),
-    [receiptRows]
+      periodReceiptRows
+        .filter((r) => r.category === 'NES Sales')
+        .reduce((sum, r) => sum + r.amount, 0),
+    [periodReceiptRows]
   )
   const rentalIncomeTotal = useMemo(
     () =>
-      receiptRows
+      periodReceiptRows
         .filter((r) => r.category === 'Rental Income')
         .reduce((sum, r) => sum + r.amount, 0),
-    [receiptRows]
+    [periodReceiptRows]
   )
   const interestIncomeFromReceipts = useMemo(
     () =>
-      receiptRows
+      periodReceiptRows
         .filter((r) => r.category === 'Interest Income')
         .reduce((sum, r) => sum + r.amount, 0),
-    [receiptRows]
+    [periodReceiptRows]
   )
   const interestIncome = interestIncomeFromReceipts + manualInterestIncome
 
   const otherIncomeCategories = useMemo(() => {
     const map = new Map<string, number>()
-    for (const r of receiptRows) {
+    for (const r of periodReceiptRows) {
       if (r.category !== 'Other Operations') continue
       map.set(r.particulars, (map.get(r.particulars) ?? 0) + r.amount)
     }
@@ -235,11 +254,11 @@ export function useScrdComputations() {
     if (manualOtherIncome)
       rows.push({ category: t('scrd.summary.otherIncomeManualEntry'), amount: manualOtherIncome })
     return rows
-  }, [receiptRows, manualOtherIncome, t])
+  }, [periodReceiptRows, manualOtherIncome, t])
 
   const generalReceiptCategories = useMemo(() => {
     const map = new Map<string, number>()
-    for (const r of receiptRows) {
+    for (const r of periodReceiptRows) {
       if (RECEIPT_SECTION_CATEGORIES.includes(r.category)) continue
       map.set(r.category, (map.get(r.category) ?? 0) + r.amount)
     }
@@ -247,31 +266,41 @@ export function useScrdComputations() {
       category: RECEIPT_CATEGORY_LABELS[category] ?? category,
       amount
     }))
-  }, [receiptRows])
+  }, [periodReceiptRows])
 
   // Restocks recorded here plus purchase orders received on gspis-app, same total as its SCRD.
+  const nesPurchases = useMemo(
+    () => [
+      ...purchases.map((p) => ({ date: p.date, amount: safeAmount(p.amount) })),
+      ...receivedPurchaseOrders.map((po) => ({ date: po.receivedAt, amount: safeAmount(po.total) }))
+    ],
+    [purchases, receivedPurchaseOrders]
+  )
   const nesPurchasesTotal = useMemo(
     () =>
-      purchases.reduce((sum, p) => sum + safeAmount(p.amount), 0) +
-      receivedPurchaseOrders.reduce((sum, po) => sum + safeAmount(po.total), 0),
-    [purchases, receivedPurchaseOrders]
+      nesPurchases
+        .filter((p) => periodPosition(p.date, range) === 'in')
+        .reduce((sum, p) => sum + p.amount, 0),
+    [nesPurchases, range]
   )
 
   const disbursementCategoryTotals = useMemo(() => {
     const map = new Map<string, number>()
     for (const v of getExpenseVouchers(vouchers)) {
+      if (periodPosition(v.date, range) !== 'in') continue
       for (const line of v.accountLines) {
         if (line.debit) map.set(line.account, (map.get(line.account) ?? 0) + safeAmount(line.debit))
       }
     }
-    for (const { amount } of cashAdvanceReimbursementRows) {
+    for (const { voucher, amount } of cashAdvanceReimbursementRows) {
+      if (periodPosition(voucher.date, range) !== 'in') continue
       map.set(
         'Cash Advance Reimbursement',
         (map.get('Cash Advance Reimbursement') ?? 0) + safeAmount(amount)
       )
     }
     return Array.from(map.entries()).map(([category, amount]) => ({ category, amount }))
-  }, [vouchers, cashAdvanceReimbursementRows])
+  }, [vouchers, cashAdvanceReimbursementRows, range])
 
   const generalDisbursementCategories = useMemo(
     () =>
@@ -294,36 +323,63 @@ export function useScrdComputations() {
   )
 
   const receiptTotal =
-    receiptRows.reduce((sum, r) => sum + r.amount, 0) + manualInterestIncome + manualOtherIncome
+    periodReceiptRows.reduce((sum, r) => sum + r.amount, 0) +
+    manualInterestIncome +
+    manualOtherIncome
   const disbursementTotal =
-    disbursementRows.reduce((sum, r) => sum + r.amount, 0) + nesPurchasesTotal
+    periodDisbursementRows.reduce((sum, r) => sum + r.amount, 0) + nesPurchasesTotal
+  // Everything dated before From, carried into the period on top of the banks' opening balances.
+  const beginningBalance = useMemo(() => {
+    const before = (date: string | undefined) => periodPosition(date, range) === 'before'
+    const receiptsBefore = receiptRows
+      .filter((r) => before(r.date))
+      .reduce((sum, r) => sum + r.amount, 0)
+    const disbursementsBefore =
+      disbursementRows.filter((r) => before(r.date)).reduce((sum, r) => sum + r.amount, 0) +
+      nesPurchases.filter((p) => before(p.date)).reduce((sum, p) => sum + p.amount, 0)
+    return openingBalanceTotal + receiptsBefore - disbursementsBefore
+  }, [openingBalanceTotal, receiptRows, disbursementRows, nesPurchases, range])
   const endingBalance = beginningBalance + receiptTotal - disbursementTotal
 
-  // Layers the session-local manual income entries on top of the shared,
-  // persisted per-bank balances — "Cash on Hand" and the Cordillera Bank
-  // account (the interest-bearing one on the real ledger) absorb them, same
-  // special-casing the hardcoded version of this had. NES purchases are
-  // already folded into baseBankAccountBalances (see useBankBalances) since
-  // they're real persisted data, not a manual entry — only the manual
-  // income adjustments are layered here. Deliberately NOT fed back into
-  // banks/{id}.currentBalance (that persist happens once, on the clean base
-  // balances, inside useBankBalances) so an unsaved manual entry here can't
+  // Each account's balance at From (its opening balance plus its movements before the period),
+  // what moved in and out during the period, and its balance at To. Layers the session-local
+  // manual income entries on top — "Cash on Hand" and the Cordillera Bank account (the
+  // interest-bearing one on the real ledger) absorb them, same special-casing the hardcoded
+  // version of this had. Never fed back into banks/{id}.currentBalance: useBankBalances persists
+  // the all-time balance on its own, so neither a period nor an unsaved manual entry here can
   // make the persisted total flicker for other viewers/mobile.
   const bankAccountBalances: BankAccountBalance[] = useMemo(
     () =>
-      baseBankAccountBalances.map((b) => {
-        const extraReceipts =
-          (b.account === 'Cordillera Bank #8104' ? manualInterestIncome : 0) +
-          (b.account === 'Cash on Hand' ? manualOtherIncome : 0)
-        if (!extraReceipts) return b
-        const receipts = b.receipts + extraReceipts
-        return { ...b, receipts, closing: b.opening + receipts - b.disbursements }
+      banks.map((bank) => {
+        const account = bankDisplayName(bank)
+        let opening = safeAmount(bank.openingBalance)
+        let receipts = 0
+        let disbursements = 0
+        for (const m of movements) {
+          if (m.account !== account) continue
+          const position = periodPosition(m.date, range)
+          if (position === 'before') opening += m.kind === 'receipt' ? m.amount : -m.amount
+          else if (position === 'in' && m.kind === 'receipt') receipts += m.amount
+          else if (position === 'in') disbursements += m.amount
+        }
+        receipts +=
+          (account === 'Cordillera Bank #8104' ? manualInterestIncome : 0) +
+          (account === 'Cash on Hand' ? manualOtherIncome : 0)
+        return {
+          id: bank.id,
+          account,
+          opening,
+          receipts,
+          disbursements,
+          closing: opening + receipts - disbursements
+        }
       }),
-    [baseBankAccountBalances, manualInterestIncome, manualOtherIncome]
+    [banks, movements, range, manualInterestIncome, manualOtherIncome]
   )
 
   return {
     monthLabel,
+    periodLabel,
     banks,
     addBank,
     deleteBank,

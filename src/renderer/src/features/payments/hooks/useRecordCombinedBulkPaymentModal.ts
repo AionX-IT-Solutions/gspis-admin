@@ -18,6 +18,13 @@ import {
   trefoilGuildPaymentConfig
 } from '../config/groupPaymentConfigs'
 import type { CombinedEntityCandidate } from '../types/combinedPayment.types'
+import {
+  amountPaidSince,
+  flatFeeOutstanding,
+  paidSince,
+  registrationYearFee,
+  registrationYearStart
+} from '../lib/registrationYear'
 
 const groupConfigByType = {
   barangayCommittee: barangayCommitteePaymentConfig,
@@ -131,8 +138,19 @@ export function useRecordCombinedBulkPaymentModal(
         if (troopDistrict(troop) !== form.district) continue
         const registration = findLatestTroopRegistration(troopRegistrations, troop.id)
         if (!registration) continue
+        // Only what the troop hasn't paid yet this registration year — a troop that adds
+        // members pays for those members alone (see lib/registrationYear.ts).
+        const troopFilings = troopRegistrations.filter((r) => r.troopId === troop.id)
+        const yearStart = registrationYearStart(troopFilings, registration)
         const activeMemberIds = scoutMembers
-          .filter((m) => m.troopId === troop.id && m.isActive)
+          .filter(
+            (m) =>
+              m.troopId === troop.id &&
+              m.isActive &&
+              !(m.payments ?? []).some(
+                (p) => p.category === 'membership' && paidSince(p, yearStart)
+              )
+          )
           .map((m) => m.id)
         // The troop's own filed per-member rate — "the FULL amount remitted per member" (see
         // RegistrationRemittance.membershipFeePerMemberTotal's own comment), i.e. what's
@@ -141,9 +159,28 @@ export function useRecordCombinedBulkPaymentModal(
         // total and the Council's internal Total Remittance figure, a different, smaller number
         // than what the troop is actually billed.
         const membershipRate = registration.remittance.membershipFeePerMemberTotal
-        const leaderCount = registration.leaders.length
-        const troopFeeAmount = registration.troopFee ?? 0
-        const thinkingDayFeeAmount = registration.remittance.thinkingDayFee ?? 0
+        // Leaders' Membership is paid as one lump sum on the Troop (see FlatFeePayment), so
+        // what's been paid says how many leaders are covered, not which ones.
+        const leadersPaid =
+          membershipRate > 0
+            ? Math.round(
+                amountPaidSince(troop.flatFeePayments, 'leader_membership', yearStart) /
+                  membershipRate
+              )
+            : 0
+        const leaderCount = Math.max(0, registration.leaders.length - leadersPaid)
+        const troopFeeAmount = flatFeeOutstanding(
+          registrationYearFee(troopFilings, registration, (r) => r.troopFee ?? 0),
+          troop.flatFeePayments,
+          'troop_fee',
+          yearStart
+        )
+        const thinkingDayFeeAmount = flatFeeOutstanding(
+          registrationYearFee(troopFilings, registration, (r) => r.remittance.thinkingDayFee ?? 0),
+          troop.flatFeePayments,
+          'thinking_day',
+          yearStart
+        )
         const previewAmount = isServiceInvoice
           ? troopFeeAmount + thinkingDayFeeAmount
           : membershipRate * activeMemberIds.length + membershipRate * leaderCount
@@ -185,15 +222,23 @@ export function useRecordCombinedBulkPaymentModal(
             ? canManageDc
             : canManageTg
       if (!canManage) return
+      const config = groupConfigByType[type]
       for (const entity of entities) {
         if (entity.district !== form.district) continue
         const info = roster.get(entity.id)
         if (!info?.registration) continue
         const membershipRate = info.registration.membershipRate
-        const groupFeeAmount = info.registration.groupFeeAmount
+        // Only the members and Group Fee not yet paid this registration year (see
+        // lib/registrationYear.ts) — the roster index already left out who has paid.
+        const groupFeeAmount = flatFeeOutstanding(
+          info.registration.groupFeeAmount,
+          entity.flatFeePayments,
+          config.groupFeeCategory,
+          info.registration.yearStart
+        )
         const previewAmount = isServiceInvoice
           ? groupFeeAmount
-          : membershipRate * info.activeMemberIds.length
+          : membershipRate * info.unpaidMemberIds.length
         if (previewAmount <= 0) continue
         list.push({
           key: `${type}:${entity.id}`,
@@ -201,8 +246,8 @@ export function useRecordCombinedBulkPaymentModal(
           entityId: entity.id,
           entityName: entity.name,
           previewAmount,
-          memberCount: info.activeMemberIds.length,
-          activeMemberIds: info.activeMemberIds,
+          memberCount: info.unpaidMemberIds.length,
+          activeMemberIds: info.unpaidMemberIds,
           membershipRate,
           groupFeeAmount
         })
@@ -217,9 +262,22 @@ export function useRecordCombinedBulkPaymentModal(
     if (!isServiceInvoice && canManageIccg) {
       for (const troop of troops) {
         if (troopDistrict(troop) !== form.district) continue
-        const troopIccgMembers = iccgMembers.filter((m) => m.troopId === troop.id && m.isActive)
-        if (troopIccgMembers.length === 0) continue
         const registration = findLatestIccgRegistration(iccgRegistrations, troop.id)
+        // Members who already paid this registration year aren't billed again when the troop
+        // adds more (see lib/registrationYear.ts).
+        const yearStart =
+          registration &&
+          registrationYearStart(
+            iccgRegistrations.filter((r) => r.troopId === troop.id),
+            registration
+          )
+        const troopIccgMembers = iccgMembers.filter(
+          (m) =>
+            m.troopId === troop.id &&
+            m.isActive &&
+            !(yearStart && (m.payments ?? []).some((p) => paidSince(p, yearStart)))
+        )
+        if (troopIccgMembers.length === 0) continue
         const amountPerGirl = registration?.fee.feePerMemberTotal ?? 20
         const amountPerAdult = registration?.fee.feePerMemberTotal ?? 20
         const councilShareAmountPerGirl = registration?.fee.feePerMemberCouncilShare ?? 5

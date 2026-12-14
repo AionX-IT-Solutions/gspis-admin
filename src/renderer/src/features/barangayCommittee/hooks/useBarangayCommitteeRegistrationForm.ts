@@ -243,6 +243,20 @@ export function useBarangayCommitteeRegistrationForm() {
     setNewDefaultsSet(true)
   }, [isNew, newDefaultsSet, startMonth])
 
+  // The Group Fee is once a school year. A committee filing again in a School Year it already
+  // filed for (to add members) paid it on that first filing, so it starts blank, and goes back
+  // to the standard rate once the name or School Year moves off it. Changed only when that
+  // answer changes, so a fee typed in by hand stays.
+  const filedThisSchoolYear = priorRegistrationsForCommittee.some(
+    (r) => r.schoolYear === schoolYear.trim()
+  )
+  const lastFiledThisSchoolYear = useRef(false)
+  useEffect(() => {
+    if (!isNew || filedThisSchoolYear === lastFiledThisSchoolYear.current) return
+    lastFiledThisSchoolYear.current = filedThisSchoolYear
+    setBcGroupFee(filedThisSchoolYear ? '' : '15.00')
+  }, [isNew, filedThisSchoolYear])
+
   // No addMemberRow/removeMemberRow — this is a fixed 13-row page (4 positions + 9 Member
   // slots, see MEMBER_ROW_COUNT above), just rows to fill in.
   function updateMemberRow(rowId: string, patch: Partial<MemberFormRow>) {

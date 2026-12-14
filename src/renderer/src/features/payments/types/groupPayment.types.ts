@@ -9,6 +9,9 @@ export interface GroupPaymentEntity {
    *  to filter the roster down to one district at a time. Optional since a few older records
    *  may predate the field being required on the entity's own form. */
   district?: string
+  /** The flat Group Fee payments already recorded for this entity — read so the combined flow
+   *  doesn't bill a Group Fee already paid this registration year. */
+  flatFeePayments?: { date: string; amount: number; category: string }[]
 }
 
 /** One entity's active roster + latest-filed rates, indexed by entity id — the all-at-once
@@ -17,7 +20,9 @@ export interface GroupPaymentEntity {
  *  over however many entities a district happens to have (Rules of Hooks). This computes the
  *  same data for every entity in one pass instead. */
 export interface GroupEntityRosterInfo {
-  activeMemberIds: string[]
+  /** Active members on the latest filing who haven't paid Membership yet this registration
+   *  year — who a Membership payment bills. */
+  unpaidMemberIds: string[]
   registration?: GroupLatestRegistration
 }
 
@@ -37,7 +42,12 @@ export interface GroupBulkPaymentInput {
 export interface GroupLatestRegistration {
   schoolYear: string
   dateApplied: string
+  /** When this registration year began — payments from then on are already paid for it (see
+   *  lib/registrationYear.ts's registrationYearStart). */
+  yearStart: string
   membershipRate: number
+  /** This registration year's Group Fee — the highest any of its filings set (see
+   *  lib/registrationYear.ts's registrationYearFee), before subtracting what's been paid. */
   groupFeeAmount: number
   /** Chairman (or equivalent high official) who signed this entity's latest filed registration
    *  — Barangay/Trefoil Guild's own `submittedByName`, District Committee's own `notedByName`.

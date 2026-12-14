@@ -351,13 +351,11 @@ export function useTroopRegistrationForm() {
     // scoutMembers) — it fires right after this sets `troop`-dependent state anyway, so no
     // need to duplicate that seeding here.
     setSubmittedByName(troop.leaderName)
-    // Council's own standard flat rates — always editable afterward, same as
-    // emptyRemittance()'s thinkingDayFee default.
-    setTroopFee('7.50')
+    // Troop Fee and Thinking Day are set by the flat-fee effect below.
   }, [isNew, troop, priorRegistrationsForTroop.length, startMonth, trainingProfiles])
 
   // A brand new Troop # (isNew, nothing matched yet) still wants sensible defaults instead of
-  // sitting blank — same School Year/Date Applied/Troop Fee a matched Troop gets above, just
+  // sitting blank — same School Year/Date Applied a matched Troop gets above, just
   // without a Troop to seed anything else from. Also seeds the same fixed Troop Leader/Co-Leader
   // rows leadersFromTroop gives a matched Troop above — otherwise the Leaders table would start
   // fully empty with no way to add those rows back (there's no "add leader" button). Runs once,
@@ -368,10 +366,29 @@ export function useTroopRegistrationForm() {
     if (!isNew || newDefaultsSet) return
     setSchoolYear(getMembershipYearLabel(startMonth))
     setDateApplied(todayLocalIso())
-    setTroopFee('7.50')
     setLeaders(withFixedLeaderRows([]))
     setNewDefaultsSet(true)
   }, [isNew, newDefaultsSet, startMonth])
+
+  // Troop Fee and Thinking Day are once a school year. A troop filing again in a School Year it
+  // already filed for (to add members) paid both on that first filing, so they start blank;
+  // otherwise they get the Council's standard flat rates (₱7.50, and emptyRemittance()'s
+  // Thinking Day). Re-applied only when the matched troop or that answer changes, so a fee
+  // typed in by hand stays.
+  const filedThisSchoolYear = priorRegistrationsForTroop.some(
+    (r) => r.schoolYear === schoolYear.trim()
+  )
+  const flatFeeKey = isNew ? `${troop?.id ?? ''}|${filedThisSchoolYear}` : ''
+  const lastFlatFeeKey = useRef('')
+  useEffect(() => {
+    if (!flatFeeKey || flatFeeKey === lastFlatFeeKey.current) return
+    lastFlatFeeKey.current = flatFeeKey
+    setTroopFee(filedThisSchoolYear ? '' : '7.50')
+    setRemittance((prev) => ({
+      ...prev,
+      thinkingDayFee: filedThisSchoolYear ? 0 : emptyRemittance().thinkingDayFee
+    }))
+  }, [flatFeeKey, filedThisSchoolYear])
 
   // ── Leaders ──
   // No addLeaderRow/removeLeaderRow — the Troop Leader/Co-Leader rows are the fixed,

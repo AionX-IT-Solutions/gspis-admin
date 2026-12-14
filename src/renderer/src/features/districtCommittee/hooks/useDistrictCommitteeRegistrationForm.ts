@@ -237,6 +237,20 @@ export function useDistrictCommitteeRegistrationForm() {
     setNewDefaultsSet(true)
   }, [isNew, newDefaultsSet, startMonth])
 
+  // The Group Fee is once a school year. A committee filing again in a School Year it already
+  // filed for (to add members) paid it on that first filing, so it starts blank, and goes back
+  // to the standard rate once the name or School Year moves off it. Changed only when that
+  // answer changes, so a fee typed in by hand stays.
+  const filedThisSchoolYear = priorRegistrationsForCommittee.some(
+    (r) => r.schoolYear === schoolYear.trim()
+  )
+  const lastFiledThisSchoolYear = useRef(false)
+  useEffect(() => {
+    if (!isNew || filedThisSchoolYear === lastFiledThisSchoolYear.current) return
+    lastFiledThisSchoolYear.current = filedThisSchoolYear
+    setDcGroupFee(filedThisSchoolYear ? '' : '22.50')
+  }, [isNew, filedThisSchoolYear])
+
   // No addMemberRow/removeMemberRow — this is a fixed 17-row page (8 positions + 9 Member
   // slots, see MEMBER_ROW_COUNT above), not an open-ended roster, so there's nothing to add or
   // remove here at all, just rows to fill in.

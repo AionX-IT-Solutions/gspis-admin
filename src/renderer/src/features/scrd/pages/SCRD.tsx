@@ -41,10 +41,10 @@ const pageVariants = {
 export function SCRD() {
   const { t } = useTranslation()
   const loading = useSkeletonLoading()
-  const data = useScrdComputations()
   const today = todayLocalIso()
   const [dateFrom, setDateFrom] = useState(() => `${today.slice(0, 7)}-01`)
   const [dateTo, setDateTo] = useState(today)
+  const data = useScrdComputations({ dateFrom, dateTo })
   const hydrateCashReceipts = useCashReceiptsStore((s) => s.hydrate)
   const hydrateBanks = useBanksStore((s) => s.hydrate)
   const hydrateVouchers = useVouchersStore((s) => s.hydrate)
@@ -170,7 +170,13 @@ export function SCRD() {
         </TabsContent>
 
         <TabsContent value="summary" className="pt-4">
-          <SummaryTab {...data} />
+          <SummaryTab
+            {...data}
+            dateFrom={dateFrom}
+            dateTo={dateTo}
+            onDateFromChange={changeDateFrom}
+            onDateToChange={changeDateTo}
+          />
         </TabsContent>
       </Tabs>
     </motion.div>

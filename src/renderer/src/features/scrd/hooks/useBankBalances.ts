@@ -34,6 +34,23 @@ export function safeAmount(value: number | undefined): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : 0
 }
 
+/** One amount entering or leaving one account on one day. The balances below are these summed
+ *  all-time; the SCRD Summary splits the same list at its From/To (see useScrdComputations). */
+export interface BankMovement {
+  account: string
+  date: string
+  kind: 'receipt' | 'disbursement'
+  amount: number
+}
+
+function sumByAccount(movements: BankMovement[], kind: BankMovement['kind']) {
+  const map = new Map<string, number>()
+  for (const m of movements) {
+    if (m.kind === kind) map.set(m.account, (map.get(m.account) ?? 0) + m.amount)
+  }
+  return map
+}
+
 export function useBankBalances() {
   const allBanks = useBanksStore((s) => s.banks)
   const setCurrentBalance = useBanksStore((s) => s.setCurrentBalance)
@@ -54,53 +71,46 @@ export function useBankBalances() {
   const receivedPurchaseOrders = usePOSStore((s) => s.receivedPurchaseOrders)
   const bookings = useRentalsStore((s) => s.bookings)
   const dailyCollectionReports = useDailyCollectionsStore((s) => s.reports)
-  // Every deposit logged under Reports > Daily Collections > Cash Deposits — a *transfer*,
-  // not new money (the cash was already counted once, as "Cash on Hand", when the underlying
-  // sale/booking/payment/receipt happened). So it's subtracted from Cash on Hand and added to
-  // the named bank below, rather than being its own separate receipt.
-  const deposits = useMemo(
-    () => dailyCollectionReports.flatMap((r) => r.deposits),
-    [dailyCollectionReports]
-  )
-  // Daily Collections' hand-entered rows — only BC Fee/CSF/ICCG, the categories with no
-  // automated source of their own; the NES/Mem. Reg./Rentals columns on the same form are
-  // real cash too, but already counted below from their actual sale/booking/payment records.
-  const manualReceiptsTotal = useMemo(
-    () =>
-      dailyCollectionReports.reduce(
-        (sum, r) =>
-          sum + r.manualReceipts.reduce((s, line) => s + line.bcFee + line.csf + line.iccg, 0),
-        0
-      ),
-    [dailyCollectionReports]
-  )
+  const movements = useMemo(() => {
+    const list: BankMovement[] = []
+    const receipt = (account: string, date: string | undefined, amount: number | undefined) =>
+      list.push({ account, date: date ?? '', kind: 'receipt', amount: safeAmount(amount) })
+    const disbursement = (account: string, date: string | undefined, amount: number | undefined) =>
+      list.push({ account, date: date ?? '', kind: 'disbursement', amount: safeAmount(amount) })
 
-  const receiptsByAccount = useMemo(() => {
-    const map = new Map<string, number>()
-    const add = (account: string, amount: number) =>
-      map.set(account, (map.get(account) ?? 0) + safeAmount(amount))
-    cashReceipts.forEach((r) => add(r.bankAccount, r.amount))
-    sales.filter((s) => !s.voided).forEach((s) => add('Cash on Hand', s.totalAmount))
+    cashReceipts.forEach((r) => receipt(r.bankAccount, r.date, r.amount))
+    sales
+      .filter((s) => !s.voided)
+      .forEach((s) => receipt('Cash on Hand', s.createdAt, s.totalAmount))
     bookings
       .filter((b) => b.status === 'confirmed' || b.status === 'completed')
       // amountPaid (down payment or full settlement) is what actually came in as
       // cash — totalAmount is just the contract price. Bookings predating the
       // down-payment feature have no amountPaid recorded, so fall back to
       // totalAmount there (matches the old assume-paid-in-full behavior).
-      .forEach((b) => add('Cash on Hand', b.amountPaid ?? b.totalAmount))
-    deposits.forEach((d) => add(d.bankName, d.amount))
-    add('Cash on Hand', manualReceiptsTotal)
-    return map
-  }, [cashReceipts, sales, bookings, deposits, manualReceiptsTotal])
+      .forEach((b) => receipt('Cash on Hand', b.bookingDate, b.amountPaid ?? b.totalAmount))
+    for (const r of dailyCollectionReports) {
+      // Every deposit logged under Reports > Daily Collections > Cash Deposits — a *transfer*,
+      // not new money (the cash was already counted once, as "Cash on Hand", when the underlying
+      // sale/booking/payment/receipt happened). So it's subtracted from Cash on Hand and added to
+      // the named bank, rather than being its own separate receipt.
+      for (const d of r.deposits) {
+        receipt(d.bankName, r.date, d.amount)
+        disbursement('Cash on Hand', r.date, d.amount)
+      }
+      // Daily Collections' hand-entered rows — only BC Fee/CSF/ICCG, the categories with no
+      // automated source of their own; the NES/Mem. Reg./Rentals columns on the same form are
+      // real cash too, but already counted here from their actual sale/booking/payment records.
+      for (const line of r.manualReceipts) {
+        receipt('Cash on Hand', r.date, line.bcFee + line.csf + line.iccg)
+      }
+    }
 
-  const disbursementsByAccount = useMemo(() => {
-    const map = new Map<string, number>()
-    const add = (account: string, amount: number) =>
-      map.set(account, (map.get(account) ?? 0) + safeAmount(amount))
-    getExpenseVouchers(vouchers).forEach((v) => add(v.bankAccountRef ?? 'Cash on Hand', v.amount))
-    purchases.forEach((p) => add('Cash on Hand', p.amount))
-    receivedPurchaseOrders.forEach((po) => add('Cash on Hand', po.total))
-    deposits.forEach((d) => add('Cash on Hand', d.amount))
+    getExpenseVouchers(vouchers).forEach((v) =>
+      disbursement(v.bankAccountRef ?? 'Cash on Hand', v.date, v.amount)
+    )
+    purchases.forEach((p) => disbursement('Cash on Hand', p.date, p.amount))
+    receivedPurchaseOrders.forEach((po) => disbursement('Cash on Hand', po.receivedAt, po.total))
     // A cash-advance liquidation JV that overspent its advance owes the payee the excess
     // back in real cash — the mirror image of an underspent one's leftover refund, which
     // getReceiptRowsFromVouchers already counts as a "Cash Advance Refund" receipt above.
@@ -112,10 +122,22 @@ export function useBankBalances() {
       )
       .forEach((v) => {
         const reimbursement = cashAdvanceReimbursement(v, v.totalAmountSpent ?? 0)
-        if (reimbursement > 0) add(v.bankAccountRef ?? 'Cash on Hand', reimbursement)
+        if (reimbursement > 0)
+          disbursement(v.bankAccountRef ?? 'Cash on Hand', v.date, reimbursement)
       })
-    return map
-  }, [vouchers, purchases, receivedPurchaseOrders, deposits])
+    return list
+  }, [
+    cashReceipts,
+    sales,
+    bookings,
+    dailyCollectionReports,
+    vouchers,
+    purchases,
+    receivedPurchaseOrders
+  ])
+
+  const receiptsByAccount = useMemo(() => sumByAccount(movements, 'receipt'), [movements])
+  const disbursementsByAccount = useMemo(() => sumByAccount(movements, 'disbursement'), [movements])
 
   // Every real registered bank — "Cash on Hand" is one of these too (see banks.store.ts's
   // hydrate, which backfills it for any install that predates it being added to SEED_BANKS),
@@ -164,5 +186,5 @@ export function useBankBalances() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally keyed off the fingerprint, not the array reference (see comment above)
   }, [balancesFingerprint, setCurrentBalance])
 
-  return { banks, bankAccountBalances, totalBalance }
+  return { banks, bankAccountBalances, totalBalance, movements }
 }

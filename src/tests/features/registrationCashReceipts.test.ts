@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { buildRegistrationCashReceipts } from '../../renderer/src/features/scrd/lib/registrationCashReceipts'
+import { findRecordedMembershipPayment } from '../../renderer/src/features/troopRegistration/lib/registrationPaymentStatus'
 import {
   emptyRemittance,
   type TroopRegistration
@@ -95,7 +96,7 @@ function membershipPayment(overrides: Partial<MemberPayment> = {}): MemberPaymen
     amount: 500,
     category: 'membership',
     // Cash Receipts/SCRD/Budget/Daily Collections only recognize the council share once its
-    // second, internal receipt has been printed (see findReceiptedCouncilShare) — defaulted to
+    // second, internal receipt has been printed (see findReceiptedCouncilShares) — defaulted to
     // "already receipted" here so every other test in this file keeps exercising its own
     // scenario; the dedicated gating test below overrides this back to undefined.
     councilShareReceipt: councilShareReceipt(),
@@ -135,7 +136,7 @@ describe('buildRegistrationCashReceipts — Troops', () => {
     })
     expect(rows).toHaveLength(1)
     expect(rows[0].category).toBe('Council Support Fund')
-    expect(rows[0].id).toBe('reg-1-troop-fees')
+    expect(rows[0].id).toBe('reg-1-troop-fees-CSR-0001')
     // The council-share receipt's own date, not the underlying Troop-level payment's date —
     // that's when Council actually recognizes this as its own income.
     expect(rows[0].date).toBe('2026-09-27T00:00:00.000Z')
@@ -191,7 +192,96 @@ describe('buildRegistrationCashReceipts — Troops', () => {
       scoutMembers: [baseScoutMember({ payments: [membershipPayment({ date: '2026-09-26' })] })]
     })
     expect(rows).toHaveLength(1)
-    expect(rows[0].id).toBe('reg-new-troop-fees')
+    expect(rows[0].id).toBe('reg-new-troop-fees-CSR-0001')
+  })
+
+  // A troop that adds members files again in the same school year (the website files a new
+  // registration for them) and pays for them later, on a receipt of its own.
+  function addedMembersSources() {
+    return {
+      ...emptySources(),
+      troops: [baseTroop()],
+      troopRegistrations: [
+        baseTroopRegistration(),
+        baseTroopRegistration({
+          id: 'reg-added',
+          dateApplied: '2026-12-01',
+          createdAt: '2026-12-01T00:00:00.000Z'
+        })
+      ],
+      scoutMembers: [
+        baseScoutMember({ payments: [membershipPayment()] }),
+        baseScoutMember({
+          id: 'member-2',
+          payments: [
+            membershipPayment({
+              id: 'pay-membership-2',
+              date: '2026-12-02',
+              amount: 50,
+              councilShareReceipt: councilShareReceipt({
+                receiptNumber: 'CSR-0002',
+                date: '2026-12-03T00:00:00.000Z'
+              })
+            })
+          ]
+        })
+      ]
+    }
+  }
+
+  it('keeps a council share on its own receipt date after the troop files again for added members', () => {
+    const rows = buildRegistrationCashReceipts(addedMembersSources())
+    expect(
+      rows.map((r) => ({ date: r.date, amount: r.amount, reference: r.referenceNumber }))
+    ).toEqual([
+      { date: '2026-09-27T00:00:00.000Z', amount: 100, reference: 'CSR-0001' },
+      { date: '2026-12-03T00:00:00.000Z', amount: 10, reference: 'CSR-0002' }
+    ])
+  })
+
+  it('posts each council share receipt on its own date, not all of them on the latest one', () => {
+    const rows = buildRegistrationCashReceipts({
+      ...addedMembersSources(),
+      troopRegistrations: [baseTroopRegistration()]
+    })
+    expect(rows.map((r) => ({ date: r.date, amount: r.amount }))).toEqual([
+      { date: '2026-09-27T00:00:00.000Z', amount: 100 },
+      { date: '2026-12-03T00:00:00.000Z', amount: 10 }
+    ])
+  })
+
+  it("keeps last school year's council share once the troop re-registers", () => {
+    const rows = buildRegistrationCashReceipts({
+      ...emptySources(),
+      troops: [baseTroop()],
+      troopRegistrations: [
+        baseTroopRegistration({
+          id: 'reg-old',
+          schoolYear: '2025-2026',
+          dateApplied: '2025-09-25'
+        }),
+        baseTroopRegistration({ id: 'reg-new', dateApplied: '2026-09-25' })
+      ],
+      scoutMembers: [
+        baseScoutMember({
+          payments: [
+            membershipPayment({
+              date: '2025-09-26',
+              councilShareReceipt: councilShareReceipt({
+                receiptNumber: 'CSR-OLD',
+                date: '2025-09-27T00:00:00.000Z'
+              })
+            })
+          ]
+        })
+      ]
+    })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      date: '2025-09-27T00:00:00.000Z',
+      amount: 100,
+      particulars: 'Council Action Remittance — Troop 001 (2025-2026)'
+    })
   })
 
   it('credits Troop Fees / Thinking Day Fund from an actually recorded flat-fee payment, not the filing', () => {
@@ -210,6 +300,30 @@ describe('buildRegistrationCashReceipts — Troops', () => {
     })
     expect(rows).toHaveLength(2)
     expect(rows.map((r) => r.category).sort()).toEqual(['Thinking Day Fund', 'Troop Fees'])
+  })
+})
+
+describe("a troop filing's Paid status after the troop files again", () => {
+  const registrations = [
+    baseTroopRegistration(),
+    baseTroopRegistration({
+      id: 'reg-added',
+      dateApplied: '2026-12-01',
+      createdAt: '2026-12-01T00:00:00.000Z'
+    })
+  ]
+  const scoutMembers = [baseScoutMember({ payments: [membershipPayment()] })]
+
+  it('stays Paid for the filing the payment was made under', () => {
+    expect(
+      findRecordedMembershipPayment(registrations[0], registrations, scoutMembers, [baseTroop()])
+    ).toBeDefined()
+  })
+
+  it('shows the added members’ filing Unpaid until they pay', () => {
+    expect(
+      findRecordedMembershipPayment(registrations[1], registrations, scoutMembers, [baseTroop()])
+    ).toBeUndefined()
   })
 })
 

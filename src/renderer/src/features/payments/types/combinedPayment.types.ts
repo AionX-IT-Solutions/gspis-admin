@@ -61,9 +61,11 @@ export interface DisplayPaymentRow {
 /** One entity a cashier can check off in the combined cross-type bulk payment flow — always
  *  computed for a single, already-fixed ReceiptKind (see ReceiptTypePickerModal, picked before
  *  this flow's screen even opens), so unlike the single-entity Record Bulk Payment modals there
- *  is no in-form AR/SI toggle to react to. Always pays an entity's WHOLE active roster — the
- *  combined flow doesn't support holding out individual members the way the single-entity forms
- *  do, which keeps a multi-entity selection screen tractable. */
+ *  is no in-form AR/SI toggle to react to. Bills only what the entity hasn't paid yet this
+ *  registration year (see lib/registrationYear.ts): its member id lists, counts and fee amounts
+ *  already leave out members and flat fees that are paid. Beyond that it pays everyone at once
+ *  — the combined flow doesn't support holding out individual members the way the
+ *  single-entity forms did, which keeps a multi-entity selection screen tractable. */
 export type CombinedEntityCandidate =
   | {
       key: string

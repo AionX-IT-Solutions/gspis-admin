@@ -34,7 +34,7 @@ export function mergeTrefoilGuildSubmission(submission: LeaderTrefoilGuildSubmis
 
   const { guilds, members, addGuild, updateGuild, addMember, updateMember } =
     useTrefoilGuildStore.getState()
-  const { addRegistration } = useTrefoilGuildRegistrationStore.getState()
+  const { registrations, addRegistration } = useTrefoilGuildRegistrationStore.getState()
   const membershipYear = getMembershipYearLabel(
     useOrgSettingsStore.getState().membershipYearStartMonth
   )
@@ -134,6 +134,12 @@ export function mergeTrefoilGuildSubmission(submission: LeaderTrefoilGuildSubmis
   // Same per-member computation the registration form itself uses (remittanceForHeadcount).
   const remittance = remittanceForHeadcount(emptyRemittance(), newCount + reRegCount)
 
+  // The Group Fee is once a school year: a second filing that year (added members) was
+  // already charged it on the first.
+  const groupFeeAlreadyFiled = registrations.some(
+    (r) => r.trefoilGuildId === guild.id && r.schoolYear === membershipYear
+  )
+
   const registration: TrefoilGuildRegistration = {
     id: crypto.randomUUID(),
     trefoilGuildId: guild.id,
@@ -145,7 +151,7 @@ export function mergeTrefoilGuildSubmission(submission: LeaderTrefoilGuildSubmis
     submittedByName: submission.signedByName || chairman?.fullName || submission.submittedByName,
     submittedByDate: submission.signedByDate,
     remittance,
-    tgGroupFee: TG_GROUP_FEE_DEFAULT,
+    tgGroupFee: groupFeeAlreadyFiled ? undefined : TG_GROUP_FEE_DEFAULT,
     cardsIssued: {},
     createdAt: now,
     updatedAt: now

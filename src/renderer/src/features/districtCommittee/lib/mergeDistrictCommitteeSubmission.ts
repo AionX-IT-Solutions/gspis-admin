@@ -36,7 +36,7 @@ export function mergeDistrictCommitteeSubmission(
 
   const { committees, members, addCommittee, updateCommittee, addMember, updateMember } =
     useDistrictCommitteeStore.getState()
-  const { addRegistration } = useDistrictCommitteeRegistrationStore.getState()
+  const { registrations, addRegistration } = useDistrictCommitteeRegistrationStore.getState()
   const membershipYear = getMembershipYearLabel(
     useOrgSettingsStore.getState().membershipYearStartMonth
   )
@@ -135,6 +135,12 @@ export function mergeDistrictCommitteeSubmission(
   // Same per-member computation the registration form itself uses (remittanceForHeadcount).
   const remittance = remittanceForHeadcount(emptyRemittance(), newCount + reRegCount)
 
+  // The Group Fee is once a school year: a second filing that year (added members) was
+  // already charged it on the first.
+  const groupFeeAlreadyFiled = registrations.some(
+    (r) => r.districtCommitteeId === committee.id && r.schoolYear === membershipYear
+  )
+
   const registration: DistrictCommitteeRegistration = {
     id: crypto.randomUUID(),
     districtCommitteeId: committee.id,
@@ -149,7 +155,7 @@ export function mergeDistrictCommitteeSubmission(
     notedByName: submission.notedByName || commissioner?.fullName,
     notedByDate: submission.notedByDate,
     remittance,
-    dcGroupFee: DC_GROUP_FEE_DEFAULT,
+    dcGroupFee: groupFeeAlreadyFiled ? undefined : DC_GROUP_FEE_DEFAULT,
     cardsIssued: {},
     createdAt: now,
     updatedAt: now

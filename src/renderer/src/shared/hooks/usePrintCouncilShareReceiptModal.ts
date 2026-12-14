@@ -33,7 +33,7 @@ export interface CouncilShareReceiptTarget {
  *  registration fee already receipted once at the module's own "Record Payment" step.
  *  Deliberately does NOT touch Cash Receipts/SCRD/Budget at all by itself — each module's own
  *  registrationCashReceipts.ts function only counts this money once this receipt exists (see
- *  e.g. findReceiptedCouncilShare for Troops, or an OavfRegistration's own councilShareReceipt
+ *  e.g. findReceiptedCouncilShares for Troops, or an OavfRegistration's own councilShareReceipt
  *  field), computed straight from the same ledger this reads from. This is proof-of-issuance
  *  paperwork only, for whoever physically receipts the Council's cut a second time in real
  *  life — shared by every module whose fee has this pass-through split (Troops, OAVF/Career

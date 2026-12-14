@@ -41,7 +41,7 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
 
   const { troops, scoutMembers, addTroop, updateTroop, addScoutMember, updateScoutMember } =
     useTroopsStore.getState()
-  const { addRegistration } = useTroopRegistrationStore.getState()
+  const { registrations, addRegistration } = useTroopRegistrationStore.getState()
   const membershipYear = getMembershipYearLabel(
     useOrgSettingsStore.getState().membershipYearStartMonth
   )
@@ -206,12 +206,19 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
           : [])
       ]
 
+  const schoolYear = submission.schoolYear || membershipYear
+
   // membershipFeeGirlsNew/ReReg are a HEADCOUNT (see membershipFeeBreakdownTotal), not a peso
   // amount — totalRemittance below turns that into the real pesos.
   const remittance = {
     ...emptyRemittance(),
     membershipFeeGirlsNew: newCount,
     membershipFeeGirlsReReg: reRegCount
+  }
+  // Thinking Day is once a school year: a second filing that year (added members) was already
+  // charged it on the first.
+  if (registrations.some((r) => r.troopId === troop.id && r.schoolYear === schoolYear)) {
+    remittance.thinkingDayFee = 0
   }
   remittance.totalRemittance =
     membershipFeeBreakdownTotal(remittance) +
@@ -222,7 +229,7 @@ export function mergeTroopSubmission(submission: LeaderTroopSubmission): void {
   const registration: TroopRegistration = {
     id: crypto.randomUUID(),
     troopId: troop.id,
-    schoolYear: submission.schoolYear || membershipYear,
+    schoolYear,
     dateApplied: submission.dateApplied || today,
     troopStatus: submission.troopStatus ?? (existingTroop ? 're-registered' : 'new'),
     ageLevel: submission.ageLevel ?? guessAgeLevel(submission.level || troop.level),

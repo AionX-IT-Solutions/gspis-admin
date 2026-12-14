@@ -407,6 +407,8 @@ export interface BankAccountBalance {
 
 export interface SCRDSummaryParams {
   monthLabel: string
+  /** Set when the statement covers something other than exactly one calendar month. */
+  periodLabel?: string
   beginningBalance: number
   generalReceiptCategories: SCRDCategoryTotal[]
   nesSalesTotal: number
@@ -418,6 +420,14 @@ export interface SCRDSummaryParams {
   capitalOutlayCategories: SCRDCategoryTotal[]
   otherExpenseCategories: SCRDCategoryTotal[]
   bankAccountBalances: BankAccountBalance[]
+}
+
+/** The statement's period line under its title — the Council's "For the Month Ended, …" for a
+ *  whole month, "For the Period …" for any other From/To. */
+export function summaryPeriodLine(params: Pick<SCRDSummaryParams, 'monthLabel' | 'periodLabel'>) {
+  return params.periodLabel
+    ? `For the Period ${params.periodLabel}`
+    : `For the Month Ended, ${params.monthLabel}`
 }
 
 function sumCategories(categories: SCRDCategoryTotal[]) {
@@ -560,7 +570,7 @@ export async function exportSCRDSummary(params: SCRDSummaryParams) {
       orgHeader.region,
       orgHeader.council,
       'STATEMENT OF CASH RECEIPTS & DISBURSEMENTS',
-      `For the Month Ended, ${params.monthLabel}`
+      summaryPeriodLine(params)
     ],
     4
   )
@@ -599,7 +609,7 @@ export async function buildSCRDSummaryPdfDoc(params: SCRDSummaryParams) {
     { text: orgHeader.region },
     { text: orgHeader.council },
     { text: 'STATEMENT OF CASH RECEIPTS & DISBURSEMENTS', bold: true, size: 12 },
-    { text: `For the Month Ended, ${params.monthLabel}` }
+    { text: summaryPeriodLine(params) }
   ])
   addTable(doc, {
     startY: y,
@@ -630,7 +640,7 @@ export async function exportSCRDSummaryDocx(params: SCRDSummaryParams) {
       { text: orgHeader.region },
       { text: orgHeader.council },
       { text: 'STATEMENT OF CASH RECEIPTS & DISBURSEMENTS', bold: true, size: 24 },
-      { text: `For the Month Ended, ${params.monthLabel}` }
+      { text: summaryPeriodLine(params) }
     ])),
     spacer(),
     buildTable(

@@ -27,7 +27,21 @@ import type { useScrdComputations } from '../hooks/useScrdComputations'
 
 type ScrdComputations = ReturnType<typeof useScrdComputations>
 
-export function SummaryTab(data: ScrdComputations) {
+// The page's From/To, shared with the journals: the whole Summary covers that period.
+type SummaryTabProps = ScrdComputations & {
+  dateFrom: string
+  dateTo: string
+  onDateFromChange: (value: string) => void
+  onDateToChange: (value: string) => void
+}
+
+export function SummaryTab({
+  dateFrom,
+  dateTo,
+  onDateFromChange,
+  onDateToChange,
+  ...data
+}: SummaryTabProps) {
   const { t } = useTranslation()
   const toast = useToast()
   const { hasPermission } = usePermissions()
@@ -82,6 +96,7 @@ export function SummaryTab(data: ScrdComputations) {
   function summaryParams() {
     return {
       monthLabel: data.monthLabel,
+      periodLabel: data.periodLabel,
       beginningBalance: data.beginningBalance,
       generalReceiptCategories: data.generalReceiptCategories,
       nesSalesTotal: data.nesSalesTotal,
@@ -98,6 +113,31 @@ export function SummaryTab(data: ScrdComputations) {
 
   return (
     <>
+      <div style={{ display: 'flex', alignItems: 'end', gap: 8, marginBottom: 14 }}>
+        <label style={{ display: 'grid', gap: 4, fontSize: 11, color: 'var(--text-muted)' }}>
+          From
+          <FieldInput
+            aria-label="From date"
+            type="date"
+            value={dateFrom}
+            max={dateTo}
+            onChange={(event) => onDateFromChange(event.target.value)}
+            style={{ width: 150 }}
+          />
+        </label>
+        <label style={{ display: 'grid', gap: 4, fontSize: 11, color: 'var(--text-muted)' }}>
+          To
+          <FieldInput
+            aria-label="To date"
+            type="date"
+            value={dateTo}
+            min={dateFrom}
+            onChange={(event) => onDateToChange(event.target.value)}
+            style={{ width: 150 }}
+          />
+        </label>
+      </div>
+
       <Card
         header={
           <div

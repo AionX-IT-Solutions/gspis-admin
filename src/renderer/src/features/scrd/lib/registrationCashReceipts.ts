@@ -1,6 +1,6 @@
 import { RECEIPT_KIND_LABELS } from '@/shared/types/receipt.types'
 import type { TroopRegistration } from '@/features/troopRegistration/types/troopRegistration.types'
-import { findReceiptedCouncilShare } from '@/features/troopRegistration/lib/registrationPaymentStatus'
+import { findReceiptedCouncilShares } from '@/features/troopRegistration/lib/registrationPaymentStatus'
 import type {
   FlatFeeCategory as TroopFlatFeeCategory,
   ScoutMember,
@@ -58,7 +58,7 @@ export interface RegistrationCashReceiptSources {
 
 // A filed Troop Registration's own council-retained share of the GSP Membership Fee — credited
 // only once its second, internal "Council Share Receipt" has been printed from its own page
-// (see PrintCouncilShareReceiptModal/findReceiptedCouncilShare), NOT as soon as the Payment
+// (see PrintCouncilShareReceiptModal/findReceiptedCouncilShares), NOT as soon as the Payment
 // tab's "Record Bulk Payment" flow collects a 'membership' payment toward this filing — that
 // member-facing AR/SI only covers the gross amount collected, not the Council's own cut, and in
 // real life the Council's share gets receipted a second time before it's recognized as Council
@@ -80,22 +80,25 @@ function fromTroopRegistrations(
 ): CashReceipt[] {
   const rows: CashReceipt[] = []
   for (const reg of registrations) {
-    const payment = findReceiptedCouncilShare(reg, registrations, scoutMembers, troops)
-    if (!payment || payment.amount <= 0) continue
     const troop = troops.find((t) => t.id === reg.troopId)
     const label = troop?.troopNumber ?? reg.troopId
-    rows.push({
-      id: `${reg.id}-troop-fees`,
-      date: payment.date,
-      payor: troop?.leaderName || reg.submittedByName,
-      particulars: `Council Action Remittance — Troop ${label} (${reg.schoolYear})`,
-      referenceNumber: payment.receipt?.receiptNumber,
-      category: 'Council Support Fund',
-      bankAccount: 'Cash on Hand',
-      amount: payment.amount,
-      receiptType: payment.receipt ? RECEIPT_KIND_LABELS[payment.receipt.receiptType] : undefined,
-      sourceModule: 'troop-membership'
-    })
+    // One row per council-share receipt, on that receipt's own date (see
+    // findReceiptedCouncilShares).
+    for (const share of findReceiptedCouncilShares(reg, registrations, scoutMembers, troops)) {
+      if (share.amount <= 0) continue
+      rows.push({
+        id: `${reg.id}-troop-fees-${share.receipt.receiptNumber}`,
+        date: share.date,
+        payor: troop?.leaderName || reg.submittedByName,
+        particulars: `Council Action Remittance — Troop ${label} (${reg.schoolYear})`,
+        referenceNumber: share.receipt.receiptNumber,
+        category: 'Council Support Fund',
+        bankAccount: 'Cash on Hand',
+        amount: share.amount,
+        receiptType: RECEIPT_KIND_LABELS[share.receipt.receiptType],
+        sourceModule: 'troop-membership'
+      })
+    }
   }
   return rows
 }
@@ -280,7 +283,7 @@ function fromIccgMemberPayments(members: IccgMember[]): CashReceipt[] {
 // its own second, internal Council Share Receipt has been printed from the Payments tab (see
 // PrintCouncilShareReceiptModal) — same "the applicant-facing AR/SI already covers the gross
 // amount, Council's own cut still needs its own receipt before it's recognized as Council
-// income" reasoning as Troops (registrationPaymentStatus.ts's findReceiptedCouncilShare). Unlike
+// income" reasoning as Troops (registrationPaymentStatus.ts's findReceiptedCouncilShares). Unlike
 // Troops, there's no separate per-member ledger to gate — the whole fee is one single-applicant
 // "Record Payment" event, so the gate lives directly on councilShareReceipt here.
 
